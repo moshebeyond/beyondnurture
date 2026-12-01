@@ -70,8 +70,8 @@ export default function Affiliate() {
           <>
             <p className="mt-3 text-[#4F6B58] print:hidden">
               Put your sticker on your car. When someone scans it and signs up as a customer, they are linked to you. You earn
-              commission when their bookings are completed: currently 20% of Beyond Nurture&apos;s fee, for 12 months from their
-              sign-up. Payouts start once payments go live.
+              commission when their bookings are completed: currently 20% of Beyond Nurture&apos;s fee, on every booking they
+              complete, for as long as they use Beyond Nurture. Payouts start once payments go live.
             </p>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-3 print:hidden">

@@ -59,7 +59,7 @@ export default function Terms() {
       <h2>9. Referral program</h2>
       <p>
         Caregivers may earn referral commission on completed bookings by customers who sign up through their link or QR code.
-        Commission rates, eligibility periods and payment timing are set by us and may change. We may withhold commission for
+        Commission rates and payment timing are set by us and may change, and we will give notice of any change. We may withhold commission for
         fraud, self-referral or misuse.
       </p>
       <h2>10. Disclaimers</h2>
