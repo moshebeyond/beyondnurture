@@ -15,7 +15,7 @@ type Provider = {
   bio: string | null;
 };
 
-const field = "w-full rounded-xl border border-[#D5E1DF] bg-white px-4 py-3 text-[#12302F]";
+const field = "w-full rounded-xl border border-[#CDE8D7] bg-white px-4 py-3 text-[#10331F]";
 
 export default function Book() {
   const { id } = useParams<{ id: string }>();
@@ -77,11 +77,11 @@ export default function Book() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F2F6F5] text-[#12302F]">
+    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
         {loading ? (
-          <p className="text-[#53706D]">Loading...</p>
+          <p className="text-[#4F6B58]">Loading...</p>
         ) : !provider ? (
           <p>
             This provider isn&apos;t available. <Link href="/providers" className="underline">Back to providers</Link>
@@ -91,7 +91,7 @@ export default function Book() {
         ) : (
           <>
             <h1 className="text-4xl font-extrabold">Book {provider.display_name}</h1>
-            <p className="mt-1 text-[#53706D]">
+            <p className="mt-1 text-[#4F6B58]">
               {SERVICES[provider.service]} · ${provider.hourly_rate}/hr{provider.city ? ` · ${provider.city}` : ""}
             </p>
             <form onSubmit={submit} className="mt-6 grid gap-4">
@@ -105,9 +105,9 @@ export default function Book() {
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
-              <p className="text-sm text-[#53706D]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
+              <p className="text-sm text-[#4F6B58]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              <button disabled={busy} className="rounded-full bg-[#1F6F68] py-3 text-lg font-semibold text-white disabled:opacity-60">
+              <button disabled={busy} className="rounded-full bg-[#0B7A48] py-3 text-lg font-semibold text-white disabled:opacity-60">
                 {busy ? "Sending..." : "Send booking request"}
               </button>
             </form>

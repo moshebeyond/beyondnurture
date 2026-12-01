@@ -81,26 +81,26 @@ export default function Dashboard() {
   const isProvider = profile?.role === "provider";
 
   return (
-    <main className="min-h-screen bg-[#F2F6F5] text-[#12302F]">
+    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
       <SiteNav />
       <section className="mx-auto max-w-3xl px-6 py-10">
         {loading ? (
-          <p className="text-[#53706D]">Loading your account...</p>
+          <p className="text-[#4F6B58]">Loading your account...</p>
         ) : !profile ? (
           <p>We couldn&apos;t find your profile. Please log out and sign up again.</p>
         ) : (
           <>
             <h1 className="text-4xl font-extrabold">Welcome, {profile.full_name}</h1>
-            <p className="mt-1 text-[#53706D]">
+            <p className="mt-1 text-[#4F6B58]">
               {isProvider ? "Provider account" : "Customer account"}
               {profile.city ? ` · ${profile.city}` : ""}
             </p>
 
             {isProvider && provider && (
-              <div className="mt-6 rounded-2xl border border-[#D5E1DF] bg-white p-6">
+              <div className="mt-6 rounded-2xl border border-[#CDE8D7] bg-white p-6">
                 <h2 className="text-xl font-bold">Your listing</h2>
                 <p className="mt-2">{SERVICES[provider.service]} · ${provider.hourly_rate}/hr</p>
-                {provider.bio && <p className="mt-1 text-[#53706D]">{provider.bio}</p>}
+                {provider.bio && <p className="mt-1 text-[#4F6B58]">{provider.bio}</p>}
                 <p className="mt-3 rounded-lg bg-[#FCE9B8] px-3 py-2 text-sm font-semibold">
                   {provider.status === "approved"
                     ? "Approved: your listing is visible to customers."
@@ -112,7 +112,7 @@ export default function Dashboard() {
             )}
 
             {!isProvider && (
-              <Link href="/providers" className="mt-6 inline-block rounded-full bg-[#1F6F68] px-6 py-2 font-semibold text-white">
+              <Link href="/providers" className="mt-6 inline-block rounded-full bg-[#0B7A48] px-6 py-2 font-semibold text-white">
                 Find care
               </Link>
             )}
@@ -120,7 +120,7 @@ export default function Dashboard() {
             <h2 className="mt-10 text-2xl font-extrabold">{isProvider ? "Booking requests" : "Your bookings"}</h2>
             {error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
             {bookings.length === 0 ? (
-              <p className="mt-3 rounded-2xl border border-dashed border-[#B9CBC8] p-6 text-[#53706D]">
+              <p className="mt-3 rounded-2xl border border-dashed border-[#CDE8D7] p-6 text-[#4F6B58]">
                 {isProvider
                   ? "No requests yet. Customers will appear here once your listing is approved."
                   : "No bookings yet. Find a provider and send your first request."}
@@ -131,14 +131,14 @@ export default function Dashboard() {
                   const who = isProvider ? b.customer?.full_name ?? "Customer" : b.provider?.display_name ?? "Provider";
                   const total = b.provider ? (b.provider.hourly_rate * b.hours).toFixed(2) : null;
                   return (
-                    <article key={b.id} className="rounded-2xl border border-[#D5E1DF] bg-white p-5">
+                    <article key={b.id} className="rounded-2xl border border-[#CDE8D7] bg-white p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-lg font-bold">{who}</h3>
-                        <span className="rounded-full bg-[#F2F6F5] px-3 py-1 text-sm font-semibold">
+                        <span className="rounded-full bg-[#E9F6EE] px-3 py-1 text-sm font-semibold">
                           {STATUS_LABEL[b.status]}
                         </span>
                       </div>
-                      <p className="mt-1 text-[#53706D]">
+                      <p className="mt-1 text-[#4F6B58]">
                         {new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr
                         {total ? ` · $${total}` : ""}
                       </p>
@@ -146,18 +146,18 @@ export default function Dashboard() {
                       <div className="mt-3 flex flex-wrap gap-2">
                         {isProvider && b.status === "requested" && (
                           <>
-                            <button onClick={() => setStatus(b.id, "confirmed")} className="rounded-full bg-[#1F6F68] px-4 py-2 font-semibold text-white">Confirm</button>
-                            <button onClick={() => setStatus(b.id, "cancelled")} className="rounded-full border border-[#D5E1DF] px-4 py-2 font-semibold">Decline</button>
+                            <button onClick={() => setStatus(b.id, "confirmed")} className="rounded-full bg-[#0B7A48] px-4 py-2 font-semibold text-white">Confirm</button>
+                            <button onClick={() => setStatus(b.id, "cancelled")} className="rounded-full border border-[#CDE8D7] px-4 py-2 font-semibold">Decline</button>
                           </>
                         )}
                         {isProvider && b.status === "confirmed" && (
                           <>
-                            <button onClick={() => setStatus(b.id, "completed")} className="rounded-full bg-[#1F6F68] px-4 py-2 font-semibold text-white">Mark completed</button>
-                            <button onClick={() => setStatus(b.id, "cancelled")} className="rounded-full border border-[#D5E1DF] px-4 py-2 font-semibold">Cancel</button>
+                            <button onClick={() => setStatus(b.id, "completed")} className="rounded-full bg-[#0B7A48] px-4 py-2 font-semibold text-white">Mark completed</button>
+                            <button onClick={() => setStatus(b.id, "cancelled")} className="rounded-full border border-[#CDE8D7] px-4 py-2 font-semibold">Cancel</button>
                           </>
                         )}
                         {!isProvider && (b.status === "requested" || b.status === "confirmed") && (
-                          <button onClick={() => setStatus(b.id, "cancelled")} className="rounded-full border border-[#D5E1DF] px-4 py-2 font-semibold">Cancel booking</button>
+                          <button onClick={() => setStatus(b.id, "cancelled")} className="rounded-full border border-[#CDE8D7] px-4 py-2 font-semibold">Cancel booking</button>
                         )}
                       </div>
                     </article>
