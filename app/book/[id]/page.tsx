@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -17,7 +18,7 @@ type Provider = {
 
 const field = "w-full rounded-xl border border-[#CDE8D7] bg-white px-4 py-3 text-[#10331F]";
 
-export default function Book() {
+function BookInner() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [provider, setProvider] = useState<Provider | null>(null);
@@ -115,5 +116,13 @@ export default function Book() {
         )}
       </section>
     </main>
+  );
+}
+
+export default function Book() {
+  return (
+    <Suspense fallback={null}>
+      <BookInner />
+    </Suspense>
   );
 }
