@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
@@ -23,9 +23,23 @@ export default function SignUp() {
   const [service, setService] = useState<Service>("pet");
   const [rate, setRate] = useState("25");
   const [bio, setBio] = useState("");
+  const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("role") === "provider") setRole("provider");
+    if (q.get("role") === "customer") setRole("customer");
+    const r = (q.get("ref") ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12).toUpperCase();
+    try {
+      if (r) localStorage.setItem("bn_ref", r);
+      setRef(r || localStorage.getItem("bn_ref") || "");
+    } catch {
+      setRef(r);
+    }
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -53,7 +67,7 @@ export default function SignUp() {
           city: city.trim(),
           state: stateCode.trim().toUpperCase(),
           zip: zip.trim(),
-          ...(role === "provider" ? { service, hourly_rate: Number(rate), bio: bio.trim() } : {}),
+          ...(role === "provider" ? { service, hourly_rate: Number(rate), bio: bio.trim() } : ref ? { ref } : {}),
         },
       },
     });
@@ -90,6 +104,9 @@ export default function SignUp() {
                 </button>
               ))}
             </div>
+            {role === "customer" && ref && (
+              <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#4F6B58]">You were invited by a Beyond Nurture caregiver.</p>
+            )}
             <label className="grid gap-1 font-semibold">Full name
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
             </label>

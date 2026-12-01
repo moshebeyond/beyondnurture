@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SiteNav from "./SiteNav";
+import SiteFooter from "./SiteFooter";
 import WaitlistForm from "./WaitlistForm";
 
 const serif = { fontFamily: "var(--font-fraunces), serif" };
@@ -213,19 +214,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="bg-[#10331F] px-5 py-8 text-sm text-white/80 sm:px-16">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
-          <span style={serif} className="text-lg text-white">
-            Beyond Nurture
-          </span>
-          <div className="flex gap-6">
-            <Link href="/providers">Find care</Link>
-            <Link href="/signup">Become a caregiver</Link>
-            <Link href="/login">Log in</Link>
-          </div>
-          <span>© 2026 Beyond Nurture</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

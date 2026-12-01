@@ -1,0 +1,33 @@
+import PageShell from "../PageShell";
+
+export const metadata = { title: "About – Beyond Nurture" };
+
+export default function About() {
+  return (
+    <PageShell title="About Beyond Nurture" intro="A neighbourhood marketplace for the people and pets you care about most.">
+      <p>
+        Beyond Nurture connects people who need care with trusted caregivers who live nearby. We start with pet care and
+        house care, and we are adding child care and elderly care as we grow.
+      </p>
+      <h2>Why we built it</h2>
+      <p>
+        Finding someone you can trust with your pet, your home or your family should not take days of asking around.
+        We built one place where you can see who is available, what they charge, how fast they reply and what others
+        say about them, then send a booking request in under two minutes.
+      </p>
+      <h2>How it works</h2>
+      <ul>
+        <li>Caregivers sign up, share their details and are reviewed before they appear on the site.</li>
+        <li>Customers search by service, city, date and time, message caregivers and send a booking request.</li>
+        <li>The caregiver accepts the booking. Customers can cancel up to 5 hours before the job starts.</li>
+        <li>After the job, both sides can leave an honest review.</li>
+      </ul>
+      <h2>What we stand for</h2>
+      <ul>
+        <li><b>Trust first.</b> Identity and background screening for every caregiver before bookings begin.</li>
+        <li><b>Honesty.</b> Public reviews and public reply times, so you can see how a caregiver really works.</li>
+        <li><b>Fair pay.</b> Caregivers set their own prices and keep 85% of what they charge.</li>
+      </ul>
+    </PageShell>
+  );
+}

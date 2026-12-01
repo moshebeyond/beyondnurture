@@ -164,6 +164,11 @@ export default function Dashboard() {
                     Edit profile, photo and availability
                   </Link>
                 )}
+                {provider.status === "approved" && (
+                  <Link href="/dashboard/affiliate" className="ml-2 mt-4 inline-block rounded-full border border-[#0B7A48] px-5 py-2 font-semibold text-[#0B7A48]">
+                    Referrals and bumper sticker
+                  </Link>
+                )}
               </div>
             )}
 
