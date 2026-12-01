@@ -29,6 +29,7 @@ function BookInner() {
   const [hours, setHours] = useState("2");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [hoursList, setHoursList] = useState<string[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -49,6 +50,13 @@ function BookInner() {
         .eq("status", "approved")
         .maybeSingle();
       setProvider(data as Provider | null);
+      const { data: av } = await supabase
+        .from("provider_availability")
+        .select("weekday, start_time, end_time")
+        .eq("provider_id", id)
+        .order("weekday");
+      const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      setHoursList((av ?? []).map((a) => `${DAYS[a.weekday]} ${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)}`));
       setLoading(false);
     })();
   }, [id, router]);
@@ -73,7 +81,13 @@ function BookInner() {
       notes: notes.trim() || null,
     });
     setBusy(false);
-    if (err) return setError("We couldn't send your request. Please try again.");
+    if (err) {
+      return setError(
+        err.message.includes("not available")
+          ? "That caregiver isn't available at that time. Please check their hours below."
+          : "We couldn't send your request. Please try again.",
+      );
+    }
     router.push("/dashboard");
   }
 
@@ -95,6 +109,10 @@ function BookInner() {
             <p className="mt-1 text-[#4F6B58]">
               {SERVICES[provider.service]} · ${provider.hourly_rate}/hr{provider.city ? ` · ${provider.city}` : ""}
             </p>
+            {hoursList.length > 0 && (
+              <p className="mt-2 text-sm text-[#4F6B58]">Available: {hoursList.join(" · ")}</p>
+            )}
+            <p className="mt-2 text-sm text-[#4F6B58]">You&apos;re only charged when the caregiver accepts. You can cancel up to 5 hours before the job starts.</p>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <label className="grid gap-1 font-semibold">Date and time
                 <input className={field} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
