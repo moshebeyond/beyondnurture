@@ -1,0 +1,56 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import SiteNav from "../SiteNav";
+import { supabase } from "@/lib/supabase";
+
+const field =
+  "w-full rounded-xl border border-[#D5E1DF] bg-white px-4 py-3 text-[#12302F]";
+
+export default function Login() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    setBusy(false);
+    if (err) {
+      setError("Wrong email or password, or your email isn't confirmed yet.");
+      return;
+    }
+    router.push("/dashboard");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#F2F6F5] text-[#12302F]">
+      <SiteNav />
+      <section className="mx-auto max-w-md px-6 py-10">
+        <h1 className="text-4xl font-extrabold">Log in</h1>
+        <form onSubmit={submit} className="mt-6 grid gap-4">
+          <label className="grid gap-1 font-semibold">Email
+            <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          </label>
+          <label className="grid gap-1 font-semibold">Password
+            <input className={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          </label>
+          {error && <p role="alert" className="text-red-700">{error}</p>}
+          <button disabled={busy} className="rounded-full bg-[#1F6F68] py-3 text-lg font-semibold text-white disabled:opacity-60">
+            {busy ? "Logging in..." : "Log in"}
+          </button>
+          <p className="text-center text-[#53706D]">New here? <Link href="/signup" className="underline">Create an account</Link></p>
+        </form>
+      </section>
+    </main>
+  );
+}
