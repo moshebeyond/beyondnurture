@@ -1,0 +1,144 @@
+"use client";
+
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import SiteNav from "../../SiteNav";
+import { supabase } from "@/lib/supabase";
+
+type Msg = { id: string; sender_id: string; body: string; created_at: string };
+
+function Thread() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [uid, setUid] = useState("");
+  const [other, setOther] = useState("");
+  const [providerId, setProviderId] = useState("");
+  const [isCustomer, setIsCustomer] = useState(false);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  function add(m: Msg) {
+    setMsgs((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]));
+  }
+
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    (async () => {
+      const { data: s } = await supabase.auth.getSession();
+      const user = s.session?.user;
+      if (!user) return router.replace("/login");
+      setUid(user.id);
+      const { data: conv } = await supabase.from("conversations").select("id, customer_id, provider_id").eq("id", id).maybeSingle();
+      if (!conv) {
+        setError("We couldn't find this conversation.");
+        setLoading(false);
+        return;
+      }
+      const mineIsCustomer = conv.customer_id === user.id;
+      setIsCustomer(mineIsCustomer);
+      setProviderId(conv.provider_id);
+      const otherId = mineIsCustomer ? conv.provider_id : conv.customer_id;
+      if (mineIsCustomer) {
+        const { data } = await supabase.from("provider_profiles").select("display_name").eq("id", otherId).maybeSingle();
+        setOther(data?.display_name ?? "Caregiver");
+      } else {
+        const { data } = await supabase.from("profiles").select("full_name").eq("id", otherId).maybeSingle();
+        setOther(data?.full_name ?? "Customer");
+      }
+      const { data: list } = await supabase
+        .from("messages")
+        .select("id, sender_id, body, created_at")
+        .eq("conversation_id", id)
+        .order("created_at");
+      setMsgs((list ?? []) as Msg[]);
+      setLoading(false);
+      channel = supabase
+        .channel(`thread-${id}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${id}` }, (p) => add(p.new as Msg))
+        .subscribe();
+    })();
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [id, router]);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs]);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body) return;
+    setBusy(true);
+    setError("");
+    const { data, error: err } = await supabase
+      .from("messages")
+      .insert({ conversation_id: id, sender_id: uid, body })
+      .select("id, sender_id, body, created_at")
+      .single();
+    setBusy(false);
+    if (err || !data) return setError("Your message didn't send. Please try again.");
+    add(data as Msg);
+    setText("");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+      <SiteNav />
+      <section className="mx-auto max-w-2xl px-6 py-8">
+        <Link href="/messages" className="text-sm font-semibold text-[#0B7A48] underline">All messages</Link>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-extrabold">{other || "Conversation"}</h1>
+          {isCustomer && providerId && (
+            <Link href={`/book/${providerId}`} className="rounded-full bg-[#0B7A48] px-5 py-2 font-semibold text-white">Book</Link>
+          )}
+        </div>
+        {loading && <p className="mt-6 text-[#4F6B58]">Loading...</p>}
+        {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
+        {!loading && (
+          <>
+            <div className="mt-5 flex h-[55vh] flex-col gap-2 overflow-y-auto rounded-2xl border border-[#CDE8D7] bg-white p-4">
+              {msgs.length === 0 && <p className="text-[#4F6B58]">Say hello and ask about availability.</p>}
+              {msgs.map((m) => {
+                const mine = m.sender_id === uid;
+                return (
+                  <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2 ${mine ? "self-end bg-[#0B7A48] text-white" : "self-start bg-[#E9F6EE]"}`}>
+                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                    <p className={`mt-1 text-[11px] ${mine ? "text-white/80" : "text-[#4F6B58]"}`}>
+                      {new Date(m.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
+                    </p>
+                  </div>
+                );
+              })}
+              <div ref={bottom} />
+            </div>
+            <form onSubmit={send} className="mt-3 flex gap-2">
+              <input
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                maxLength={2000}
+                placeholder="Write a message"
+                className="min-w-0 flex-1 rounded-full border border-[#CDE8D7] bg-white px-5 py-3"
+              />
+              <button disabled={busy || !text.trim()} className="rounded-full bg-[#0B7A48] px-6 py-3 font-semibold text-white disabled:opacity-60">Send</button>
+            </form>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default function ThreadPage() {
+  return (
+    <Suspense fallback={null}>
+      <Thread />
+    </Suspense>
+  );
+}

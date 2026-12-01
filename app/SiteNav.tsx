@@ -47,6 +47,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
         </Link>
         {loggedIn ? (
           <>
+            <Link href="/messages">Messages</Link>
             <Link href="/dashboard">Dashboard</Link>
             <button
               onClick={signOut}

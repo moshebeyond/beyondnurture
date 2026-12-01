@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { supabase, SERVICES, type Service } from "@/lib/supabase";
@@ -16,7 +17,23 @@ type Provider = {
   travel_radius_miles: number;
 };
 
+type Stats = {
+  provider_id: string;
+  response_rate: number | null;
+  avg_response_minutes: number | null;
+  review_count: number;
+  avg_rating: number | null;
+};
+
+function replyTime(min: number) {
+  if (min < 60) return `${Math.max(min, 1)} min`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `${h} hr` : "over a day";
+}
+
 export default function Providers() {
+  const router = useRouter();
+  const [stats, setStats] = useState<Record<string, Stats>>({});
   const [list, setList] = useState<Provider[]>([]);
   const [filter, setFilter] = useState<Service | "all">("all");
   const [loading, setLoading] = useState(true);
@@ -30,10 +47,46 @@ export default function Providers() {
         .eq("status", "approved")
         .order("hourly_rate");
       if (err) setError("We couldn't load providers. Please try again.");
-      else setList((data ?? []) as Provider[]);
+      else {
+        const rows = (data ?? []) as Provider[];
+        setList(rows);
+        if (rows.length) {
+          const { data: st } = await supabase
+            .from("provider_stats")
+            .select("provider_id, response_rate, avg_response_minutes, review_count, avg_rating")
+            .in("provider_id", rows.map((r) => r.id));
+          const m: Record<string, Stats> = {};
+          (st ?? []).forEach((x) => { m[x.provider_id] = x as Stats; });
+          setStats(m);
+        }
+      }
       setLoading(false);
     })();
   }, []);
+
+  async function startChat(providerId: string) {
+    setError("");
+    const { data: s } = await supabase.auth.getSession();
+    const user = s.session?.user;
+    if (!user) return router.push("/login");
+    const { data: existing } = await supabase
+      .from("conversations")
+      .select("id")
+      .eq("customer_id", user.id)
+      .eq("provider_id", providerId)
+      .maybeSingle();
+    let id = existing?.id as string | undefined;
+    if (!id) {
+      const { data: created, error: err } = await supabase
+        .from("conversations")
+        .insert({ customer_id: user.id, provider_id: providerId })
+        .select("id")
+        .single();
+      if (err || !created) return setError("Only customer accounts can message caregivers.");
+      id = created.id;
+    }
+    router.push(`/messages/${id}`);
+  }
 
   const shown = list.filter((p) => filter === "all" || p.service === filter);
 
@@ -82,10 +135,22 @@ export default function Providers() {
                   </p>
                 </div>
               </div>
+              {(() => {
+                const st = stats[p.id];
+                const bits: string[] = [];
+                if (st?.avg_rating != null) bits.push(`★ ${st.avg_rating} (${st.review_count})`);
+                else bits.push("New");
+                if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
+                if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
+                return <p className="mt-2 text-sm font-semibold text-[#0B7A48]">{bits.join(" · ")}</p>;
+              })()}
               {p.bio && <p className="mt-2">{p.bio}</p>}
-              <div className="mt-3 flex items-center justify-between">
+              <div className="mt-3 flex items-center justify-between gap-2">
                 <p className="font-semibold">${p.hourly_rate}/hr</p>
-                <Link href={`/book/${p.id}`} className="rounded-full bg-[#0B7A48] px-5 py-2 font-semibold text-white">Book</Link>
+                <div className="flex gap-2">
+                  <button onClick={() => startChat(p.id)} className="rounded-full border border-[#0B7A48] px-5 py-2 font-semibold text-[#0B7A48]">Message</button>
+                  <Link href={`/book/${p.id}`} className="rounded-full bg-[#0B7A48] px-5 py-2 font-semibold text-white">Book</Link>
+                </div>
               </div>
             </article>
           ))}
