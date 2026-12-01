@@ -7,7 +7,7 @@ import SiteNav from "../SiteNav";
 import { supabase, SERVICES, type Service } from "@/lib/supabase";
 
 type Profile = { role: "customer" | "provider"; full_name: string; city: string | null };
-type Provider = { display_name: string; service: Service; hourly_rate: number; status: string; bio: string | null };
+type Provider = { display_name: string; service: Service; hourly_rate: number; status: string; bio: string | null; photo_url: string | null; travel_radius_miles: number };
 type Booking = {
   id: string;
   starts_at: string;
@@ -61,7 +61,7 @@ export default function Dashboard() {
       if (p?.role === "provider") {
         const { data: pp } = await supabase
           .from("provider_profiles")
-          .select("display_name, service, hourly_rate, status, bio")
+          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles")
           .eq("id", user.id)
           .maybeSingle();
         setProvider(pp as Provider | null);
@@ -99,7 +99,7 @@ export default function Dashboard() {
             {isProvider && provider && (
               <div className="mt-6 rounded-2xl border border-[#CDE8D7] bg-white p-6">
                 <h2 className="text-xl font-bold">Your listing</h2>
-                <p className="mt-2">{SERVICES[provider.service]} · ${provider.hourly_rate}/hr</p>
+                <p className="mt-2">{SERVICES[provider.service]} · ${provider.hourly_rate}/hr · travels up to {provider.travel_radius_miles} mi</p>
                 {provider.bio && <p className="mt-1 text-[#4F6B58]">{provider.bio}</p>}
                 <p className="mt-3 rounded-lg bg-[#FCE9B8] px-3 py-2 text-sm font-semibold">
                   {provider.status === "approved"
@@ -108,6 +108,11 @@ export default function Dashboard() {
                     ? "Suspended: please contact support."
                     : "Pending review: we'll check your details before your listing goes live."}
                 </p>
+                {provider.status === "approved" && (
+                  <Link href="/dashboard/profile" className="mt-4 inline-block rounded-full bg-[#0B7A48] px-5 py-2 font-semibold text-white">
+                    Edit profile, photo and availability
+                  </Link>
+                )}
               </div>
             )}
 

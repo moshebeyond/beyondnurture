@@ -12,6 +12,8 @@ type Provider = {
   service: Service;
   hourly_rate: number;
   bio: string | null;
+  photo_url: string | null;
+  travel_radius_miles: number;
 };
 
 export default function Providers() {
@@ -24,7 +26,7 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, service, hourly_rate, bio")
+        .select("id, display_name, city, service, hourly_rate, bio, photo_url, travel_radius_miles")
         .eq("status", "approved")
         .order("hourly_rate");
       if (err) setError("We couldn't load providers. Please try again.");
@@ -64,8 +66,22 @@ export default function Providers() {
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {shown.map((p) => (
             <article key={p.id} className="rounded-2xl border border-[#CDE8D7] bg-white p-5">
-              <h2 className="text-xl font-bold">{p.display_name}</h2>
-              <p className="text-sm text-[#4F6B58]">{SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""}</p>
+              <div className="flex items-center gap-3">
+                {p.photo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.photo_url} alt="" className="h-14 w-14 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#14A062] text-xl font-semibold text-white">
+                    {p.display_name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <h2 className="text-xl font-bold">{p.display_name}</h2>
+                  <p className="text-sm text-[#4F6B58]">
+                    {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi
+                  </p>
+                </div>
+              </div>
               {p.bio && <p className="mt-2">{p.bio}</p>}
               <div className="mt-3 flex items-center justify-between">
                 <p className="font-semibold">${p.hourly_rate}/hr</p>
