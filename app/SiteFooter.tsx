@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function SiteFooter() {
   return (
-    <footer className="bg-[#10331F] px-5 py-8 text-sm text-white/80 sm:px-16">
+    <footer className="bg-[#0E3331] px-5 py-8 text-sm text-white/80 sm:px-16">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
         <span style={{ fontFamily: "var(--font-fraunces), serif" }} className="text-lg text-white">
           Beyond Nurture

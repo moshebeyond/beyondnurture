@@ -24,19 +24,19 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
     router.push("/");
   }
 
-  const band = variant === "band";
-  const text = band ? "text-white" : "text-[#10331F]";
-  const button = band
-    ? "bg-[#FFD84D] text-[#1F2A1E]"
-    : "bg-[#14A062] text-white";
+  void variant;
+  const text = "text-[#12413F]";
+  const button = "text-[#14302F] shadow-[0_4px_10px_-4px_rgba(138,104,30,.6)]";
+  const goldBg = { background: "linear-gradient(180deg,#D9B968,#B8913A)" };
 
   return (
+    <div className="bg-white shadow-[0_2px_12px_-8px_rgba(18,65,63,.4)]">
     <nav
       className={`mx-auto flex h-[84px] w-full max-w-6xl items-center justify-between px-5 sm:px-16 ${text}`}
     >
       <Link
         href="/"
-        className={`text-[22px] font-semibold sm:text-[26px] ${band ? "" : "text-[#0B7A48]"}`}
+        className="text-[22px] font-medium text-[#12413F] sm:text-[28px]"
         style={serif}
       >
         Beyond Nurture
@@ -51,7 +51,8 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
             <Link href="/dashboard">Dashboard</Link>
             <button
               onClick={signOut}
-              className={`rounded-full px-5 py-2.5 font-semibold ${button}`}
+              className={`rounded-lg px-5 py-2.5 font-semibold ${button}`}
+              style={goldBg}
             >
               Log out
             </button>
@@ -64,7 +65,8 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
             <Link href="/login">Log in</Link>
             <Link
               href="/signup"
-              className={`rounded-full px-5 py-2.5 font-semibold ${button}`}
+              className={`rounded-lg px-5 py-2.5 font-semibold ${button}`}
+              style={goldBg}
             >
               Sign up
             </Link>
@@ -72,5 +74,6 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
         )}
       </div>
     </nav>
+    </div>
   );
 }
