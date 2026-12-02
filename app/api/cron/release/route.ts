@@ -27,9 +27,10 @@ export async function GET() {
       try {
         const { data: a } = await admin.from("stripe_accounts").select("connect_account_id").eq("user_id", b.provider_id).maybeSingle();
         const acc = await stripe.accounts.retrieve(a?.connect_account_id as string);
-        const me = await stripe.accounts.retrieve();
-        console.error("diag connected:", JSON.stringify({ caps: acc.capabilities, country: acc.country, type: acc.type, tos: acc.tos_acceptance, controller: acc.controller, req: acc.requirements?.disabled_reason }));
-        console.error("diag platform:", JSON.stringify({ id: me.id, country: me.country, caps: me.capabilities, charges: me.charges_enabled, req: me.requirements?.disabled_reason }));
+        const bal = await stripe.balance.retrieve();
+        const ac = acc as unknown as Record<string, unknown>;
+        console.error("diag connected:", JSON.stringify({ caps: ac.capabilities, country: ac.country, type: ac.type, tos: ac.tos_acceptance, controller: ac.controller }));
+        console.error("diag balance:", JSON.stringify({ available: bal.available, pending: bal.pending }));
       } catch (e2) {
         console.error("diag failed:", e2 instanceof Error ? e2.message : e2);
       }
