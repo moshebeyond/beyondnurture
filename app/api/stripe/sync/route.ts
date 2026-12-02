@@ -1,0 +1,42 @@
+import { admin, getUser, stripe } from "@/lib/server";
+
+// Refresh what Stripe knows about this user (saved card, or payout setup) and return it.
+export async function POST(req: Request) {
+  const user = await getUser(req);
+  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+  const { data: row } = await admin.from("stripe_accounts").select("*").eq("user_id", user.id).maybeSingle();
+  const patch: Record<string, unknown> = {};
+
+  if (body.session_id && row?.stripe_customer_id) {
+    const s = await stripe.checkout.sessions.retrieve(String(body.session_id), { expand: ["setup_intent.payment_method"] });
+    const si = s.setup_intent && typeof s.setup_intent !== "string" ? s.setup_intent : null;
+    const pm = si?.payment_method && typeof si.payment_method !== "string" ? si.payment_method : null;
+    const cust = typeof s.customer === "string" ? s.customer : s.customer?.id;
+    if (cust === row.stripe_customer_id && si?.status === "succeeded" && pm?.card) {
+      patch.default_payment_method_id = pm.id;
+      patch.card_brand = pm.card.brand;
+      patch.card_last4 = pm.card.last4;
+    }
+  }
+  if (row?.connect_account_id) {
+    const a = await stripe.accounts.retrieve(row.connect_account_id);
+    patch.payouts_enabled = !!a.capabilities && a.capabilities.transfers === "active";
+    patch.details_submitted = a.details_submitted;
+  }
+  if (Object.keys(patch).length) {
+    patch.updated_at = new Date().toISOString();
+    await admin.from("stripe_accounts").update(patch).eq("user_id", user.id);
+  }
+  const { data: fresh } = await admin
+    .from("stripe_accounts")
+    .select("card_brand, card_last4, payouts_enabled, details_submitted, connect_account_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  return Response.json({
+    card: fresh?.card_last4 ? { brand: fresh.card_brand, last4: fresh.card_last4 } : null,
+    payoutsEnabled: !!fresh?.payouts_enabled,
+    detailsSubmitted: !!fresh?.details_submitted,
+    hasConnect: !!fresh?.connect_account_id,
+  });
+}

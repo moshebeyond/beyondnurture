@@ -1,0 +1,26 @@
+import { admin, getUser, siteOrigin, stripe } from "@/lib/server";
+
+// Customer: open Stripe's secure page to save a card (no card details touch our server).
+export async function POST(req: Request) {
+  const user = await getUser(req);
+  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  const { data: prof } = await admin.from("profiles").select("role, full_name").eq("id", user.id).maybeSingle();
+  if (prof?.role !== "customer") return Response.json({ error: "Only customers save a card." }, { status: 403 });
+
+  const { data: row } = await admin.from("stripe_accounts").select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
+  let customerId = row?.stripe_customer_id ?? null;
+  if (!customerId) {
+    const c = await stripe.customers.create({ email: user.email ?? undefined, name: prof?.full_name, metadata: { user_id: user.id } });
+    customerId = c.id;
+    await admin.from("stripe_accounts").upsert({ user_id: user.id, stripe_customer_id: customerId, updated_at: new Date().toISOString() });
+  }
+  const origin = siteOrigin(req);
+  const session = await stripe.checkout.sessions.create({
+    mode: "setup",
+    customer: customerId,
+    currency: "usd",
+    success_url: `${origin}/dashboard?card=ok&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/dashboard?card=cancelled`,
+  });
+  return Response.json({ url: session.url });
+}

@@ -1,0 +1,105 @@
+import Stripe from "stripe";
+import { createClient } from "@supabase/supabase-js";
+
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "sk_missing");
+
+export const admin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY ?? "missing",
+  { auth: { persistSession: false, autoRefreshToken: false } },
+);
+
+export function siteOrigin(req: Request) {
+  const o = req.headers.get("origin");
+  if (o && /^https:\/\/([a-z0-9-]+\.)*(beyondnurture\.com|vercel\.app)$/.test(o)) return o;
+  if (o && /^http:\/\/localhost:\d+$/.test(o)) return o;
+  return "https://beyondnurture.com";
+}
+
+export async function getUser(req: Request) {
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data } = await admin.auth.getUser(token);
+  return data.user ?? null;
+}
+
+export async function settings() {
+  const { data } = await admin.from("app_settings").select("key, value");
+  const m: Record<string, number> = {};
+  (data ?? []).forEach((r) => (m[r.key] = Number(r.value)));
+  return {
+    feePct: m.platform_fee_pct ?? 15,
+    taxPct: m.tax_rate_pct ?? 0,
+    holdHours: m.new_seeker_hold_hours ?? 24,
+    autoReleaseHours: m.auto_release_hours ?? 36,
+  };
+}
+
+export function money(hourlyRate: number, hours: number, feePct: number, taxPct: number) {
+  const amount = Math.round(hourlyRate * hours * 100);
+  return {
+    amount,
+    fee: Math.round((amount * feePct) / 100),
+    tax: Math.round((amount * taxPct) / 100),
+  };
+}
+
+export type BookingRow = {
+  id: string;
+  customer_id: string;
+  provider_id: string;
+  starts_at: string;
+  hours: number;
+  status: string;
+  payment_status: string;
+  payment_intent_id: string | null;
+  transfer_id: string | null;
+  amount_cents: number | null;
+  fee_cents: number | null;
+  release_after: string | null;
+};
+
+export async function getBooking(id: string) {
+  const { data } = await admin.from("bookings").select("*").eq("id", id).maybeSingle();
+  return data as BookingRow | null;
+}
+
+// Pay the caregiver (amount minus our fee) once the release time has passed.
+export async function releaseBooking(b: BookingRow): Promise<"released" | "waiting" | "skipped"> {
+  if (b.status !== "completed" || b.payment_status !== "paid" || !b.payment_intent_id) return "skipped";
+  if (!b.release_after || new Date(b.release_after).getTime() > Date.now()) return "waiting";
+  const { data: acct } = await admin
+    .from("stripe_accounts")
+    .select("connect_account_id, payouts_enabled")
+    .eq("user_id", b.provider_id)
+    .maybeSingle();
+  if (!acct?.connect_account_id || !acct.payouts_enabled) return "waiting";
+  const pi = await stripe.paymentIntents.retrieve(b.payment_intent_id);
+  const charge = typeof pi.latest_charge === "string" ? pi.latest_charge : pi.latest_charge?.id;
+  const payout = (b.amount_cents ?? 0) - (b.fee_cents ?? 0);
+  if (payout <= 0 || !charge) return "skipped";
+  const t = await stripe.transfers.create(
+    {
+      amount: payout,
+      currency: "usd",
+      destination: acct.connect_account_id,
+      source_transaction: charge,
+      transfer_group: b.id,
+      metadata: { booking_id: b.id },
+    },
+    { idempotencyKey: `transfer-${b.id}` },
+  );
+  await admin.from("bookings").update({ payment_status: "released", transfer_id: t.id }).eq("id", b.id);
+  return "released";
+}
+
+// A customer with no completed bookings yet gets the extra hold before the caregiver is paid.
+export async function releaseTimeFor(customerId: string, holdHours: number) {
+  const { count } = await admin
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("customer_id", customerId)
+    .eq("status", "completed");
+  const isNew = (count ?? 0) === 0;
+  return new Date(Date.now() + (isNew ? holdHours : 0) * 3600_000).toISOString();
+}

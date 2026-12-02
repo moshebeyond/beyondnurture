@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
+import { callApi } from "@/lib/api";
 import { supabase, SERVICES, type Service } from "@/lib/supabase";
 
 type Profile = { role: "customer" | "provider"; full_name: string; city: string | null };
@@ -51,6 +52,8 @@ export default function Dashboard() {
   const [rating, setRating] = useState("5");
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(true);
+  const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async (userId: string, role: "customer" | "provider") => {
@@ -103,6 +106,10 @@ export default function Dashboard() {
         setProvider(pp as Provider | null);
       }
       if (p) await load(user.id, p.role);
+      const sid = new URLSearchParams(window.location.search).get("session_id");
+      const r = await callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {});
+      if (r.ok) setPay(r.data as NonNullable<typeof pay>);
+      if (window.location.search) window.history.replaceState(null, "", "/dashboard");
       setLoading(false);
     })();
   }, [router, load]);
@@ -114,6 +121,25 @@ export default function Dashboard() {
     const { error: err } = await supabase.from("bookings").update({ status }).eq("id", id);
     if (err) setError(err.message.length < 120 ? err.message : "That change isn't allowed or didn't save.");
     if (profile) await load(uid, profile.role);
+  }
+
+  // Accept, cancel-after-confirm and complete go through the payment system.
+  async function payAction(id: string, action: "accept" | "cancel" | "complete") {
+    setError("");
+    const r = await callApi(`/api/bookings/${id}/${action}`);
+    if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
+    if (profile) await load(uid, profile.role);
+  }
+
+  async function openStripe(path: "/api/stripe/connect" | "/api/stripe/card") {
+    setError("");
+    setPayBusy(true);
+    const r = await callApi<{ url?: string }>(path);
+    if (r.ok && r.data.url) window.location.href = r.data.url;
+    else {
+      setError(r.data.error ?? "Could not open the secure payment page. Please try again.");
+      setPayBusy(false);
+    }
   }
 
   async function submitReview(b: Booking) {
@@ -178,6 +204,37 @@ export default function Dashboard() {
               </Link>
             )}
 
+            {pay && (
+              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
+                <h2 className="text-xl font-bold">{isProvider ? "Payouts" : "Payment card"}</h2>
+                {isProvider ? (
+                  pay.payoutsEnabled ? (
+                    <p className="mt-2 font-semibold text-[#2F4F43]">Payouts are set up. You are paid after each completed job.</p>
+                  ) : (
+                    <>
+                      <p className="mt-2 text-[#5B6B5F]">
+                        {pay.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account so we can pay you. This takes about 5 minutes."}
+                      </p>
+                      <button disabled={payBusy} onClick={() => openStripe("/api/stripe/connect")} className={`mt-3 ${btnMain}`}>
+                        {pay.hasConnect ? "Continue payout setup" : "Set up payouts"}
+                      </button>
+                    </>
+                  )
+                ) : pay.card ? (
+                  <>
+                    <p className="mt-2 font-semibold text-[#2F4F43]">Saved: {pay.card.brand} ending {pay.card.last4}</p>
+                    <p className="mt-1 text-sm text-[#5B6B5F]">You are charged only when a caregiver accepts.</p>
+                    <button disabled={payBusy} onClick={() => openStripe("/api/stripe/card")} className={`mt-3 ${btnLine}`}>Change card</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-2 text-[#5B6B5F]">Add a card to send booking requests. You are charged only when a caregiver accepts.</p>
+                    <button disabled={payBusy} onClick={() => openStripe("/api/stripe/card")} className={`mt-3 ${btnMain}`}>Add a card</button>
+                  </>
+                )}
+              </div>
+            )}
+
             <h2 className="mt-10 text-2xl font-extrabold">{isProvider ? "Booking requests" : "Your bookings"}</h2>
             {error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
             {bookings.length === 0 ? (
@@ -215,21 +272,21 @@ export default function Dashboard() {
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         {isProvider && b.status === "requested" && (
                           <>
-                            <button onClick={() => setStatus(b.id, "confirmed")} className={btnMain}>Accept</button>
+                            <button onClick={() => payAction(b.id, "accept")} className={btnMain}>Accept</button>
                             <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Decline</button>
                           </>
                         )}
                         {isProvider && b.status === "confirmed" && (
-                          <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Cancel</button>
+                          <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel</button>
                         )}
                         {!isProvider && b.status === "requested" && (
                           <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Cancel request</button>
                         )}
                         {!isProvider && b.status === "confirmed" && (
                           <>
-                            {started && <button onClick={() => setStatus(b.id, "completed")} className={btnMain}>Mark job complete</button>}
+                            {started && <button onClick={() => payAction(b.id, "complete")} className={btnMain}>Mark job complete</button>}
                             {cancelOpen ? (
-                              <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Cancel booking</button>
+                              <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel booking</button>
                             ) : (
                               !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than 5 hours to go.</span>
                             )}

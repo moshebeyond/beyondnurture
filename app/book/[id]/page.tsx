@@ -31,6 +31,7 @@ function BookInner() {
   const [busy, setBusy] = useState(false);
   const [hoursList, setHoursList] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [hasCard, setHasCard] = useState(true);
 
   useEffect(() => {
     (async () => {
@@ -43,6 +44,8 @@ function BookInner() {
       setUserId(user.id);
       const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
       setIsCustomer(me?.role === "customer");
+      const { data: sa } = await supabase.from("stripe_accounts").select("card_last4").eq("user_id", user.id).maybeSingle();
+      setHasCard(!!sa?.card_last4);
       const { data } = await supabase
         .from("provider_profiles")
         .select("id, display_name, city, service, hourly_rate, bio")
@@ -72,6 +75,7 @@ function BookInner() {
     const start = new Date(when);
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
     if (!(h > 0 && h <= 12)) return setError("Hours must be between 1 and 12.");
+    if (!hasCard) return setError("Please add a payment card on your dashboard first. You are only charged when the caregiver accepts.");
     setBusy(true);
     const { error: err } = await supabase.from("bookings").insert({
       customer_id: userId,
