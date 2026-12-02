@@ -24,7 +24,7 @@ async function handle(req: Request) {
       country: "US",
       email: user.email ?? undefined,
       business_type: "individual",
-      capabilities: { transfers: { requested: true } },
+      capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
       metadata: { user_id: user.id },
     });
     accountId = acct.id;
