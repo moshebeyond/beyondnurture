@@ -7,7 +7,7 @@ import SiteNav from "../../SiteNav";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const field = "w-full rounded-xl border border-[#CDE8D7] bg-white px-4 py-3 text-[#10331F]";
+const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
 type Day = { on: boolean; start: string; end: string };
 const emptyWeek = (): Day[] => DAYS.map(() => ({ on: false, start: "09:00", end: "17:00" }));
@@ -115,34 +115,34 @@ export default function ProfileEditor() {
   const approved = status === "approved";
 
   return (
-    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-10">
-        <Link href="/dashboard" className="text-sm font-semibold text-[#0B7A48] underline">Back to dashboard</Link>
+        <Link href="/dashboard" className="text-sm font-semibold text-[#2F4F43] underline">Back to dashboard</Link>
         <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
         {loading ? (
-          <p className="mt-6 text-[#4F6B58]">Loading...</p>
+          <p className="mt-6 text-[#5B6B5F]">Loading...</p>
         ) : !approved ? (
-          <div className="mt-6 rounded-2xl border border-[#CDE8D7] bg-white p-6">
+          <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
             <p className="font-semibold">Available once you are approved.</p>
-            <p className="mt-1 text-[#4F6B58]">
+            <p className="mt-1 text-[#5B6B5F]">
               We&apos;re reviewing your details. When you&apos;re approved you can set your price, photo, bio, available times and how far you&apos;ll travel.
             </p>
           </div>
         ) : (
           <form onSubmit={save} className="mt-6 grid gap-5">
-            <div className="flex items-center gap-4 rounded-2xl border border-[#CDE8D7] bg-white p-5">
+            <div className="flex items-center gap-4 rounded-2xl border border-[#D9DFCB] bg-white p-5">
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo} alt="Your profile" className="h-20 w-20 rounded-full object-cover" />
               ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#14A062] text-3xl font-semibold text-white">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#B85530] text-3xl font-semibold text-white">
                   {name.trim().charAt(0).toUpperCase() || "?"}
                 </div>
               )}
               <label className="grid gap-1 font-semibold">Profile photo
                 <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])} className="text-sm font-normal" />
-                <span className="text-xs font-normal text-[#4F6B58]">JPG, PNG or WebP, up to 2 MB. A clear face photo works best.</span>
+                <span className="text-xs font-normal text-[#5B6B5F]">JPG, PNG or WebP, up to 2 MB. A clear face photo works best.</span>
               </label>
             </div>
 
@@ -166,9 +166,9 @@ export default function ProfileEditor() {
               <input className={field} type="number" min={1} max={100} value={radius} onChange={(e) => setRadius(e.target.value)} />
             </label>
 
-            <div className="rounded-2xl border border-[#CDE8D7] bg-white p-5">
+            <div className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
               <h2 className="text-xl font-bold">When are you available?</h2>
-              <p className="text-sm text-[#4F6B58]">Tick the days you work and set your hours.</p>
+              <p className="text-sm text-[#5B6B5F]">Tick the days you work and set your hours.</p>
               <div className="mt-3 grid gap-2">
                 {week.map((d, i) => (
                   <div key={DAYS[i]} className="flex flex-wrap items-center gap-3">
@@ -178,12 +178,12 @@ export default function ProfileEditor() {
                     </label>
                     {d.on ? (
                       <>
-                        <input type="time" value={d.start} onChange={(e) => setWeek(week.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} className="rounded-lg border border-[#CDE8D7] px-2 py-1" aria-label={`${DAYS[i]} start`} />
+                        <input type="time" value={d.start} onChange={(e) => setWeek(week.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} start`} />
                         <span>to</span>
-                        <input type="time" value={d.end} onChange={(e) => setWeek(week.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} className="rounded-lg border border-[#CDE8D7] px-2 py-1" aria-label={`${DAYS[i]} end`} />
+                        <input type="time" value={d.end} onChange={(e) => setWeek(week.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} end`} />
                       </>
                     ) : (
-                      <span className="text-sm text-[#4F6B58]">Not available</span>
+                      <span className="text-sm text-[#5B6B5F]">Not available</span>
                     )}
                   </div>
                 ))}
@@ -191,8 +191,8 @@ export default function ProfileEditor() {
             </div>
 
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            {msg && <p role="status" className="font-semibold text-[#0B7A48]">{msg}</p>}
-            <button disabled={busy} className="rounded-full bg-[#0B7A48] py-3 text-lg font-semibold text-white disabled:opacity-60">
+            {msg && <p role="status" className="font-semibold text-[#2F4F43]">{msg}</p>}
+            <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Saving..." : "Save profile"}
             </button>
           </form>

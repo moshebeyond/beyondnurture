@@ -4,8 +4,8 @@ import SiteNav from "./SiteNav";
 import SiteFooter from "./SiteFooter";
 import WaitlistForm from "./WaitlistForm";
 
-const serif = { fontFamily: "var(--font-fraunces), serif" };
-const GOLD = "linear-gradient(180deg,#D9B968,#B8913A)";
+const serif = { fontFamily: "var(--font-display), serif" };
+const GOLD = "#B85530";
 
 // Drop real photos into /public/photos (hero, pet, house, child, elderly .jpg)
 // and they appear automatically; until then a soft illustrated panel is shown.
@@ -16,7 +16,7 @@ function photo(name: string) {
 
 const goldStroke = {
   fill: "none",
-  stroke: "#B8913A",
+  stroke: "#2F4F43",
   strokeWidth: 1.8,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
@@ -28,7 +28,7 @@ const SERVICES = [
     name: "Elderly Care",
     text: "Compassionate support for seniors, from companionship to daily living assistance.",
     soon: true,
-    tint: "linear-gradient(135deg,#EFE3C8,#E3D2AC)",
+    tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
     icon: <path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z" />,
   },
   {
@@ -36,7 +36,7 @@ const SERVICES = [
     name: "Nanny / Child Care",
     text: "Trusted childcare for infants to school-age, focused on safety and learning.",
     soon: true,
-    tint: "linear-gradient(135deg,#F1E6CF,#E6D6B2)",
+    tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
     icon: (
       <>
         <circle cx="12" cy="8" r="4" />
@@ -49,7 +49,7 @@ const SERVICES = [
     name: "Pet Care",
     text: "Loving care for your pets including walking, feeding and companionship.",
     soon: false,
-    tint: "linear-gradient(135deg,#EDE2C6,#DFCDA2)",
+    tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
     icon: (
       <>
         <circle cx="6" cy="10" r="1.8" />
@@ -65,7 +65,7 @@ const SERVICES = [
     name: "House Care",
     text: "Reliable cleaning and home upkeep for a tidy, healthy space you can relax in.",
     soon: false,
-    tint: "linear-gradient(135deg,#F0E5CC,#E4D3AE)",
+    tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
     icon: (
       <>
         <path d="M3 11l9-8 9 8v10H3z" />
@@ -76,21 +76,21 @@ const SERVICES = [
 ];
 
 const field =
-  "flex-1 px-4 py-2 text-left md:border-r md:border-[#EADFC6] md:last:border-r-0";
-const label = "block text-[11px] font-semibold text-[#7A6A3E]";
+  "flex-1 px-4 py-2 text-left md:border-r md:border-[#D9DFCB] md:last:border-r-0";
+const label = "block text-[11px] font-semibold text-[#5B6B5F]";
 const input =
-  "w-full bg-transparent text-[15px] font-medium text-[#14302F] outline-none";
+  "w-full bg-transparent text-[15px] font-medium text-[#26332B] outline-none";
 
 export default function Home() {
   const hero = photo("hero");
   return (
-    <main className="min-h-screen bg-white text-[#14302F]">
+    <main className="min-h-screen bg-white text-[#26332B]">
       <SiteNav />
 
       {/* Hero */}
       <section
         className="relative overflow-hidden"
-        style={{ background: "linear-gradient(180deg,#F6EFE1,#F2E9D6)" }}
+        style={{ background: "linear-gradient(180deg,#EEF1E6,#E6EBDA)" }}
       >
         <svg
           className="pointer-events-none absolute bottom-0 left-0 w-full"
@@ -99,27 +99,27 @@ export default function Home() {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path d="M0 90C200 40 360 120 560 80s360-70 640 0" fill="none" stroke="#D9B968" strokeOpacity=".55" strokeWidth="1.5" />
-          <path d="M0 105C220 60 380 128 580 96s340-60 620-6" fill="none" stroke="#D9B968" strokeOpacity=".35" strokeWidth="1.5" />
+          <path d="M0 90C200 40 360 120 560 80s360-70 640 0" fill="none" stroke="#E0956E" strokeOpacity=".55" strokeWidth="1.5" />
+          <path d="M0 105C220 60 380 128 580 96s340-60 620-6" fill="none" stroke="#E0956E" strokeOpacity=".35" strokeWidth="1.5" />
         </svg>
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-28 pt-10 sm:px-16 md:grid-cols-[1.1fr_1fr] md:pb-32 md:pt-14">
           <div>
             <h1
-              className="text-[42px] font-medium leading-[1.05] tracking-tight text-[#12413F] sm:text-[60px]"
+              className="text-[42px] font-medium leading-[1.05] tracking-tight text-[#2F4F43] sm:text-[60px]"
               style={serif}
             >
               Care When You Need It. Right Now.
             </h1>
-            <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-[#2B4A48]">
+            <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-[#3E4D43]">
               Pet care and house care today, with child care and elderly care
               coming soon. Book a trusted neighbour in minutes.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium text-[#2B4A48]">
+            <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium text-[#3E4D43]">
               {["Book in 2 minutes", "ID-verified caregivers", "Free cancel up to 5 hrs before"].map((t) => (
                 <span
                   key={t}
-                  className="rounded-full border border-[#E3D3AA] bg-white/70 px-3.5 py-1.5"
+                  className="rounded-full border border-[#D9DFCB] bg-white/70 px-3.5 py-1.5"
                 >
                   {t}
                 </span>
@@ -128,14 +128,14 @@ export default function Home() {
             <div className="mt-7 flex flex-wrap gap-3">
               <a
                 href="/providers"
-                className="rounded-xl px-8 py-3.5 text-[16px] font-semibold text-[#14302F] shadow-[0_6px_14px_-6px_rgba(138,104,30,.6)]"
+                className="rounded-xl px-8 py-3.5 text-[16px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(120,50,20,.6)]"
                 style={{ background: GOLD }}
               >
                 Book Now
               </a>
               <a
                 href="/signup"
-                className="rounded-xl border border-[#D9B968] bg-white/60 px-8 py-3.5 text-[16px] font-semibold text-[#12413F]"
+                className="rounded-xl border border-[#E0956E] bg-white/60 px-8 py-3.5 text-[16px] font-semibold text-[#2F4F43]"
               >
                 Become a caregiver
               </a>
@@ -147,7 +147,7 @@ export default function Home() {
             style={{
               background: hero
                 ? `url(${hero}) center/cover`
-                : "linear-gradient(135deg,#EADBB5,#D9C490 60%,#C8D8C5)",
+                : "linear-gradient(135deg,#E3EAD6,#D3DEC6 60%,#C8D8C5)",
             }}
           >
             {!hero && (
@@ -164,7 +164,7 @@ export default function Home() {
         <form
           action="/providers"
           method="get"
-          className="grid gap-1 rounded-3xl border border-[#EADFC6] bg-white p-3 shadow-[0_24px_44px_-26px_rgba(18,65,63,.45)] md:flex md:items-center md:rounded-full md:py-2.5 md:pl-6 md:pr-2.5"
+          className="grid gap-1 rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_24px_44px_-26px_rgba(18,65,63,.45)] md:flex md:items-center md:rounded-full md:py-2.5 md:pl-6 md:pr-2.5"
         >
           <label className={field}>
             <span className={label}>Service</span>
@@ -187,7 +187,7 @@ export default function Home() {
           </label>
           <button
             type="submit"
-            className="mt-1 rounded-full px-8 py-3.5 text-[15px] font-semibold text-[#14302F] md:mt-0"
+            className="mt-1 rounded-full px-8 py-3.5 text-[15px] font-semibold text-white md:mt-0"
             style={{ background: GOLD }}
           >
             Search
@@ -197,10 +197,10 @@ export default function Home() {
 
       {/* Services */}
       <section className="mx-auto max-w-6xl px-5 pb-16 pt-14 sm:px-16">
-        <h2 className="text-center text-[34px] font-medium text-[#12413F]" style={serif}>
+        <h2 className="text-center text-[34px] font-medium text-[#2F4F43]" style={serif}>
           Our Services
         </h2>
-        <p className="mt-2 text-center text-[#4A6462]">
+        <p className="mt-2 text-center text-[#5B6B5F]">
           Reliable care solutions tailored to your needs
         </p>
         <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -209,7 +209,7 @@ export default function Home() {
             return (
               <div
                 key={s.key}
-                className="rounded-3xl border border-[#E3D3AA] bg-white p-3 shadow-[0_14px_28px_-20px_rgba(138,104,30,.6)]"
+                className="rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_14px_28px_-20px_rgba(138,104,30,.6)]"
               >
                 <div
                   className="h-[150px] rounded-2xl"
@@ -218,22 +218,22 @@ export default function Home() {
                   }}
                 />
                 <div className="relative -mt-7 flex justify-center">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[#F6EBCF]">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[#F6E3D8]">
                     <svg viewBox="0 0 24 24" width="26" height="26" {...goldStroke} aria-hidden="true">
                       {s.icon}
                     </svg>
                   </span>
                 </div>
                 <div className="px-3 pb-4 pt-2 text-center">
-                  <h3 className="text-[22px] font-medium text-[#12413F]" style={serif}>
+                  <h3 className="text-[22px] font-medium text-[#2F4F43]" style={serif}>
                     {s.name}
                   </h3>
                   {s.soon && (
-                    <span className="mt-1 inline-block rounded-full bg-[#F6EBCF] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A6A1E]">
+                    <span className="mt-1 inline-block rounded-full bg-[#F6E3D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4524]">
                       Coming soon
                     </span>
                   )}
-                  <p className="mt-2 text-[14px] leading-relaxed text-[#4A6462]">
+                  <p className="mt-2 text-[14px] leading-relaxed text-[#5B6B5F]">
                     {s.text}
                   </p>
                 </div>
@@ -244,7 +244,7 @@ export default function Home() {
       </section>
 
       {/* Trust strip */}
-      <section className="bg-[#12413F] text-[#F3E6C4]">
+      <section className="bg-[#2F4F43] text-[#EFE8D8]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 px-5 py-5 text-[15px] font-medium sm:flex-row sm:gap-12">
           <span>• Verified &amp; background-checked</span>
           <span>• Honest ratings &amp; reply times</span>
@@ -253,12 +253,12 @@ export default function Home() {
       </section>
 
       {/* Waitlist */}
-      <section className="bg-[#F6EFE1] text-[#14302F]">
+      <section className="bg-[#EEF1E6] text-[#26332B]">
         <div className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-16">
-          <h2 className="text-[34px] font-medium text-[#12413F] sm:text-[40px]" style={serif}>
+          <h2 className="text-[34px] font-medium text-[#2F4F43] sm:text-[40px]" style={serif}>
             Be first in line
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-[#2B4A48]">
+          <p className="mx-auto mt-3 max-w-md text-[#3E4D43]">
             We are opening neighbourhood by neighbourhood. Join the waitlist
             and we will tell you when care is available near you.
           </p>

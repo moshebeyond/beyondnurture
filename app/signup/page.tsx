@@ -7,7 +7,7 @@ import SiteNav from "../SiteNav";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
 
 const field =
-  "w-full rounded-xl border border-[#CDE8D7] bg-white px-4 py-3 text-[#10331F]";
+  "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
 export default function SignUp() {
   const router = useRouter();
@@ -78,34 +78,34 @@ export default function SignUp() {
   }
 
   return (
-    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
         <h1 className="text-4xl font-extrabold">Create your account</h1>
         {done ? (
           <div className="mt-6 rounded-2xl bg-white p-6">
             <p className="font-semibold">Check your email.</p>
-            <p className="mt-1 text-[#4F6B58]">
+            <p className="mt-1 text-[#5B6B5F]">
               We sent a confirmation link to {email}. Click it, then <Link href="/login" className="underline">log in</Link>.
             </p>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-6 grid gap-4">
-            <div className="flex rounded-full border border-[#CDE8D7] bg-white p-1">
+            <div className="flex rounded-full border border-[#D9DFCB] bg-white p-1">
               {(["customer", "provider"] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRole(r)}
                   aria-pressed={role === r}
-                  className={`flex-1 rounded-full py-2 font-semibold ${role === r ? "bg-[#0B7A48] text-white" : "text-[#4F6B58]"}`}
+                  className={`flex-1 rounded-full py-2 font-semibold ${role === r ? "bg-[#2F4F43] text-white" : "text-[#5B6B5F]"}`}
                 >
                   {r === "customer" ? "I need care" : "I give care"}
                 </button>
               ))}
             </div>
             {role === "customer" && ref && (
-              <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#4F6B58]">You were invited by a Beyond Nurture caregiver.</p>
+              <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">You were invited by a Beyond Nurture caregiver.</p>
             )}
             <label className="grid gap-1 font-semibold">Full name
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -133,7 +133,7 @@ export default function SignUp() {
                 <input className={field} value={zip} maxLength={5} inputMode="numeric" onChange={(e) => setZip(e.target.value)} autoComplete="postal-code" />
               </label>
             </div>
-            <p className="text-sm text-[#4F6B58]">Your address and phone are private. They are never shown on your public profile.</p>
+            <p className="text-sm text-[#5B6B5F]">Your address and phone are private. They are never shown on your public profile.</p>
             {role === "provider" && (
               <>
                 <label className="grid gap-1 font-semibold">Service you offer
@@ -147,14 +147,14 @@ export default function SignUp() {
                 <label className="grid gap-1 font-semibold">About you
                   <textarea className={field} rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Experience and what you love about the work" />
                 </label>
-                <p className="text-sm text-[#4F6B58]">New providers are reviewed and checked before they appear on the site.</p>
+                <p className="text-sm text-[#5B6B5F]">New providers are reviewed and checked before they appear on the site.</p>
               </>
             )}
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            <button disabled={busy} className="rounded-full bg-[#0B7A48] py-3 text-lg font-semibold text-white disabled:opacity-60">
+            <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Creating account..." : "Create account"}
             </button>
-            <p className="text-center text-[#4F6B58]">Already have an account? <Link href="/login" className="underline">Log in</Link></p>
+            <p className="text-center text-[#5B6B5F]">Already have an account? <Link href="/login" className="underline">Log in</Link></p>
           </form>
         )}
       </section>

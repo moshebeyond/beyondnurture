@@ -21,9 +21,9 @@ export default function FAQ() {
     <PageShell title="Frequently asked questions">
       <div className="space-y-3">
         {QA.map(([q, a]) => (
-          <details key={q} className="rounded-xl border border-[#CDE8D7] bg-white p-4">
+          <details key={q} className="rounded-xl border border-[#D9DFCB] bg-white p-4">
             <summary className="cursor-pointer font-semibold">{q}</summary>
-            <p className="mt-2 text-[#4F6B58]">{a}</p>
+            <p className="mt-2 text-[#5B6B5F]">{a}</p>
           </details>
         ))}
       </div>

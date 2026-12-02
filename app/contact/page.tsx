@@ -4,7 +4,7 @@ import { useState } from "react";
 import PageShell from "../PageShell";
 import { supabase } from "@/lib/supabase";
 
-const field = "w-full rounded-xl border border-[#CDE8D7] bg-white px-4 py-3 text-[#10331F]";
+const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
 export default function Contact() {
   const [name, setName] = useState("");
@@ -35,9 +35,9 @@ export default function Contact() {
   return (
     <PageShell title="Contact us" intro="Questions, feedback or a problem with a booking? Send us a note.">
       {done ? (
-        <div className="rounded-2xl border border-[#CDE8D7] bg-white p-6">
+        <div className="rounded-2xl border border-[#D9DFCB] bg-white p-6">
           <p className="font-semibold">Thank you. Your message is with us.</p>
-          <p className="mt-1 text-[#4F6B58]">We will reply to the email address you gave.</p>
+          <p className="mt-1 text-[#5B6B5F]">We will reply to the email address you gave.</p>
         </div>
       ) : (
         <form onSubmit={submit} className="grid gap-4">
@@ -61,10 +61,10 @@ export default function Contact() {
           </label>
           <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={(e) => setTrap(e.target.value)} className="hidden" name="website" />
           {error && <p role="alert" className="text-red-700">{error}</p>}
-          <button disabled={busy} className="rounded-full bg-[#0B7A48] py-3 text-lg font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
             {busy ? "Sending..." : "Send message"}
           </button>
-          <p className="text-sm text-[#4F6B58]">In an emergency, call 911. This form is not monitored around the clock.</p>
+          <p className="text-sm text-[#5B6B5F]">In an emergency, call 911. This form is not monitored around the clock.</p>
         </form>
       )}
     </PageShell>

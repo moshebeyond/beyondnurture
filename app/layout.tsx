@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import { Fraunces, Public_Sans } from "next/font/google";
+import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const displayFont = DM_Serif_Display({
   subsets: ["latin"],
-  variable: "--font-fraunces",
-  weight: ["500", "600"],
+  variable: "--font-display",
+  weight: ["400"],
 });
 
-const publicSans = Public_Sans({
+const bodyFont = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-public",
+  variable: "--font-body",
   weight: ["400", "500", "600"],
 });
 
@@ -26,12 +26,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${publicSans.variable}`}>
+    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body
         style={{
-          fontFamily: "var(--font-public), system-ui, sans-serif",
-          background: "#E9F6EE",
-          color: "#10331F",
+          fontFamily: "var(--font-body), system-ui, sans-serif",
+          background: "#FBF8F2",
+          color: "#26332B",
         }}
       >
         {children}

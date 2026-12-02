@@ -71,17 +71,17 @@ export default function WaitlistForm() {
           placeholder="Your email"
           aria-label="Email address"
           autoComplete="email"
-          className="min-w-0 flex-1 rounded-xl border border-[#14A062] bg-white px-4 py-3 text-[#10331F]"
+          className="min-w-0 flex-1 rounded-xl border border-[#B85530] bg-white px-4 py-3 text-[#26332B]"
         />
         <button
           type="submit"
           disabled={status === "sending"}
-          className="rounded-full bg-[#FFD84D] px-6 py-3 font-semibold text-[#10331F] disabled:opacity-60"
+          className="rounded-full bg-[#E0956E] px-6 py-3 font-semibold text-[#26332B] disabled:opacity-60"
         >
           {status === "sending" ? "Joining..." : "Join the waitlist"}
         </button>
       </div>
-      <p role="status" className={status === "error" ? "text-red-300" : "text-[#FFD84D]"}>
+      <p role="status" className={status === "error" ? "text-red-300" : "text-[#E0956E]"}>
         {message}
       </p>
     </form>

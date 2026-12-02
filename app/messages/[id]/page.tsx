@@ -89,28 +89,28 @@ function Thread() {
   }
 
   return (
-    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-8">
-        <Link href="/messages" className="text-sm font-semibold text-[#0B7A48] underline">All messages</Link>
+        <Link href="/messages" className="text-sm font-semibold text-[#2F4F43] underline">All messages</Link>
         <div className="mt-2 flex items-center justify-between gap-3">
           <h1 className="text-3xl font-extrabold">{other || "Conversation"}</h1>
           {isCustomer && providerId && (
-            <Link href={`/book/${providerId}`} className="rounded-full bg-[#0B7A48] px-5 py-2 font-semibold text-white">Book</Link>
+            <Link href={`/book/${providerId}`} className="rounded-full bg-[#2F4F43] px-5 py-2 font-semibold text-white">Book</Link>
           )}
         </div>
-        {loading && <p className="mt-6 text-[#4F6B58]">Loading...</p>}
+        {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
         {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
         {!loading && (
           <>
-            <div className="mt-5 flex h-[55vh] flex-col gap-2 overflow-y-auto rounded-2xl border border-[#CDE8D7] bg-white p-4">
-              {msgs.length === 0 && <p className="text-[#4F6B58]">Say hello and ask about availability.</p>}
+            <div className="mt-5 flex h-[55vh] flex-col gap-2 overflow-y-auto rounded-2xl border border-[#D9DFCB] bg-white p-4">
+              {msgs.length === 0 && <p className="text-[#5B6B5F]">Say hello and ask about availability.</p>}
               {msgs.map((m) => {
                 const mine = m.sender_id === uid;
                 return (
-                  <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2 ${mine ? "self-end bg-[#0B7A48] text-white" : "self-start bg-[#E9F6EE]"}`}>
+                  <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2 ${mine ? "self-end bg-[#2F4F43] text-white" : "self-start bg-[#FBF8F2]"}`}>
                     <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                    <p className={`mt-1 text-[11px] ${mine ? "text-white/80" : "text-[#4F6B58]"}`}>
+                    <p className={`mt-1 text-[11px] ${mine ? "text-white/80" : "text-[#5B6B5F]"}`}>
                       {new Date(m.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
                     </p>
                   </div>
@@ -124,9 +124,9 @@ function Thread() {
                 onChange={(e) => setText(e.target.value)}
                 maxLength={2000}
                 placeholder="Write a message"
-                className="min-w-0 flex-1 rounded-full border border-[#CDE8D7] bg-white px-5 py-3"
+                className="min-w-0 flex-1 rounded-full border border-[#D9DFCB] bg-white px-5 py-3"
               />
-              <button disabled={busy || !text.trim()} className="rounded-full bg-[#0B7A48] px-6 py-3 font-semibold text-white disabled:opacity-60">Send</button>
+              <button disabled={busy || !text.trim()} className="rounded-full bg-[#2F4F43] px-6 py-3 font-semibold text-white disabled:opacity-60">Send</button>
             </form>
           </>
         )}

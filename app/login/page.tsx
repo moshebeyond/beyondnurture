@@ -7,7 +7,7 @@ import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
 
 const field =
-  "w-full rounded-xl border border-[#CDE8D7] bg-white px-4 py-3 text-[#10331F]";
+  "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
 export default function Login() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
         <h1 className="text-4xl font-extrabold">Log in</h1>
@@ -45,10 +45,10 @@ export default function Login() {
             <input className={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </label>
           {error && <p role="alert" className="text-red-700">{error}</p>}
-          <button disabled={busy} className="rounded-full bg-[#0B7A48] py-3 text-lg font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
             {busy ? "Logging in..." : "Log in"}
           </button>
-          <p className="text-center text-[#4F6B58]">New here? <Link href="/signup" className="underline">Create an account</Link></p>
+          <p className="text-center text-[#5B6B5F]">New here? <Link href="/signup" className="underline">Create an account</Link></p>
         </form>
       </section>
     </main>

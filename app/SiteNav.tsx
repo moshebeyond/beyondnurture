@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-const serif = { fontFamily: "var(--font-fraunces), serif" };
+const serif = { fontFamily: "var(--font-display), serif" };
 
 export default function SiteNav({ variant }: { variant?: "band" }) {
   const router = useRouter();
@@ -25,9 +25,9 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
   }
 
   void variant;
-  const text = "text-[#12413F]";
-  const button = "text-[#14302F] shadow-[0_4px_10px_-4px_rgba(138,104,30,.6)]";
-  const goldBg = { background: "linear-gradient(180deg,#D9B968,#B8913A)" };
+  const text = "text-[#2F4F43]";
+  const button = "text-white shadow-[0_4px_10px_-4px_rgba(120,50,20,.6)]";
+  const goldBg = { background: "#B85530" };
 
   return (
     <div className="bg-white shadow-[0_2px_12px_-8px_rgba(18,65,63,.4)]">
@@ -36,7 +36,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
     >
       <Link
         href="/"
-        className="text-[22px] font-medium text-[#12413F] sm:text-[28px]"
+        className="text-[22px] font-medium text-[#2F4F43] sm:text-[28px]"
         style={serif}
       >
         Beyond Nurture

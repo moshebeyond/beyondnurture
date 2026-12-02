@@ -16,7 +16,7 @@ type Provider = {
   bio: string | null;
 };
 
-const field = "w-full rounded-xl border border-[#CDE8D7] bg-white px-4 py-3 text-[#10331F]";
+const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
 function BookInner() {
   const { id } = useParams<{ id: string }>();
@@ -92,11 +92,11 @@ function BookInner() {
   }
 
   return (
-    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
         {loading ? (
-          <p className="text-[#4F6B58]">Loading...</p>
+          <p className="text-[#5B6B5F]">Loading...</p>
         ) : !provider ? (
           <p>
             This provider isn&apos;t available. <Link href="/providers" className="underline">Back to providers</Link>
@@ -106,13 +106,13 @@ function BookInner() {
         ) : (
           <>
             <h1 className="text-4xl font-extrabold">Book {provider.display_name}</h1>
-            <p className="mt-1 text-[#4F6B58]">
+            <p className="mt-1 text-[#5B6B5F]">
               {SERVICES[provider.service]} · ${provider.hourly_rate}/hr{provider.city ? ` · ${provider.city}` : ""}
             </p>
             {hoursList.length > 0 && (
-              <p className="mt-2 text-sm text-[#4F6B58]">Available: {hoursList.join(" · ")}</p>
+              <p className="mt-2 text-sm text-[#5B6B5F]">Available: {hoursList.join(" · ")}</p>
             )}
-            <p className="mt-2 text-sm text-[#4F6B58]">You&apos;re only charged when the caregiver accepts. You can cancel up to 5 hours before the job starts.</p>
+            <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to 5 hours before the job starts.</p>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <label className="grid gap-1 font-semibold">Date and time
                 <input className={field} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
@@ -124,9 +124,9 @@ function BookInner() {
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
-              <p className="text-sm text-[#4F6B58]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
+              <p className="text-sm text-[#5B6B5F]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              <button disabled={busy} className="rounded-full bg-[#0B7A48] py-3 text-lg font-semibold text-white disabled:opacity-60">
+              <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
                 {busy ? "Sending..." : "Send booking request"}
               </button>
             </form>

@@ -33,7 +33,7 @@ function replyTime(min: number) {
   return h < 24 ? `${h} hr` : "over a day";
 }
 
-const input = "rounded-xl border border-[#CDE8D7] bg-white px-3 py-2 text-[#10331F]";
+const input = "rounded-xl border border-[#D9DFCB] bg-white px-3 py-2 text-[#26332B]";
 
 export default function Providers() {
   const router = useRouter();
@@ -142,12 +142,12 @@ export default function Providers() {
   });
 
   return (
-    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-5xl px-6 py-10">
         <h1 className="text-4xl font-extrabold">Find care</h1>
 
-        <div className="mt-6 grid gap-3 rounded-2xl border border-[#CDE8D7] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1fr_1fr_auto]">
+        <div className="mt-6 grid gap-3 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1fr_1fr_auto]">
           <label className="grid gap-1 text-sm font-semibold">Service
             <select className={input} value={service} onChange={(e) => setService(e.target.value as Service | "all")}>
               <option value="all">All services</option>
@@ -165,7 +165,7 @@ export default function Providers() {
           </label>
           <button
             onClick={() => { setService("all"); setWhere(""); setDate(""); setTime(""); }}
-            className="self-end rounded-full border border-[#CDE8D7] px-4 py-2 font-semibold"
+            className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
           >
             Clear
           </button>
@@ -173,12 +173,12 @@ export default function Providers() {
 
         {cities.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[#4F6B58]">Browse by city:</span>
+            <span className="text-sm font-semibold text-[#5B6B5F]">Browse by city:</span>
             {cities.map((c) => (
               <button
                 key={c}
                 onClick={() => setWhere(c)}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${where.trim().toLowerCase() === c.toLowerCase() ? "border-[#0B7A48] bg-[#0B7A48] text-white" : "border-[#CDE8D7] bg-white"}`}
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${where.trim().toLowerCase() === c.toLowerCase() ? "border-[#2F4F43] bg-[#2F4F43] text-white" : "border-[#D9DFCB] bg-white"}`}
               >
                 {c}
               </button>
@@ -186,13 +186,13 @@ export default function Providers() {
           </div>
         )}
         {zipSearch && (
-          <p className="mt-3 text-sm text-[#4F6B58]">ZIP code search is coming soon, so we&apos;re showing caregivers from every area. Try a city name to narrow the list.</p>
+          <p className="mt-3 text-sm text-[#5B6B5F]">ZIP code search is coming soon, so we&apos;re showing caregivers from every area. Try a city name to narrow the list.</p>
         )}
 
-        {loading && <p className="mt-8 text-[#4F6B58]">Loading caregivers...</p>}
+        {loading && <p className="mt-8 text-[#5B6B5F]">Loading caregivers...</p>}
         {error && <p role="alert" className="mt-8 text-red-700">{error}</p>}
         {!loading && !error && shown.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed border-[#CDE8D7] p-8 text-center text-[#4F6B58]">
+          <div className="mt-8 rounded-2xl border border-dashed border-[#D9DFCB] p-8 text-center text-[#5B6B5F]">
             No caregivers match that yet. Try another day, time or city, or{" "}
             <Link href="/signup" className="underline">apply as a caregiver</Link>.
           </div>
@@ -206,30 +206,30 @@ export default function Providers() {
             if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
             return (
-              <article key={p.id} className="rounded-2xl border border-[#CDE8D7] bg-white p-5">
+              <article key={p.id} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
                 <div className="flex items-center gap-3">
                   {p.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.photo_url} alt="" className="h-14 w-14 rounded-full object-cover" />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#14A062] text-xl font-semibold text-white">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#B85530] text-xl font-semibold text-white">
                       {p.display_name.charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div>
                     <h2 className="text-xl font-bold">{p.display_name}</h2>
-                    <p className="text-sm text-[#4F6B58]">
+                    <p className="text-sm text-[#5B6B5F]">
                       {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi
                     </p>
                   </div>
                 </div>
-                <p className="mt-2 text-sm font-semibold text-[#0B7A48]">{bits.join(" · ")}</p>
+                <p className="mt-2 text-sm font-semibold text-[#2F4F43]">{bits.join(" · ")}</p>
                 {p.bio && <p className="mt-2">{p.bio}</p>}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <p className="font-semibold">${p.hourly_rate}/hr</p>
                   <div className="flex gap-2">
-                    <button onClick={() => startChat(p.id)} className="rounded-full border border-[#0B7A48] px-5 py-2 font-semibold text-[#0B7A48]">Message</button>
-                    <Link href={`/book/${p.id}`} className="rounded-full bg-[#0B7A48] px-5 py-2 font-semibold text-white">Book</Link>
+                    <button onClick={() => startChat(p.id)} className="rounded-full border border-[#2F4F43] px-5 py-2 font-semibold text-[#2F4F43]">Message</button>
+                    <Link href={`/book/${p.id}`} className="rounded-full bg-[#2F4F43] px-5 py-2 font-semibold text-white">Book</Link>
                   </div>
                 </div>
               </article>

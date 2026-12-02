@@ -36,8 +36,8 @@ const STATUS_LABEL: Record<Booking["status"], string> = {
 };
 
 const FIVE_HOURS = 5 * 60 * 60 * 1000;
-const btnMain = "rounded-full bg-[#0B7A48] px-4 py-2 font-semibold text-white";
-const btnLine = "rounded-full border border-[#CDE8D7] px-4 py-2 font-semibold";
+const btnMain = "rounded-full bg-[#2F4F43] px-4 py-2 font-semibold text-white";
+const btnLine = "rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -130,29 +130,29 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="min-h-screen bg-[#E9F6EE] text-[#10331F]">
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-3xl px-6 py-10">
         {loading ? (
-          <p className="text-[#4F6B58]">Loading your account...</p>
+          <p className="text-[#5B6B5F]">Loading your account...</p>
         ) : !profile ? (
           <p>We couldn&apos;t find your profile. Please log out and sign up again.</p>
         ) : (
           <>
             <h1 className="text-4xl font-extrabold">Welcome, {profile.full_name}</h1>
-            <p className="mt-1 text-[#4F6B58]">
+            <p className="mt-1 text-[#5B6B5F]">
               {isProvider ? "Caregiver account" : "Customer account"}
               {profile.city ? ` · ${profile.city}` : ""}
             </p>
 
             {isProvider && provider && (
-              <div className="mt-6 rounded-2xl border border-[#CDE8D7] bg-white p-6">
+              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Your listing</h2>
                 <p className="mt-2">
                   {SERVICES[provider.service]} · ${provider.hourly_rate}/hr · travels up to {provider.travel_radius_miles} mi
                 </p>
-                {provider.bio && <p className="mt-1 text-[#4F6B58]">{provider.bio}</p>}
-                <p className="mt-3 rounded-lg bg-[#FCE9B8] px-3 py-2 text-sm font-semibold">
+                {provider.bio && <p className="mt-1 text-[#5B6B5F]">{provider.bio}</p>}
+                <p className="mt-3 rounded-lg bg-[#F6E3D8] px-3 py-2 text-sm font-semibold">
                   {provider.status === "approved"
                     ? "Approved: your listing is visible to customers."
                     : provider.status === "suspended"
@@ -160,12 +160,12 @@ export default function Dashboard() {
                     : "Pending review: we'll check your details before your listing goes live."}
                 </p>
                 {provider.status === "approved" && (
-                  <Link href="/dashboard/profile" className="mt-4 inline-block rounded-full bg-[#0B7A48] px-5 py-2 font-semibold text-white">
+                  <Link href="/dashboard/profile" className="mt-4 inline-block rounded-full bg-[#2F4F43] px-5 py-2 font-semibold text-white">
                     Edit profile, photo and availability
                   </Link>
                 )}
                 {provider.status === "approved" && (
-                  <Link href="/dashboard/affiliate" className="ml-2 mt-4 inline-block rounded-full border border-[#0B7A48] px-5 py-2 font-semibold text-[#0B7A48]">
+                  <Link href="/dashboard/affiliate" className="ml-2 mt-4 inline-block rounded-full border border-[#2F4F43] px-5 py-2 font-semibold text-[#2F4F43]">
                     Referrals and bumper sticker
                   </Link>
                 )}
@@ -173,7 +173,7 @@ export default function Dashboard() {
             )}
 
             {!isProvider && (
-              <Link href="/providers" className="mt-6 inline-block rounded-full bg-[#0B7A48] px-6 py-2 font-semibold text-white">
+              <Link href="/providers" className="mt-6 inline-block rounded-full bg-[#2F4F43] px-6 py-2 font-semibold text-white">
                 Find care
               </Link>
             )}
@@ -181,7 +181,7 @@ export default function Dashboard() {
             <h2 className="mt-10 text-2xl font-extrabold">{isProvider ? "Booking requests" : "Your bookings"}</h2>
             {error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
             {bookings.length === 0 ? (
-              <p className="mt-3 rounded-2xl border border-dashed border-[#CDE8D7] p-6 text-[#4F6B58]">
+              <p className="mt-3 rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-[#5B6B5F]">
                 {isProvider
                   ? "No requests yet. Customers will appear here once your listing is approved."
                   : "No bookings yet. Find a caregiver and send your first request."}
@@ -196,17 +196,17 @@ export default function Dashboard() {
                   const started = start <= Date.now();
                   const ss = seekerStats[b.customer_id];
                   return (
-                    <article key={b.id} className="rounded-2xl border border-[#CDE8D7] bg-white p-5">
+                    <article key={b.id} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-lg font-bold">{who}</h3>
-                        <span className="rounded-full bg-[#E9F6EE] px-3 py-1 text-sm font-semibold">{STATUS_LABEL[b.status]}</span>
+                        <span className="rounded-full bg-[#FBF8F2] px-3 py-1 text-sm font-semibold">{STATUS_LABEL[b.status]}</span>
                       </div>
-                      <p className="mt-1 text-[#4F6B58]">
+                      <p className="mt-1 text-[#5B6B5F]">
                         {new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr
                         {total ? ` · $${total}` : ""}
                       </p>
                       {isProvider && (
-                        <p className="mt-1 text-sm font-semibold text-[#0B7A48]">
+                        <p className="mt-1 text-sm font-semibold text-[#2F4F43]">
                           {ss ? `Customer rating: ★ ${ss.avg} (${ss.count})` : "New customer: no reviews yet"}
                         </p>
                       )}
@@ -231,7 +231,7 @@ export default function Dashboard() {
                             {cancelOpen ? (
                               <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Cancel booking</button>
                             ) : (
-                              !started && <span className="text-sm text-[#4F6B58]">Cancellation closed: less than 5 hours to go.</span>
+                              !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than 5 hours to go.</span>
                             )}
                           </>
                         )}
@@ -241,14 +241,14 @@ export default function Dashboard() {
                           </button>
                         )}
                         {b.status === "completed" && reviewed.has(b.id) && (
-                          <span className="text-sm font-semibold text-[#0B7A48]">Review sent. Thank you.</span>
+                          <span className="text-sm font-semibold text-[#2F4F43]">Review sent. Thank you.</span>
                         )}
                       </div>
 
                       {reviewing === b.id && (
-                        <div className="mt-3 grid gap-2 rounded-xl bg-[#E9F6EE] p-3">
+                        <div className="mt-3 grid gap-2 rounded-xl bg-[#FBF8F2] p-3">
                           <label className="grid gap-1 text-sm font-semibold">Rating
-                            <select value={rating} onChange={(e) => setRating(e.target.value)} className="rounded-lg border border-[#CDE8D7] bg-white px-3 py-2">
+                            <select value={rating} onChange={(e) => setRating(e.target.value)} className="rounded-lg border border-[#D9DFCB] bg-white px-3 py-2">
                               {[5, 4, 3, 2, 1].map((n) => (<option key={n} value={n}>{"★".repeat(n)} ({n})</option>))}
                             </select>
                           </label>
@@ -258,7 +258,7 @@ export default function Dashboard() {
                             rows={3}
                             maxLength={1000}
                             placeholder="Write a few words (optional)"
-                            className="rounded-lg border border-[#CDE8D7] bg-white px-3 py-2"
+                            className="rounded-lg border border-[#D9DFCB] bg-white px-3 py-2"
                           />
                           <div className="flex gap-2">
                             <button onClick={() => submitReview(b)} className={btnMain}>Send review</button>
