@@ -19,12 +19,15 @@ async function handle(req: Request) {
   const { data: row } = await admin.from("stripe_accounts").select("connect_account_id").eq("user_id", user.id).maybeSingle();
   let accountId = row?.connect_account_id ?? null;
   if (!accountId) {
-    const acct = await stripe.accounts.create({
-      type: "express",
-      country: "US",
-      email: user.email ?? undefined,
-      business_type: "individual",
-      capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
+    const acct = await stripe.v2.core.accounts.create({
+      contact_email: user.email ?? undefined,
+      identity: { country: "US" },
+      dashboard: "express",
+      defaults: { responsibilities: { fees_collector: "application", losses_collector: "application" } },
+      configuration: {
+        merchant: { capabilities: { card_payments: { requested: true } } },
+        recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+      },
       metadata: { user_id: user.id },
     });
     accountId = acct.id;
@@ -33,11 +36,15 @@ async function handle(req: Request) {
     if (up.error) return Response.json({ error: "Could not save your payment setup. Please try again." }, { status: 500 });
   }
   const origin = siteOrigin(req);
-  const link = await stripe.accountLinks.create({
+  const link = await stripe.v2.core.accountLinks.create({
     account: accountId,
-    refresh_url: `${origin}/dashboard?connect=refresh`,
-    return_url: `${origin}/dashboard?connect=done`,
-    type: "account_onboarding",
+    use_case: {
+      type: "account_onboarding",
+      account_onboarding: {
+        refresh_url: `${origin}/dashboard?connect=refresh`,
+        return_url: `${origin}/dashboard?connect=done`,
+      },
+    },
   });
   return Response.json({ url: link.url });
 }
