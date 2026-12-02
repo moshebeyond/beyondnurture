@@ -2,6 +2,15 @@ import { admin, getUser, siteOrigin, stripe } from "@/lib/server";
 
 // Customer: open Stripe's secure page to save a card (no card details touch our server).
 export async function POST(req: Request) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error(e);
+    return Response.json({ error: "Payments are not available right now. Please try again later." }, { status: 500 });
+  }
+}
+
+async function handle(req: Request) {
   const user = await getUser(req);
   if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
   const { data: prof } = await admin.from("profiles").select("role, full_name").eq("id", user.id).maybeSingle();
@@ -12,7 +21,8 @@ export async function POST(req: Request) {
   if (!customerId) {
     const c = await stripe.customers.create({ email: user.email ?? undefined, name: prof?.full_name, metadata: { user_id: user.id } });
     customerId = c.id;
-    await admin.from("stripe_accounts").upsert({ user_id: user.id, stripe_customer_id: customerId, updated_at: new Date().toISOString() });
+    const up = await admin.from("stripe_accounts").upsert({ user_id: user.id, stripe_customer_id: customerId, updated_at: new Date().toISOString() });
+    if (up.error) return Response.json({ error: "Could not save your payment setup. Please try again." }, { status: 500 });
   }
   const origin = siteOrigin(req);
   const session = await stripe.checkout.sessions.create({
