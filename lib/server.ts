@@ -103,3 +103,16 @@ export async function releaseTimeFor(customerId: string, holdHours: number) {
   const isNew = (count ?? 0) === 0;
   return new Date(Date.now() + (isNew ? holdHours : 0) * 3600_000).toISOString();
 }
+
+// For debugging only: says what kind of Supabase key is configured, never the key itself.
+export function keyKind() {
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (k.startsWith("sb_secret_")) return "secret";
+  if (k.startsWith("sb_publishable_")) return "publishable";
+  try {
+    const role = JSON.parse(Buffer.from(k.split(".")[1], "base64url").toString()).role;
+    return `jwt:${role}`;
+  } catch {
+    return k ? "unknown" : "missing";
+  }
+}

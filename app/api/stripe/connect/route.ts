@@ -1,4 +1,4 @@
-import { admin, getUser, siteOrigin, stripe } from "@/lib/server";
+import { keyKind, admin, getUser, siteOrigin, stripe } from "@/lib/server";
 
 // Caregiver: create (or reuse) a Stripe Express account and return the bank-setup link.
 export async function POST(req: Request) {
@@ -29,6 +29,7 @@ async function handle(req: Request) {
     });
     accountId = acct.id;
     const up = await admin.from("stripe_accounts").upsert({ user_id: user.id, connect_account_id: accountId, updated_at: new Date().toISOString() });
+    if (up.error) console.error("stripe_accounts save failed:", up.error.message, "key:", keyKind());
     if (up.error) return Response.json({ error: "Could not save your payment setup. Please try again." }, { status: 500 });
   }
   const origin = siteOrigin(req);

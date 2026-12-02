@@ -1,4 +1,4 @@
-import { admin, getUser, siteOrigin, stripe } from "@/lib/server";
+import { keyKind, admin, getUser, siteOrigin, stripe } from "@/lib/server";
 
 // Customer: open Stripe's secure page to save a card (no card details touch our server).
 export async function POST(req: Request) {
@@ -22,6 +22,7 @@ async function handle(req: Request) {
     const c = await stripe.customers.create({ email: user.email ?? undefined, name: prof?.full_name, metadata: { user_id: user.id } });
     customerId = c.id;
     const up = await admin.from("stripe_accounts").upsert({ user_id: user.id, stripe_customer_id: customerId, updated_at: new Date().toISOString() });
+    if (up.error) console.error("stripe_accounts save failed:", up.error.message, "key:", keyKind());
     if (up.error) return Response.json({ error: "Could not save your payment setup. Please try again." }, { status: 500 });
   }
   const origin = siteOrigin(req);
