@@ -18,7 +18,13 @@ export async function GET() {
   const { data: due } = await admin.from("bookings").select("*").eq("status", "completed").eq("payment_status", "paid");
   let released = 0;
   for (const b of (due ?? []) as BookingRow[]) {
-    try { if ((await releaseBooking(b)) === "released") released++; } catch { /* retry next run */ }
+    try {
+      const r = await releaseBooking(b);
+      if (r === "released") released++;
+      else console.error("release not done:", b.id, r);
+    } catch (e) {
+      console.error("release failed:", b.id, e instanceof Error ? e.message : e);
+    }
   }
   return Response.json({ autoCompleted: auto, released });
 }
