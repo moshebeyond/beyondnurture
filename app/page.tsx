@@ -143,7 +143,7 @@ export default function Home() {
           </div>
 
           <div
-            className="relative h-[260px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_24px_44px_-24px_rgba(18,65,63,.5)] sm:h-[340px]"
+            className="relative h-[240px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_24px_44px_-24px_rgba(18,65,63,.5)] sm:h-[300px]"
             style={{
               background: hero
                 ? `url(${hero}) center/cover`
