@@ -48,6 +48,7 @@ export default function Login() {
           <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
             {busy ? "Logging in..." : "Log in"}
           </button>
+          <p className="text-center"><Link href="/forgot-password" className="underline">Forgot password?</Link></p>
           <p className="text-center text-[#5B6B5F]">New here? <Link href="/signup" className="underline">Create an account</Link></p>
         </form>
       </section>

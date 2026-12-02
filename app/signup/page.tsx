@@ -73,6 +73,9 @@ export default function SignUp() {
     });
     setBusy(false);
     if (err) return setError(err.message);
+    if (data.user && data.user.identities && data.user.identities.length === 0) {
+      return setError("An account with this email already exists. Please log in, or use “Forgot password?” on the login page.");
+    }
     if (data.session) router.push("/dashboard");
     else setDone(true);
   }
