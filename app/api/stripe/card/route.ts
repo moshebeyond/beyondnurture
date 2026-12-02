@@ -31,7 +31,7 @@ async function handle(req: Request) {
     customer: customerId,
     currency: "usd",
     // Cards only (no Link wallet), so the saved card can be charged later
-    ...({ payment_method_types: ["card"] } as object),
+    ...({ allowed_payment_method_types: ["card"] } as object),
     success_url: `${origin}/dashboard?card=ok&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/dashboard?card=cancelled`,
   });
