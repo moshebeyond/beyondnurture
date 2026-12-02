@@ -87,7 +87,7 @@ export async function releaseBooking(b: BookingRow): Promise<"released" | "waiti
       transfer_group: b.id,
       metadata: { booking_id: b.id },
     },
-    { idempotencyKey: `transfer-${b.id}` },
+    { idempotencyKey: `transfer-${b.id}-v2` },
   );
   await admin.from("bookings").update({ payment_status: "released", transfer_id: t.id }).eq("id", b.id);
   return "released";
