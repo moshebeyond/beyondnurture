@@ -138,12 +138,6 @@ export default function Home() {
               >
                 Book Now
               </a>
-              <a
-                href="/signup"
-                className="rounded-xl border border-[#E0956E] bg-white/60 px-8 py-3.5 text-[16px] font-semibold text-[#2F4F43]"
-              >
-                Become a caregiver
-              </a>
             </div>
           </div>
 
