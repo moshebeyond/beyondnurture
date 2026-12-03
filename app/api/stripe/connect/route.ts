@@ -41,8 +41,8 @@ async function handle(req: Request) {
     use_case: {
       type: "account_onboarding",
       account_onboarding: {
-        refresh_url: `${origin}/dashboard?connect=refresh`,
-        return_url: `${origin}/dashboard?connect=done`,
+        refresh_url: `${origin}/dashboard?view=caregiver&connect=refresh`,
+        return_url: `${origin}/dashboard?view=caregiver&connect=done`,
       },
     },
   });

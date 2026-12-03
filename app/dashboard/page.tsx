@@ -55,6 +55,7 @@ export default function Dashboard() {
   const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
   const [error, setError] = useState("");
+  const [view, setView] = useState<"seeker" | "caregiver">("seeker");
   const [joining, setJoining] = useState(false);
   const [cgService, setCgService] = useState<Service>("pet");
   const [cgRate, setCgRate] = useState("25");
@@ -96,6 +97,7 @@ export default function Dashboard() {
         return;
       }
       setUid(user.id);
+      if (new URLSearchParams(window.location.search).get("view") === "caregiver") setView("caregiver");
       const { data: p } = await supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle();
       setProfile(p as Profile | null);
       const { data: pp } = await supabase
@@ -175,11 +177,31 @@ export default function Dashboard() {
           <>
             <h1 className="text-4xl font-extrabold">Welcome, {profile.full_name}</h1>
             <p className="mt-1 text-[#5B6B5F]">
-              {isProvider ? "Book care or give care with one account" : "Your account"}
+              Your account
               {profile.city ? ` · ${profile.city}` : ""}
             </p>
 
-            {isProvider && provider && (
+            <div className="mt-6 flex rounded-full border border-[#D9DFCB] bg-white p-1" role="tablist">
+              {([
+                ["seeker", "Find care"],
+                ["caregiver", "Caregiver dashboard"],
+              ] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  role="tab"
+                  aria-selected={view === k}
+                  onClick={() => setView(k)}
+                  className={`flex-1 rounded-full py-2 font-semibold ${view === k ? "bg-[#2F4F43] text-white" : "text-[#5B6B5F]"}`}
+                >
+                  {label}
+                  {k === "caregiver" && bookings.some((b) => b.provider_id === uid && b.status === "requested") && (
+                    <span className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-[#B85530]" aria-label="New requests" />
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {view === "caregiver" && isProvider && provider && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Your listing</h2>
                 <p className="mt-2">
@@ -206,11 +228,13 @@ export default function Dashboard() {
               </div>
             )}
 
-            <Link href="/providers" className="mt-6 inline-block rounded-full bg-[#2F4F43] px-6 py-2 font-semibold text-white">
-              Find care
-            </Link>
+            {view === "seeker" && (
+              <Link href="/providers" className="mt-6 inline-block rounded-full bg-[#2F4F43] px-6 py-2 font-semibold text-white">
+                Find a caregiver
+              </Link>
+            )}
 
-            {!isProvider && (
+            {view === "caregiver" && !isProvider && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 {joining ? (
                   <form onSubmit={becomeCaregiver} className="grid gap-3">
@@ -242,7 +266,7 @@ export default function Dashboard() {
               </div>
             )}
 
-            {pay && isProvider && (
+            {view === "caregiver" && pay && isProvider && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Payouts</h2>
                 {pay.payoutsEnabled ? (
@@ -260,7 +284,7 @@ export default function Dashboard() {
               </div>
             )}
 
-            {pay && (
+            {view === "seeker" && pay && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Payment card</h2>
                 {pay.card ? (
@@ -280,9 +304,9 @@ export default function Dashboard() {
 
             {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
             {([
-              { asProv: true, title: "Booking requests (as caregiver)", empty: "No requests yet. Customers will appear here once your listing is approved." },
+              { asProv: true, title: "Booking requests", empty: "No requests yet. Customers will appear here once your listing is approved." },
               { asProv: false, title: "Your bookings", empty: "No bookings yet. Find a caregiver and send your first request." },
-            ]).filter((sec) => sec.asProv ? isProvider : true).map((sec) => {
+            ]).filter((sec) => sec.asProv === (view === "caregiver") && (!sec.asProv || isProvider)).map((sec) => {
               const list = bookings.filter((b) => (b.provider_id === uid) === sec.asProv);
               return (
               <div key={sec.title}>
