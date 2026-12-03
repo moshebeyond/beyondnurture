@@ -9,7 +9,7 @@ export default function SiteFooter() {
         </span>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <Link href="/providers">Find care</Link>
-          <Link href="/signup">Become a caregiver</Link>
+          <Link href="/become-caregiver">Become a caregiver</Link>
           <Link href="/about">About</Link>
           <Link href="/faq">FAQ</Link>
           <Link href="/contact">Contact</Link>

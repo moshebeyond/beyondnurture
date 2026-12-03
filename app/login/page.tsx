@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
+import { safeNext } from "@/lib/redirect";
 
 const field =
   "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
@@ -15,6 +16,12 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [signupHref, setSignupHref] = useState("/signup");
+
+  useEffect(() => {
+    const n = safeNext(new URLSearchParams(window.location.search).get("next"));
+    if (n) setSignupHref(`/signup?next=${encodeURIComponent(n)}`);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,7 +36,7 @@ export default function Login() {
       setError("Wrong email or password, or your email isn't confirmed yet.");
       return;
     }
-    router.push("/dashboard");
+    router.push(safeNext(new URLSearchParams(window.location.search).get("next")) ?? "/");
   }
 
   return (
@@ -49,7 +56,7 @@ export default function Login() {
             {busy ? "Logging in..." : "Log in"}
           </button>
           <p className="text-center"><Link href="/forgot-password" className="underline">Forgot password?</Link></p>
-          <p className="text-center text-[#5B6B5F]">New here? <Link href="/signup" className="underline">Create an account</Link></p>
+          <p className="text-center text-[#5B6B5F]">New here? <Link href={signupHref} className="underline">Create an account</Link></p>
         </form>
       </section>
     </main>

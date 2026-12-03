@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
+import { loginHref } from "@/lib/redirect";
 
 type Provider = {
   id: string;
@@ -97,7 +98,7 @@ export default function Providers() {
     setError("");
     const { data: s } = await supabase.auth.getSession();
     const user = s.session?.user;
-    if (!user) return router.push("/login");
+    if (!user) return router.push(loginHref());
     const { data: existing } = await supabase
       .from("conversations")
       .select("id")
@@ -195,7 +196,7 @@ export default function Providers() {
         {!loading && !error && shown.length === 0 && (
           <div className="mt-8 rounded-2xl border border-dashed border-[#D9DFCB] p-8 text-center text-[#5B6B5F]">
             No caregivers match that yet. Try another day, time or city, or{" "}
-            <Link href="/signup" className="underline">apply as a caregiver</Link>.
+            <Link href="/become-caregiver" className="underline">apply as a caregiver</Link>.
           </div>
         )}
         <div className="mt-6 grid gap-4 md:grid-cols-2">

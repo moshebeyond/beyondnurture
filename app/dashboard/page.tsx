@@ -6,6 +6,7 @@ import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { callApi } from "@/lib/api";
 import { supabase, SERVICES, type Service } from "@/lib/supabase";
+import { loginHref } from "@/lib/redirect";
 
 type Profile = { full_name: string; city: string | null };
 type Provider = {
@@ -90,7 +91,7 @@ export default function Dashboard() {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
       if (!user) {
-        router.replace("/login");
+        router.replace(loginHref());
         return;
       }
       setUid(user.id);

@@ -1,4 +1,5 @@
 import { keyKind, admin, getUser, siteOrigin, stripe } from "@/lib/server";
+import { safeNext } from "@/lib/redirect";
 
 // Customer: open Stripe's secure page to save a card (no card details touch our server).
 export async function POST(req: Request) {
@@ -25,14 +26,18 @@ async function handle(req: Request) {
     if (up.error) return Response.json({ error: "Could not save your payment setup. Please try again." }, { status: 500 });
   }
   const origin = siteOrigin(req);
+  // Where to come back to after saving the card (e.g. the booking page), default: dashboard.
+  const body = await req.json().catch(() => ({}));
+  const back = safeNext(typeof body.return_to === "string" ? body.return_to : null) ?? "/dashboard";
+  const sep = back.includes("?") ? "&" : "?";
   const session = await stripe.checkout.sessions.create({
     mode: "setup",
     customer: customerId,
     currency: "usd",
     // Cards only (no Link wallet), so the saved card can be charged later
     ...({ allowed_payment_method_types: ["card"] } as object),
-    success_url: `${origin}/dashboard?card=ok&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/dashboard?card=cancelled`,
+    success_url: `${origin}${back}${sep}card=ok&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}${back}${sep}card=cancelled`,
   });
   return Response.json({ url: session.url });
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../../SiteNav";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
+import { loginHref } from "@/lib/redirect";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
@@ -33,7 +34,7 @@ export default function ProfileEditor() {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
-      if (!user) return router.replace("/login");
+      if (!user) return router.replace(loginHref());
       setUid(user.id);
       const { data: pp } = await supabase
         .from("provider_profiles")

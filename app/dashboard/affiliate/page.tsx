@@ -6,6 +6,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import SiteNav from "../../SiteNav";
 import { supabase } from "@/lib/supabase";
+import { loginHref } from "@/lib/redirect";
 
 const SITE = "https://beyondnurture.com";
 
@@ -26,7 +27,7 @@ export default function Affiliate() {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
-      if (!user) return router.replace("/login");
+      if (!user) return router.replace(loginHref());
       const { data: aff } = await supabase.from("affiliates").select("code").eq("provider_id", user.id).maybeSingle();
       if (!aff) return router.replace("/dashboard");
       setCode(aff.code);

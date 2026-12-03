@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
+import { loginHref } from "@/lib/redirect";
 
 type Row = { id: string; other: string; last: string | null; at: string | null };
 
@@ -19,7 +20,7 @@ export default function Messages() {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
-      if (!user) return router.replace("/login");
+      if (!user) return router.replace(loginHref());
       const { data: convs, error: err } = await supabase
         .from("conversations")
         .select("id, customer_id, provider_id");

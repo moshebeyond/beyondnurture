@@ -4,12 +4,18 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { safeNext } from "@/lib/redirect";
 
 const serif = { fontFamily: "var(--font-display), serif" };
 
 export default function SiteNav({ variant }: { variant?: "band" }) {
   const router = useRouter();
   const [loggedIn, setLoggedIn] = useState(false);
+  const [nextQ, setNextQ] = useState("");
+  useEffect(() => {
+    const n = safeNext(window.location.pathname + window.location.search);
+    setNextQ(n ? `?next=${encodeURIComponent(n)}` : "");
+  }, []);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setLoggedIn(!!data.session);
@@ -41,7 +47,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
   ) : (
     <>
       <Link href="/providers" className={linkCls}>Find care</Link>
-      <Link href="/signup?role=provider" className={linkCls}>Become a caregiver</Link>
+      <Link href="/become-caregiver" className={linkCls}>Become a caregiver</Link>
     </>
   );
 
@@ -69,9 +75,9 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
             </button>
           ) : (
             <>
-              <Link href="/login" className={linkCls}>Log in</Link>
+              <Link href={`/login${nextQ}`} className={linkCls}>Log in</Link>
               <Link
-                href="/signup"
+                href={`/signup${nextQ}`}
                 className={`whitespace-nowrap rounded-lg px-4 py-2 font-semibold sm:px-5 sm:py-2.5 ${button}`}
                 style={goldBg}
               >

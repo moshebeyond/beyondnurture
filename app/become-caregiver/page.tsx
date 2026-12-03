@@ -20,7 +20,7 @@ export default function BecomeCaregiver() {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
-      if (!user) return router.replace("/signup?role=provider");
+      if (!user) return router.replace("/signup?next=%2Fbecome-caregiver");
       const { data } = await supabase.from("provider_profiles").select("id").eq("id", user.id).maybeSingle();
       if (data) return router.replace("/dashboard?view=caregiver");
       setReady(true);

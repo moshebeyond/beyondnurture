@@ -6,6 +6,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../../SiteNav";
 import { supabase, SERVICES, type Service } from "@/lib/supabase";
+import { callApi } from "@/lib/api";
+import { loginHref } from "@/lib/redirect";
 
 type Provider = {
   id: string;
@@ -33,19 +35,28 @@ function BookInner() {
   const [hoursList, setHoursList] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [hasCard, setHasCard] = useState(true);
+  const [cardBusy, setCardBusy] = useState(false);
 
   useEffect(() => {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
       if (!user) {
-        router.replace("/login");
+        router.replace(loginHref());
         return;
       }
       setUserId(user.id);
       setIsCustomer(user.id !== id);
-      const { data: sa } = await supabase.from("stripe_accounts").select("card_last4").eq("user_id", user.id).maybeSingle();
-      setHasCard(!!sa?.card_last4);
+      const sid = new URLSearchParams(window.location.search).get("session_id");
+      if (sid) {
+        // Back from Stripe after saving a card: confirm it, then clean the address bar.
+        const r = await callApi<{ card: { last4: string } | null }>("/api/stripe/sync", { session_id: sid });
+        setHasCard(!!(r.ok && r.data.card));
+        window.history.replaceState(null, "", window.location.pathname);
+      } else {
+        const { data: sa } = await supabase.from("stripe_accounts").select("card_last4").eq("user_id", user.id).maybeSingle();
+        setHasCard(!!sa?.card_last4);
+      }
       const { data } = await supabase
         .from("provider_profiles")
         .select("id, display_name, city, service, hourly_rate, bio, cancel_hours")
@@ -67,6 +78,17 @@ function BookInner() {
   const h = Number(hours);
   const total = provider && h > 0 ? (provider.hourly_rate * h).toFixed(2) : null;
 
+  async function addCard() {
+    setError("");
+    setCardBusy(true);
+    const r = await callApi<{ url?: string }>("/api/stripe/card", { return_to: `/book/${id}` });
+    if (r.ok && r.data.url) window.location.href = r.data.url;
+    else {
+      setError(r.data.error ?? "Could not open the secure card page. Please try again.");
+      setCardBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -75,7 +97,7 @@ function BookInner() {
     const start = new Date(when);
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
     if (!(h > 0 && h <= 12)) return setError("Hours must be between 1 and 12.");
-    if (!hasCard) return setError("Please add a payment card on your dashboard first. You are only charged when the caregiver accepts.");
+    if (!hasCard) return setError("Please add a payment card first. You are only charged when the caregiver accepts.");
     setBusy(true);
     const { error: err } = await supabase.from("bookings").insert({
       customer_id: userId,
@@ -118,6 +140,15 @@ function BookInner() {
               <p className="mt-2 text-sm text-[#5B6B5F]">Available: {hoursList.join(" · ")}</p>
             )}
             <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to {provider.cancel_hours} hour{provider.cancel_hours === 1 ? "" : "s"} before the job starts.</p>
+            {!hasCard && (
+              <div className="mt-5 rounded-2xl border-2 border-[#E0662F]/50 bg-white p-4">
+                <p className="font-semibold">Add a card to book</p>
+                <p className="mt-1 text-sm text-[#5B6B5F]">Your card is saved securely by Stripe. You are charged only when the caregiver accepts.</p>
+                <button type="button" disabled={cardBusy} onClick={addCard} className="mt-3 rounded-full bg-[#E0662F] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
+                  {cardBusy ? "Opening..." : "Add a card"}
+                </button>
+              </div>
+            )}
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <label className="grid gap-1 font-semibold">Date and time
                 <input className={field} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
@@ -131,7 +162,7 @@ function BookInner() {
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
               <p className="text-sm text-[#5B6B5F]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
+              <button disabled={busy || !hasCard} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
                 {busy ? "Sending..." : "Send booking request"}
               </button>
             </form>
