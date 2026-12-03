@@ -58,7 +58,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
           Beyond Nurture
         </Link>
         <div className="flex items-center gap-4 text-[15px] font-medium sm:gap-7">
-          <div className="hidden items-center gap-7 sm:flex">{links}</div>
+          <div className="hidden items-center gap-7 lg:flex">{links}</div>
           {loggedIn ? (
             <button
               onClick={signOut}
@@ -81,8 +81,8 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
           )}
         </div>
       </nav>
-      {/* Phone: the links sit in a scrollable row under the logo */}
-      <div className={`flex gap-5 overflow-x-auto whitespace-nowrap border-t border-[#EEF1E6] px-4 py-2.5 text-[14px] font-medium sm:hidden ${text}`}>
+      {/* Phones and tablets: the links sit in a scrollable row under the logo */}
+      <div className={`flex gap-5 overflow-x-auto whitespace-nowrap border-t border-[#EEF1E6] px-4 py-2.5 text-[14px] font-medium lg:hidden ${text}`}>
         {links}
       </div>
     </div>
