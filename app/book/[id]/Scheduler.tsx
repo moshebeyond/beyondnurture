@@ -122,15 +122,6 @@ export default function Scheduler({
     setView({ y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 });
   };
 
-  const chip = (sel: boolean) =>
-    `rounded-full border px-3.5 py-1.5 text-[14px] ${sel ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#D9DFCB] bg-white text-[#26332B] hover:border-[#107C65]"}`;
-  const groups = (list: number[]): [string, number[]][] =>
-    ([
-      ["Morning", list.filter((t) => t < 12 * 60)],
-      ["Afternoon", list.filter((t) => t >= 12 * 60 && t < 17 * 60)],
-      ["Evening", list.filter((t) => t >= 17 * 60)],
-    ] as [string, number[]][]).filter(([, g]) => g.length);
-
   return (
     <div className="grid gap-5">
       <div>
@@ -165,47 +156,33 @@ export default function Scheduler({
       </div>
 
       {day && (
-        <div>
-          <p className="mb-2 font-semibold">From</p>
-          {slots.length === 0 ? (
-            <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">No openings that day. Try another day.</p>
-          ) : (
-            groups(slots).map(([name, g]) => (
-              <div key={name} className="mb-3">
-                <p className="mb-1.5 text-xs uppercase tracking-wide text-[#5B6B5F]">{name}</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {g.map((t) => (
-                    <button key={t} type="button" onClick={() => { setStartMin(t); setEndMin(null); }} aria-pressed={startMin === t} className={`${chip(startMin === t)} px-1`}>
-                      {t12(t).replace(" ", "\u00A0")}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {day && startMin !== null && (
-        <div>
-          <p className="mb-2 font-semibold">Until</p>
-          {ends.length === 0 ? (
-            <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">Not enough free time after that start. Pick an earlier start.</p>
-          ) : (
-            groups(ends).map(([name, g]) => (
-              <div key={name} className="mb-3">
-                <p className="mb-1.5 text-xs uppercase tracking-wide text-[#5B6B5F]">{name}</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {g.map((t) => (
-                    <button key={t} type="button" onClick={() => setEndMin(t)} aria-pressed={endMin === t} className={`${chip(endMin === t)} px-1`}>
-                      {t12(t).replace(" ", "\u00A0")}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        slots.length === 0 ? (
+          <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">No openings that day. Try another day.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="grid gap-1 font-semibold">From
+              <select
+                className="w-full rounded-xl border border-[#D9DFCB] bg-white px-3 py-3 text-[16px] font-normal text-[#26332B]"
+                value={startMin ?? ""}
+                onChange={(e) => { setStartMin(e.target.value === "" ? null : Number(e.target.value)); setEndMin(null); }}
+              >
+                <option value="">Choose</option>
+                {slots.map((t) => <option key={t} value={t}>{t12(t)}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 font-semibold">To
+              <select
+                className="w-full rounded-xl border border-[#D9DFCB] bg-white px-3 py-3 text-[16px] font-normal text-[#26332B] disabled:opacity-50"
+                value={endMin ?? ""}
+                disabled={startMin === null}
+                onChange={(e) => setEndMin(e.target.value === "" ? null : Number(e.target.value))}
+              >
+                <option value="">{startMin === null ? "Pick From first" : "Choose"}</option>
+                {ends.map((t) => <option key={t} value={t}>{t12(t)}</option>)}
+              </select>
+            </label>
+          </div>
+        )
       )}
 
       <p className="rounded-xl bg-white px-4 py-3 text-[15px]" aria-live="polite">
