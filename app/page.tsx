@@ -16,7 +16,6 @@ function photo(name: string) {
   return fs.existsSync(file) ? `/photos/${name}.jpg` : null;
 }
 
-const TALL = new Set(["child", "elderly"]);
 
 const goldStroke = {
   fill: "none",
@@ -122,12 +121,10 @@ export default function Home() {
                 aria-label={`Find ${s.name} caregivers`}
                 className="group block cursor-pointer rounded-3xl border-2 border-[#FF9B6B]/60 bg-white p-3 shadow-[0_16px_30px_-18px_rgba(138,60,20,.55)] transition duration-200 hover:-translate-y-1.5 hover:border-[#E0662F] hover:shadow-[0_26px_40px_-18px_rgba(138,60,20,.7)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#E0662F]"
               >
-                <div className="flex h-[170px] items-end justify-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/photos/cut-${s.key}${TALL.has(s.key) ? "-tall" : ""}.webp`}
-                    alt=""
-                    className="sticker max-h-full max-w-full object-contain transition duration-300 group-hover:-translate-y-1 group-hover:scale-[1.04]"
+                <div className="h-[170px] overflow-hidden rounded-2xl">
+                  <div
+                    className="h-full w-full transition duration-300 group-hover:scale-[1.05]"
+                    style={{ background: `url(/photos/${s.key}.jpg) center/cover` }}
                   />
                 </div>
                 <div className="relative mt-3 flex justify-center">
