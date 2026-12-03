@@ -1,3 +1,4 @@
+import Link from "next/link";
 import fs from "fs";
 import path from "path";
 import SiteNav from "./SiteNav";
@@ -25,17 +26,19 @@ const goldStroke = {
 const SERVICES = [
   {
     key: "elderly",
+    service: "senior",
     name: "Elderly Care",
     text: "Compassionate support for seniors, from companionship to daily living assistance.",
-    soon: true,
+    soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
     icon: <path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z" />,
   },
   {
     key: "child",
+    service: "child",
     name: "Nanny / Child Care",
     text: "Trusted childcare for infants to school-age, focused on safety and learning.",
-    soon: true,
+    soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
     icon: (
       <>
@@ -46,6 +49,7 @@ const SERVICES = [
   },
   {
     key: "pet",
+    service: "pet",
     name: "Pet Care",
     text: "Loving care for your pets including walking, feeding and companionship.",
     soon: false,
@@ -62,6 +66,7 @@ const SERVICES = [
   },
   {
     key: "house",
+    service: "house",
     name: "House Care",
     text: "Reliable cleaning and home upkeep for a tidy, healthy space you can relax in.",
     soon: false,
@@ -112,8 +117,8 @@ export default function Home() {
               Care When You Need It. Right Now.
             </h1>
             <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-[#3E4D43]">
-              Pet care and house care today, with child care and elderly care
-              coming soon. Book a trusted neighbour in minutes.
+              Pet care, house care, child care and elderly care. Book a trusted
+              neighbour in minutes.
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium text-[#3E4D43]">
               {["Book in 2 minutes", "ID-verified caregivers", "Free cancel up to 5 hrs before"].map((t) => (
@@ -171,6 +176,8 @@ export default function Home() {
             <select name="service" className={input} defaultValue="pet">
               <option value="pet">Pet care</option>
               <option value="house">House care</option>
+              <option value="child">Child care</option>
+              <option value="senior">Elderly care</option>
             </select>
           </label>
           <label className={field}>
@@ -207,9 +214,11 @@ export default function Home() {
           {SERVICES.map((s) => {
             const img = photo(s.key);
             return (
-              <div
+              <Link
                 key={s.key}
-                className="rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_14px_28px_-20px_rgba(138,104,30,.6)]"
+                href={`/providers?service=${s.service}`}
+                aria-label={`Find ${s.name} caregivers`}
+                className="block rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_14px_28px_-20px_rgba(138,104,30,.6)] transition hover:-translate-y-1 hover:shadow-[0_20px_34px_-18px_rgba(138,104,30,.7)]"
               >
                 <div
                   className="h-[150px] rounded-2xl"
@@ -236,8 +245,11 @@ export default function Home() {
                   <p className="mt-2 text-[14px] leading-relaxed text-[#5B6B5F]">
                     {s.text}
                   </p>
+                  <span className="mt-3 inline-block text-[14px] font-semibold" style={{ color: GOLD }}>
+                    Find a caregiver →
+                  </span>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

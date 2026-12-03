@@ -15,4 +15,4 @@ export const SERVICES = {
 export type Service = keyof typeof SERVICES;
 
 // Categories open for signup at launch
-export const LAUNCH_SERVICES: Service[] = ["pet", "house"];
+export const LAUNCH_SERVICES: Service[] = ["pet", "house", "child", "senior"];
