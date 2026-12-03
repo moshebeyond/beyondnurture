@@ -183,12 +183,9 @@ export default function Providers() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setService(on ? "all" : svc)}
-                className={`group flex flex-col items-center rounded-2xl border-2 bg-white px-3 pb-3 pt-2 text-center transition hover:-translate-y-0.5 hover:shadow-md ${on ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}
+                className={`group flex flex-col items-center rounded-2xl border-2 bg-white p-2 pb-3 text-center transition hover:-translate-y-0.5 hover:shadow-md ${on ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}
               >
-                <div className="flex h-24 items-end justify-center sm:h-28">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/photos/cut-${img}.webp`} alt="" className="sticker max-h-full max-w-full object-contain" />
-                </div>
+                <div className="h-24 w-full rounded-xl sm:h-28" style={{ background: `url(/photos/${img}.jpg) center/cover` }} />
                 <span className="mt-2 font-bold">{name}</span>
               </button>
             );
