@@ -29,6 +29,7 @@ function BookInner() {
   const [userId, setUserId] = useState<string | null>(null);
   const [isCustomer, setIsCustomer] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(false);
   const [startIso, setStartIso] = useState<string | null>(null);
   const [h, setH] = useState(2);
   const [avail, setAvail] = useState<{ weekday: number; start_time: string; end_time: string }[]>([]);
@@ -44,7 +45,8 @@ function BookInner() {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
       if (!user) {
-        router.replace(loginHref());
+        setGuest(true);
+        setLoading(false);
         return;
       }
       setUserId(user.id);
@@ -133,7 +135,16 @@ function BookInner() {
     <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
-        {loading ? (
+        {guest ? (
+          <div className="rounded-2xl border border-[#D9DFCB] bg-white p-6 text-center">
+            <h1 className="text-2xl font-extrabold">Log in or sign up to book</h1>
+            <p className="mt-2 text-[#5B6B5F]">It only takes a minute, and you&apos;ll come right back to this page.</p>
+            <div className="mt-5 grid gap-3">
+              <Link href={`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white">Create an account</Link>
+              <Link href={loginHref()} className="rounded-full border border-[#107C65] py-3 text-lg font-semibold text-[#107C65]">Log in</Link>
+            </div>
+          </div>
+        ) : loading ? (
           <p className="text-[#5B6B5F]">Loading...</p>
         ) : !provider ? (
           <p>
