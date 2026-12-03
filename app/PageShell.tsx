@@ -1,9 +1,8 @@
 import SiteNav from "./SiteNav";
-import SiteFooter from "./SiteFooter";
 
 export default function PageShell({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
+    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-3xl px-6 py-10">
         <h1 className="text-4xl font-medium sm:text-5xl" style={{ fontFamily: "var(--font-display), serif" }}>{title}</h1>
@@ -12,7 +11,6 @@ export default function PageShell({ title, intro, children }: { title: string; i
           {children}
         </div>
       </section>
-      <SiteFooter />
     </main>
   );
 }

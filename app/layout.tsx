@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
+import SiteFooter from "./SiteFooter";
 
 const displayFont = DM_Serif_Display({
   subsets: ["latin"],
@@ -32,9 +33,13 @@ export default function RootLayout({
           fontFamily: "var(--font-body), system-ui, sans-serif",
           background: "#FBF8F2",
           color: "#26332B",
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
-        {children}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );

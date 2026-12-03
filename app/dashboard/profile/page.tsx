@@ -122,7 +122,7 @@ export default function ProfileEditor() {
   const approved = status === "approved";
 
   return (
-    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
+    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-10">
         <Link href="/settings" className="text-sm font-semibold text-[#107C65] underline">Back to settings</Link>

@@ -36,7 +36,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
+    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
         <h1 className="text-4xl font-extrabold">Choose a new password</h1>

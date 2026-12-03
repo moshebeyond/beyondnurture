@@ -227,7 +227,7 @@ export default function Dashboard() {
   }
 
   return (
-    <main className={`min-h-screen text-[#26332B] ${view === "caregiver" ? "bg-[#E6F0EA]" : "bg-[#FBF8F2]"}`}>
+    <main className={`flex-1 text-[#26332B] ${view === "caregiver" ? "bg-[#E6F0EA]" : "bg-[#FBF8F2]"}`}>
       <SiteNav variant={view === "caregiver" ? "caregiver" : undefined} />
       {view === "caregiver" && isProvider && provider && (
         <div className="bg-[#0B4F40] text-white">

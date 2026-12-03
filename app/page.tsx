@@ -2,8 +2,6 @@ import Link from "next/link";
 import fs from "fs";
 import path from "path";
 import SiteNav from "./SiteNav";
-import SiteFooter from "./SiteFooter";
-import WaitlistForm from "./WaitlistForm";
 import HeroBanners from "./HeroBanners";
 
 const serif = { fontFamily: "var(--font-display), serif" };
@@ -85,7 +83,7 @@ const SERVICES = [
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-white text-[#26332B]">
+    <main className="flex-1 bg-white text-[#26332B]">
       <SiteNav />
 
       {/* Hero */}
@@ -160,23 +158,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Waitlist */}
-      <section className="bg-[#EAF4EE] text-[#26332B]">
-        <div className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-16">
-          <h2 className="text-[34px] font-medium text-[#107C65] sm:text-[40px]" style={serif}>
-            Be first in line
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-[#3E4D43]">
-            We are opening neighbourhood by neighbourhood. Join the waitlist
-            and we will tell you when care is available near you.
-          </p>
-          <div className="mx-auto mt-8 max-w-md text-left">
-            <WaitlistForm />
-          </div>
-        </div>
-      </section>
-
-      <SiteFooter />
     </main>
   );
 }

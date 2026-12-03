@@ -84,7 +84,7 @@ export default function Affiliate() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
+    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <style>{`@media print { body * { visibility: hidden } .sticker, .sticker * { visibility: visible } .sticker { position: fixed; left: 0; top: 0; width: 11.5in; height: 3in; border-radius: 0 !important; } @page { size: 11.5in 3in; margin: 0 } }`}</style>
       <div className="print:hidden"><SiteNav /></div>
       <section className="mx-auto max-w-3xl px-6 py-10">

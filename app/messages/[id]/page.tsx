@@ -90,7 +90,7 @@ function Thread() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
+    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-8">
         <Link href={isCustomer ? "/messages" : "/messages?as=caregiver"} className="text-sm font-semibold text-[#107C65] underline">{isCustomer ? "All messages" : "All customer messages"}</Link>
