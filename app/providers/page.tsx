@@ -50,6 +50,7 @@ export default function Providers() {
   const [where, setWhere] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const [until, setUntil] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -157,7 +158,7 @@ export default function Providers() {
         const dow = new Date(`${date}T00:00:00`).getDay();
         const day = wins.filter((x) => x.weekday === dow);
         if (!day.length) return false;
-        if (time && !day.some((x) => x.start_time.slice(0, 5) <= time && time < x.end_time.slice(0, 5))) return false;
+        if (time && !day.some((x) => x.start_time.slice(0, 5) <= time && (until ? until <= x.end_time.slice(0, 5) : time < x.end_time.slice(0, 5)))) return false;
       }
     }
     return true;
@@ -197,10 +198,10 @@ export default function Providers() {
             <input className={input} value={where} inputMode="numeric" maxLength={5} placeholder="ZIP code" aria-required="true" onChange={(e) => setWhere(e.target.value.replace(/\D/g, "").slice(0, 5))} />
           </label>
           <div className="grid gap-1 text-sm font-semibold ">When
-            <WhenPicker date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
+            <WhenPicker date={date} time={time} until={until} onChange={(d, t, u) => { setDate(d); setTime(t); setUntil(u); }} />
           </div>
           <button
-            onClick={() => { setService("all"); setWhere(""); setDate(""); setTime(""); }}
+            onClick={() => { setService("all"); setWhere(""); setDate(""); setTime(""); setUntil(""); }}
             className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
           >
             Clear

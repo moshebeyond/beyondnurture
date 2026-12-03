@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from "react";
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const pad = (n: number) => String(n).padStart(2, "0");
+const hhmm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const t12 = (min: number) => `${Math.floor(min / 60) % 12 || 12}:${pad(min % 60)} ${min >= 720 ? "pm" : "am"}`;
-const TIMES = Array.from({ length: 96 }, (_, i) => i * 15).filter((m) => m >= 360 && m <= 22 * 60);
+const TIMES = Array.from({ length: 96 }, (_, i) => i * 15).filter((m) => m >= 360 && m <= 23 * 60);
 
 // Calendar popup with a time dropdown, same look as the booking page.
-export default function WhenPicker({ date, time, onChange }: { date: string; time: string; onChange: (date: string, time: string) => void }) {
+export default function WhenPicker({ date, time, until, onChange }: { date: string; time: string; until: string; onChange: (date: string, time: string, until: string) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -19,7 +20,7 @@ export default function WhenPicker({ date, time, onChange }: { date: string; tim
   }, []);
 
   const label = date
-    ? `${new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${time ? `, ${t12(Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)))}` : ""}`
+    ? `${new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${time ? `, ${t12(Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)))}${until ? ` – ${t12(Number(until.slice(0, 2)) * 60 + Number(until.slice(3, 5)))}` : ""}` : ""}`
     : "Any day";
 
   return (
@@ -28,13 +29,13 @@ export default function WhenPicker({ date, time, onChange }: { date: string; tim
         {label}
       </button>
       {open && (
-        <Panel date={date} time={time} onChange={onChange} close={() => setOpen(false)} />
+        <Panel date={date} time={time} until={until} onChange={onChange} close={() => setOpen(false)} />
       )}
     </div>
   );
 }
 
-function Panel({ date, time, onChange, close }: { date: string; time: string; onChange: (d: string, t: string) => void; close: () => void }) {
+function Panel({ date, time, until, onChange, close }: { date: string; time: string; until: string; onChange: (d: string, t: string, u: string) => void; close: () => void }) {
   const [now] = useState(() => new Date());
   const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const first = new Date(view.y, view.m, 1).getDay();
@@ -60,7 +61,7 @@ function Panel({ date, time, onChange, close }: { date: string; time: string; on
                   key={d}
                   type="button"
                   disabled={past}
-                  onClick={() => onChange(s, time)}
+                  onClick={() => onChange(s, time, until)}
                   className={`aspect-square rounded-lg font-semibold ${sel ? "bg-[#107C65] text-white" : past ? "text-[#B8C0B4]" : "border border-[#107C65]/40 hover:bg-[#E3F1EA]"}`}
                 >
                   {d}
@@ -68,18 +69,24 @@ function Panel({ date, time, onChange, close }: { date: string; time: string; on
               );
             })}
           </div>
-          <label className="mt-3 grid gap-1 text-sm font-semibold">Around what time?
-            <select
-              className="rounded-xl border border-[#D9DFCB] bg-white px-3 py-2.5 font-normal"
-              value={time}
-              onChange={(e) => onChange(date, e.target.value)}
-            >
-              <option value="">Any time</option>
-              {TIMES.map((m) => <option key={m} value={`${pad(Math.floor(m / 60))}:${pad(m % 60)}`}>{t12(m)}</option>)}
-            </select>
-          </label>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="grid gap-1 text-sm font-semibold">From
+              <select className="rounded-xl border border-[#D9DFCB] bg-white px-2 py-2.5 font-normal" value={time}
+                onChange={(e) => onChange(date, e.target.value, until && e.target.value && until <= e.target.value ? "" : until)}>
+                <option value="">Any</option>
+                {TIMES.map((m) => <option key={m} value={hhmm(m)}>{t12(m)}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold">To
+              <select className="rounded-xl border border-[#D9DFCB] bg-white px-2 py-2.5 font-normal disabled:opacity-50" value={until} disabled={!time}
+                onChange={(e) => onChange(date, time, e.target.value)}>
+                <option value="">{time ? "Any" : "From first"}</option>
+                {TIMES.filter((m) => hhmm(m) > time).map((m) => <option key={m} value={hhmm(m)}>{t12(m)}</option>)}
+              </select>
+            </label>
+          </div>
           <div className="mt-3 flex justify-between">
-            <button type="button" onClick={() => onChange("", "")} className="text-sm font-semibold underline">Clear</button>
+            <button type="button" onClick={() => onChange("", "", "")} className="text-sm font-semibold underline">Clear</button>
             <button type="button" onClick={close} className="rounded-full bg-[#107C65] px-5 py-1.5 text-sm font-semibold text-white">Done</button>
           </div>
         </div>
