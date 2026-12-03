@@ -4,6 +4,7 @@ import path from "path";
 import SiteNav from "./SiteNav";
 import SiteFooter from "./SiteFooter";
 import WaitlistForm from "./WaitlistForm";
+import HeroBanners, { type Banner } from "./HeroBanners";
 
 const serif = { fontFamily: "var(--font-display), serif" };
 const GOLD = "#B85530";
@@ -87,7 +88,18 @@ const input =
   "w-full bg-transparent text-[15px] font-medium text-[#26332B] outline-none";
 
 export default function Home() {
-  const hero = photo("hero");
+  const BANNERS: Banner[] = [
+    {
+      title: "Right when you need it.",
+      text: "Pet care, house care, child care and elderly care. Book a trusted neighbour in minutes.",
+      image: photo("hero"),
+      pills: ["Book in 2 minutes", "ID-verified caregivers"],
+    },
+    { title: "Pet care, handled.", text: "Walks, feeding and company for the pets who are family.", cta: "Find pet care", href: "/providers?service=pet", image: photo("pet") },
+    { title: "A home that is looked after.", text: "Tidy, reliable help around the house, when you need it.", cta: "Find house care", href: "/providers?service=house", image: photo("house") },
+    { title: "Little ones, in safe hands.", text: "Trusted child care from neighbours who live nearby.", cta: "Find child care", href: "/providers?service=child", image: photo("child") },
+    { title: "Kindness for those you love.", text: "Companionship and everyday support for seniors.", cta: "Find elderly care", href: "/providers?service=senior", image: photo("elderly") },
+  ];
   return (
     <main className="min-h-screen bg-white text-[#26332B]">
       <SiteNav />
@@ -108,54 +120,7 @@ export default function Home() {
           <path d="M0 105C220 60 380 128 580 96s340-60 620-6" fill="none" stroke="#E0956E" strokeOpacity=".35" strokeWidth="1.5" />
         </svg>
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-28 pt-8 sm:px-16 md:grid-cols-[1.1fr_1fr] md:pb-28 md:pt-10">
-          <div>
-            <h1
-              className="text-[42px] font-medium leading-[1.05] tracking-tight text-[#2F4F43] sm:text-[60px]"
-              style={serif}
-            >
-              Right when you need it.
-            </h1>
-            <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-[#3E4D43]">
-              Pet care, house care, child care and elderly care. Book a trusted
-              neighbour in minutes.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium text-[#3E4D43]">
-              {["Book in 2 minutes", "ID-verified caregivers"].map((t) => (
-                <span
-                  key={t}
-                  className="rounded-full border border-[#D9DFCB] bg-white/70 px-3.5 py-1.5"
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a
-                href="/providers"
-                className="rounded-xl px-8 py-3.5 text-[16px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(120,50,20,.6)]"
-                style={{ background: GOLD }}
-              >
-                Book Now
-              </a>
-            </div>
-          </div>
-
-          <div
-            className="relative h-[240px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_24px_44px_-24px_rgba(18,65,63,.5)] sm:h-[300px]"
-            style={{
-              background: hero
-                ? `url(${hero}) center/cover`
-                : "linear-gradient(135deg,#E3EAD6,#D3DEC6 60%,#C8D8C5)",
-            }}
-          >
-            {!hero && (
-              <svg viewBox="0 0 24 24" className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 opacity-60" {...goldStroke} stroke="#fff" aria-hidden="true">
-                <path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z" />
-              </svg>
-            )}
-          </div>
-        </div>
+        <HeroBanners banners={BANNERS} />
       </section>
 
       {/* Services */}
