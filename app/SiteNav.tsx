@@ -59,6 +59,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
       {lk("/dashboard", "My bookings")}
       {lk("/messages", "Messages")}
       {lk("/dashboard?view=caregiver", "Caregiver dashboard")}
+      {lk("/settings", "Settings")}
     </>
   ) : (
     <>

@@ -359,24 +359,6 @@ export default function Dashboard() {
               </div>
             )}
 
-            {view === "seeker" && pay && (
-              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-                <h2 className="text-xl font-bold">Payment card</h2>
-                {pay.card ? (
-                  <>
-                    <p className="mt-2 font-semibold text-[#107C65]">Saved: {pay.card.brand} ending {pay.card.last4}</p>
-                    <p className="mt-1 text-sm text-[#5B6B5F]">You are charged only when a caregiver accepts.</p>
-                    <button disabled={payBusy} onClick={() => openStripe("/api/stripe/card")} className={`mt-3 ${btnLine}`}>Change card</button>
-                  </>
-                ) : (
-                  <>
-                    <p className="mt-2 text-[#5B6B5F]">Add a card to send booking requests. You are charged only when a caregiver accepts.</p>
-                    <button disabled={payBusy} onClick={() => openStripe("/api/stripe/card")} className={`mt-3 ${btnMain}`}>Add a card</button>
-                  </>
-                )}
-              </div>
-            )}
-
             {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
             {([
               { asProv: true, title: "Booking requests", empty: "No requests yet. Customers will appear here once your listing is approved." },
