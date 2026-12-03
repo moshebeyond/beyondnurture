@@ -32,3 +32,20 @@ body {
 .sticker {
   filter: drop-shadow(0 10px 10px rgba(40, 30, 20, 0.25));
 }
+
+/* Every button and button-shaped link lights up on hover */
+button:not(:disabled),
+a[class*="rounded-full"],
+a[class*="rounded-lg"],
+a[class*="rounded-xl"],
+a[class*="rounded-2xl"],
+a[class*="rounded-3xl"] {
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+button:not(:disabled):hover,
+a[class*="rounded-full"]:hover,
+a[class*="rounded-lg"]:hover {
+  filter: brightness(1.1) saturate(1.1) drop-shadow(0 0 6px rgba(16, 124, 101, 0.45));
+}
+button:disabled { cursor: not-allowed; }

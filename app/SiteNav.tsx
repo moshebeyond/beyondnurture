@@ -12,9 +12,11 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   const router = useRouter();
   const [loggedIn, setLoggedIn] = useState(false);
   const [nextQ, setNextQ] = useState("");
+  const [here, setHere] = useState({ path: "", view: "" });
   useEffect(() => {
     const n = safeNext(window.location.pathname + window.location.search);
     setNextQ(n ? `?next=${encodeURIComponent(n)}` : "");
+    setHere({ path: window.location.pathname, view: new URLSearchParams(window.location.search).get("view") ?? "" });
   }, []);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -36,18 +38,32 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   const button = "text-white shadow-[0_4px_10px_-4px_rgba(120,50,20,.6)]";
   const goldBg = { background: "#E0662F" };
 
-  const linkCls = "whitespace-nowrap";
+  const isOn = (href: string) => {
+    const [path, q] = href.split("?");
+    if (path === "/dashboard") return here.path === "/dashboard" && (q ? here.view === "caregiver" : here.view !== "caregiver");
+    if (path === "/providers") return here.path === "/providers" || here.path.startsWith("/book/");
+    return here.path === path || here.path.startsWith(path + "/");
+  };
+  const linkCls = (href: string) =>
+    `whitespace-nowrap rounded-full px-3 py-1.5 transition ${
+      isOn(href)
+        ? dark ? "bg-white/20 font-semibold text-white" : "bg-[#E3F1EA] font-semibold text-[#0B5F4D]"
+        : dark ? "hover:bg-white/15" : "hover:bg-[#E3F1EA]"
+    }`;
+  const lk = (href: string, label: string) => (
+    <Link href={href} className={linkCls(href)} aria-current={isOn(href) ? "page" : undefined}>{label}</Link>
+  );
   const links = loggedIn ? (
     <>
-      <Link href="/providers" className={linkCls}>Find care</Link>
-      <Link href="/dashboard" className={linkCls}>My bookings</Link>
-      <Link href="/messages" className={linkCls}>Messages</Link>
-      <Link href="/dashboard?view=caregiver" className={linkCls}>Caregiver dashboard</Link>
+      {lk("/providers", "Find care")}
+      {lk("/dashboard", "My bookings")}
+      {lk("/messages", "Messages")}
+      {lk("/dashboard?view=caregiver", "Caregiver dashboard")}
     </>
   ) : (
     <>
-      <Link href="/providers" className={linkCls}>Find care</Link>
-      <Link href="/become-caregiver" className={linkCls}>Become a caregiver</Link>
+      {lk("/providers", "Find care")}
+      {lk("/become-caregiver", "Become a caregiver")}
     </>
   );
 
@@ -65,7 +81,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
           {dark && <span className="ml-1 hidden rounded-full bg-[#F2A641] px-3 py-1 font-sans text-[12px] font-semibold uppercase tracking-wider text-[#412402] sm:inline">Caregiver mode</span>}
         </Link>
         <div className="flex items-center gap-4 text-[15px] font-medium sm:gap-7">
-          <div className="hidden items-center gap-7 lg:flex">{links}</div>
+          <div className="hidden items-center gap-2 lg:flex">{links}</div>
           {loggedIn ? (
             <button
               onClick={signOut}
@@ -76,7 +92,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
             </button>
           ) : (
             <>
-              <Link href={`/login${nextQ}`} className={linkCls}>Log in</Link>
+              <Link href={`/login${nextQ}`} className={linkCls("/login")}>Log in</Link>
               <Link
                 href={`/signup${nextQ}`}
                 className={`whitespace-nowrap rounded-lg px-4 py-2 font-semibold sm:px-5 sm:py-2.5 ${button}`}
@@ -89,7 +105,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
         </div>
       </nav>
       {/* Phones and tablets: the links sit in a scrollable row under the logo */}
-      <div className={`flex gap-5 overflow-x-auto whitespace-nowrap border-t ${dark ? "border-white/15" : "border-[#EAF4EE]"} px-4 py-2.5 text-[14px] font-medium lg:hidden ${text}`}>
+      <div className={`flex gap-2 overflow-x-auto whitespace-nowrap border-t ${dark ? "border-white/15" : "border-[#EAF4EE]"} px-4 py-2 text-[14px] font-medium lg:hidden ${text}`}>
         {links}
       </div>
     </div>
