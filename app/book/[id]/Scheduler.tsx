@@ -7,7 +7,8 @@ type Avail = { weekday: number; start_time: string; end_time: string };
 const TZ = "America/New_York";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const LENGTHS = [1, 1.5, 2, 3, 4, 6, 8];
+const MIN_MIN = 30; // shortest job, in minutes
+const MAX_MIN = 12 * 60;
 const LEAD_MS = 60 * 60 * 1000; // earliest start: one hour from now
 
 const fmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" });
@@ -29,7 +30,7 @@ function t12(min: number) {
   const h = Math.floor(min / 60), m = min % 60;
   return `${h % 12 || 12}:${m < 10 ? "0" : ""}${m} ${h >= 12 ? "pm" : "am"}`;
 }
-const lenText = (h: number) => (h === 1 ? "1 hour" : `${h} hours`);
+const lenText = (h: number) => (h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`);
 const dow = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 
 export default function Scheduler({
@@ -44,8 +45,8 @@ export default function Scheduler({
   const today = useMemo(() => nyParts(Date.now()), []);
   const [view, setView] = useState({ y: today.y, m: today.m });
   const [day, setDay] = useState<{ y: number; m: number; d: number } | null>(null);
-  const [hours, setHours] = useState(2);
   const [startMin, setStartMin] = useState<number | null>(null);
+  const [endMin, setEndMin] = useState<number | null>(null);
   const [busy, setBusy] = useState<[number, number][]>([]);
 
   useEffect(() => {
@@ -65,31 +66,48 @@ export default function Scheduler({
       .map((a) => [Number(a.start_time.slice(0, 2)) * 60 + Number(a.start_time.slice(3, 5)), Number(a.end_time.slice(0, 2)) * 60 + Number(a.end_time.slice(3, 5))] as [number, number]);
   }
 
-  function slotsFor(d: { y: number; m: number; d: number }, len: number) {
+  const clash = (d: { y: number; m: number; d: number }, from: number, to: number) => {
+    const a = nyToMs(d.y, d.m, d.d, from), b = nyToMs(d.y, d.m, d.d, to);
+    return busy.some(([bs, be]) => a < be && b > bs);
+  };
+
+  // "From" choices: any 15-minute start with at least a short job free after it.
+  function startSlots(d: { y: number; m: number; d: number }) {
     const out: number[] = [];
     for (const [ws, we] of windows(dow(d.y, d.m, d.d))) {
-      for (let t = ws; t + len * 60 <= we; t += 15) {
-        const ms = nyToMs(d.y, d.m, d.d, t);
-        if (ms < Date.now() + LEAD_MS) continue;
-        const end = ms + len * 3600000;
-        if (busy.some(([bs, be]) => ms < be && end > bs)) continue;
+      for (let t = ws; t + MIN_MIN <= we; t += 15) {
+        if (nyToMs(d.y, d.m, d.d, t) < Date.now() + LEAD_MS) continue;
+        if (clash(d, t, t + MIN_MIN)) continue;
         out.push(t);
       }
     }
     return out;
   }
+  // "To" choices: every 15 minutes after the start, up to closing time or the next booking.
+  function endSlots(d: { y: number; m: number; d: number }, from: number) {
+    const win = windows(dow(d.y, d.m, d.d)).find(([ws, we]) => from >= ws && from < we);
+    const out: number[] = [];
+    if (!win) return out;
+    for (let t = from + MIN_MIN; t <= win[1] && t - from <= MAX_MIN; t += 15) {
+      if (clash(d, from, t)) break;
+      out.push(t);
+    }
+    return out;
+  }
 
-  const slots = day ? slotsFor(day, hours) : [];
+  const slots = day ? startSlots(day) : [];
+  const ends = day && startMin !== null ? endSlots(day, startMin) : [];
+  const hours = startMin !== null && endMin !== null ? (endMin - startMin) / 60 : 0;
 
   useEffect(() => {
-    if (!day || startMin === null) return onChange(null, hours);
-    if (!slots.includes(startMin)) {
-      setStartMin(null);
-      return onChange(null, hours);
+    if (!day || startMin === null || endMin === null) return onChange(null, 0);
+    if (!slots.includes(startMin) || !ends.includes(endMin)) {
+      setEndMin(null);
+      return onChange(null, 0);
     }
-    onChange(new Date(nyToMs(day.y, day.m, day.d, startMin)).toISOString(), hours);
+    onChange(new Date(nyToMs(day.y, day.m, day.d, startMin)).toISOString(), (endMin - startMin) / 60);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [day, startMin, hours, busy]);
+  }, [day, startMin, endMin, busy]);
 
   const first = dow(view.y, view.m, 1);
   const count = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate();
@@ -106,11 +124,12 @@ export default function Scheduler({
 
   const chip = (sel: boolean) =>
     `rounded-full border px-3.5 py-1.5 text-[14px] ${sel ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#D9DFCB] bg-white text-[#26332B] hover:border-[#107C65]"}`;
-  const groups: [string, number[]][] = [
-    ["Morning", slots.filter((t) => t < 12 * 60)],
-    ["Afternoon", slots.filter((t) => t >= 12 * 60 && t < 17 * 60)],
-    ["Evening", slots.filter((t) => t >= 17 * 60)],
-  ];
+  const groups = (list: number[]): [string, number[]][] =>
+    ([
+      ["Morning", list.filter((t) => t < 12 * 60)],
+      ["Afternoon", list.filter((t) => t >= 12 * 60 && t < 17 * 60)],
+      ["Evening", list.filter((t) => t >= 17 * 60)],
+    ] as [string, number[]][]).filter(([, g]) => g.length);
 
   return (
     <div className="grid gap-5">
@@ -134,7 +153,7 @@ export default function Scheduler({
                 type="button"
                 disabled={!open}
                 aria-pressed={sel}
-                onClick={() => { setDay({ y: view.y, m: view.m, d }); setStartMin(null); }}
+                onClick={() => { setDay({ y: view.y, m: view.m, d }); setStartMin(null); setEndMin(null); }}
                 className={`h-10 rounded-lg border text-[15px] ${sel ? "border-[#107C65] bg-[#107C65] text-white" : open ? "border-[#107C65] bg-white font-semibold text-[#107C65] hover:bg-[#E3F1EA]" : "border-transparent bg-[#EFEDE6] text-[#9AA59C]"}`}
               >
                 {d}
@@ -145,28 +164,41 @@ export default function Scheduler({
         <p className="mt-2 text-xs text-[#5B6B5F]">Outlined days are open. Greyed days are closed or in the past.</p>
       </div>
 
-      <div>
-        <p className="mb-2 font-semibold">How long?</p>
-        <div className="flex flex-wrap gap-2">
-          {LENGTHS.map((h) => (
-            <button key={h} type="button" onClick={() => setHours(h)} aria-pressed={hours === h} className={chip(hours === h)}>{lenText(h)}</button>
-          ))}
-        </div>
-      </div>
-
       {day && (
         <div>
-          <p className="mb-2 font-semibold">Start time</p>
+          <p className="mb-2 font-semibold">From</p>
           {slots.length === 0 ? (
-            <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">No openings that day for {lenText(hours)}. Try another day or a shorter time.</p>
+            <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">No openings that day. Try another day.</p>
           ) : (
-            groups.filter(([, g]) => g.length).map(([name, g]) => (
+            groups(slots).map(([name, g]) => (
               <div key={name} className="mb-3">
                 <p className="mb-1.5 text-xs uppercase tracking-wide text-[#5B6B5F]">{name}</p>
                 <div className="grid grid-cols-4 gap-2">
                   {g.map((t) => (
-                    <button key={t} type="button" onClick={() => setStartMin(t)} aria-pressed={startMin === t} className={`${chip(startMin === t)} px-1`}>
-                      {t12(t).replace(" ", " ")}
+                    <button key={t} type="button" onClick={() => { setStartMin(t); setEndMin(null); }} aria-pressed={startMin === t} className={`${chip(startMin === t)} px-1`}>
+                      {t12(t).replace(" ", "\u00A0")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {day && startMin !== null && (
+        <div>
+          <p className="mb-2 font-semibold">Until</p>
+          {ends.length === 0 ? (
+            <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">Not enough free time after that start. Pick an earlier start.</p>
+          ) : (
+            groups(ends).map(([name, g]) => (
+              <div key={name} className="mb-3">
+                <p className="mb-1.5 text-xs uppercase tracking-wide text-[#5B6B5F]">{name}</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {g.map((t) => (
+                    <button key={t} type="button" onClick={() => setEndMin(t)} aria-pressed={endMin === t} className={`${chip(endMin === t)} px-1`}>
+                      {t12(t).replace(" ", "\u00A0")}
                     </button>
                   ))}
                 </div>
@@ -177,9 +209,9 @@ export default function Scheduler({
       )}
 
       <p className="rounded-xl bg-white px-4 py-3 text-[15px]" aria-live="polite">
-        {day && startMin !== null
-          ? `${DAYS[dow(day.y, day.m, day.d)]}, ${MONTHS[day.m - 1].slice(0, 3)} ${day.d} · ${t12(startMin)} to ${t12(startMin + hours * 60)} (${lenText(hours)})`
-          : day ? "Choose a start time." : "Choose a day to see open times."}
+        {day && startMin !== null && endMin !== null
+          ? `${DAYS[dow(day.y, day.m, day.d)]}, ${MONTHS[day.m - 1].slice(0, 3)} ${day.d} · from ${t12(startMin)} to ${t12(endMin)} (${lenText(hours)})`
+          : !day ? "Choose a day to see open times." : startMin === null ? "Choose when you need them from." : "Now choose when it ends."}
       </p>
     </div>
   );
