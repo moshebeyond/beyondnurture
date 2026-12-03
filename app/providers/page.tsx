@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
@@ -123,18 +123,8 @@ export default function Providers() {
   }
 
   const zipSearch = /^\d{5}$/.test(where.trim());
-  const cities = useMemo(
-    () => Array.from(new Set(list.map((p) => p.city).filter((c): c is string => !!c))).sort(),
-    [list],
-  );
-
-  const shown = list.filter((p) => {
+  const shown = !zipSearch ? [] : list.filter((p) => {
     if (service !== "all" && p.service !== service) return false;
-    const w = where.trim().toLowerCase();
-    if (w && !zipSearch) {
-      const c = (p.city ?? "").toLowerCase();
-      if (!c || (!c.includes(w) && !w.includes(c))) return false;
-    }
     if (date) {
       const wins = windows[p.id] ?? [];
       if (wins.length) {
@@ -160,8 +150,8 @@ export default function Providers() {
               {LAUNCH_SERVICES.map((s) => (<option key={s} value={s}>{SERVICES[s]}</option>))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm font-semibold">Where
-            <input className={input} value={where} placeholder="City" onChange={(e) => setWhere(e.target.value)} />
+          <label className="grid gap-1 text-sm font-semibold">ZIP code
+            <input className={input} value={where} inputMode="numeric" maxLength={5} placeholder="ZIP code" aria-required="true" onChange={(e) => setWhere(e.target.value.replace(/\D/g, "").slice(0, 5))} />
           </label>
           <div className="grid gap-1 text-sm font-semibold sm:col-span-2 lg:col-span-2">When
             <WhenPicker date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
@@ -174,27 +164,15 @@ export default function Providers() {
           </button>
         </div>
 
-        {cities.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[#5B6B5F]">Browse by city:</span>
-            {cities.map((c) => (
-              <button
-                key={c}
-                onClick={() => setWhere(c)}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${where.trim().toLowerCase() === c.toLowerCase() ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#D9DFCB] bg-white"}`}
-              >
-                {c}
-              </button>
-            ))}
+        {!zipSearch && (
+          <div className="mt-8 rounded-2xl border border-dashed border-[#D9DFCB] p-8 text-center text-[#5B6B5F]">
+            Enter your 5-digit ZIP code above to find care near you.
           </div>
         )}
-        {zipSearch && (
-          <p className="mt-3 text-sm text-[#5B6B5F]">ZIP code search is coming soon, so we&apos;re showing caregivers from every area. Try a city name to narrow the list.</p>
-        )}
 
-        {loading && <p className="mt-8 text-[#5B6B5F]">Loading caregivers...</p>}
-        {error && <p role="alert" className="mt-8 text-red-700">{error}</p>}
-        {!loading && !error && shown.length === 0 && (
+        {zipSearch && loading && <p className="mt-8 text-[#5B6B5F]">Loading caregivers...</p>}
+        {zipSearch && error && <p role="alert" className="mt-8 text-red-700">{error}</p>}
+        {zipSearch && !loading && !error && shown.length === 0 && (
           <div className="mt-8 rounded-2xl border border-dashed border-[#D9DFCB] p-8 text-center text-[#5B6B5F]">
             No caregivers match that yet. Try another day, time or city, or{" "}
             <Link href="/become-caregiver" className="underline">apply as a caregiver</Link>.
