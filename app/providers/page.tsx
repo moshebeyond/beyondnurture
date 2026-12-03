@@ -9,6 +9,7 @@ import { loginHref } from "@/lib/redirect";
 
 type Provider = {
   id: string;
+  listing_id: string;
   display_name: string;
   city: string | null;
   service: Service;
@@ -62,19 +63,21 @@ export default function Providers() {
   useEffect(() => {
     (async () => {
       const { data, error: err } = await supabase
-        .from("provider_profiles")
-        .select("id, display_name, city, service, hourly_rate, bio, photo_url, travel_radius_miles, cancel_hours")
-        .eq("status", "approved")
+        .from("provider_listings")
+        .select("id, service, hourly_rate, bio, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, status)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
         setLoading(false);
         return;
       }
-      const rows = (data ?? []) as Provider[];
+      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio"> & { status: string } | null };
+      const rows: Provider[] = ((data ?? []) as unknown as Row[])
+        .filter((r) => r.provider && r.provider.status === "approved")
+        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio }));
       setList(rows);
       if (rows.length) {
-        const ids = rows.map((r) => r.id);
+        const ids = Array.from(new Set(rows.map((r) => r.id)));
         const { data: st } = await supabase
           .from("provider_stats")
           .select("provider_id, response_rate, avg_response_minutes, review_count, avg_rating")
@@ -208,7 +211,7 @@ export default function Providers() {
             if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
             return (
-              <article key={p.id} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
+              <article key={p.listing_id} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
                 <div className="flex items-center gap-3">
                   {p.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -231,7 +234,7 @@ export default function Providers() {
                   <p className="font-semibold">${p.hourly_rate}/hr</p>
                   <div className="flex gap-2">
                     <button onClick={() => startChat(p.id)} className="rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">Message</button>
-                    <Link href={`/book/${p.id}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>
+                    <Link href={`/book/${p.id}?listing=${p.listing_id}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>
                   </div>
                 </div>
               </article>

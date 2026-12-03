@@ -24,9 +24,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!cust?.stripe_customer_id || !cust.default_payment_method_id)
     return Response.json({ error: "The customer has no saved card yet." }, { status: 402 });
 
-  const { data: pp } = await admin.from("provider_profiles").select("hourly_rate").eq("id", b.provider_id).single();
+  // The rate is the one shown when the customer booked (frozen on the booking), not today's listing price.
+  const { data: bk } = await admin.from("bookings").select("hourly_rate").eq("id", b.id).single();
+  let rate = Number(bk?.hourly_rate ?? 0);
+  if (!(rate > 0)) {
+    const { data: pp } = await admin.from("provider_profiles").select("hourly_rate").eq("id", b.provider_id).single();
+    rate = Number(pp!.hourly_rate);
+  }
   const st = await settings();
-  const m = money(Number(pp!.hourly_rate), Number(b.hours), st.feePct, st.taxPct);
+  const m = money(rate, Number(b.hours), st.feePct, st.taxPct);
 
   let pi;
   try {

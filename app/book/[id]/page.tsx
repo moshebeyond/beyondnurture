@@ -14,11 +14,9 @@ type Provider = {
   id: string;
   display_name: string;
   city: string | null;
-  service: Service;
-  hourly_rate: number;
-  bio: string | null;
   cancel_hours: number;
 };
+type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
@@ -26,6 +24,8 @@ function BookInner() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [provider, setProvider] = useState<Provider | null>(null);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [listingId, setListingId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [isCustomer, setIsCustomer] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -61,11 +61,20 @@ function BookInner() {
       }
       const { data } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, service, hourly_rate, bio, cancel_hours")
+        .select("id, display_name, city, cancel_hours")
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
       setProvider(data as Provider | null);
+      const { data: ls } = await supabase
+        .from("provider_listings")
+        .select("id, service, hourly_rate, bio")
+        .eq("provider_id", id)
+        .order("hourly_rate");
+      const lst = (ls ?? []) as Listing[];
+      setListings(lst);
+      const want = new URLSearchParams(window.location.search).get("listing");
+      setListingId(lst.find((l) => l.id === want)?.id ?? lst[0]?.id ?? null);
       const { data: av } = await supabase
         .from("provider_availability")
         .select("weekday, start_time, end_time")
@@ -78,12 +87,13 @@ function BookInner() {
     })();
   }, [id, router]);
 
-  const total = provider && h > 0 ? (provider.hourly_rate * h).toFixed(2) : null;
+  const chosen = listings.find((l) => l.id === listingId) ?? null;
+  const total = chosen && h > 0 ? (chosen.hourly_rate * h).toFixed(2) : null;
 
   async function addCard() {
     setError("");
     setCardBusy(true);
-    const r = await callApi<{ url?: string }>("/api/stripe/card", { return_to: `/book/${id}` });
+    const r = await callApi<{ url?: string }>("/api/stripe/card", { return_to: `/book/${id}${listingId ? `?listing=${listingId}` : ""}` });
     if (r.ok && r.data.url) window.location.href = r.data.url;
     else {
       setError(r.data.error ?? "Could not open the secure card page. Please try again.");
@@ -103,6 +113,7 @@ function BookInner() {
     const { error: err } = await supabase.from("bookings").insert({
       customer_id: userId,
       provider_id: provider.id,
+      listing_id: listingId,
       starts_at: start.toISOString(),
       hours: h,
       notes: notes.trim() || null,
@@ -135,8 +146,27 @@ function BookInner() {
             <h1 className="text-4xl font-extrabold">Book {provider.display_name}</h1>
             <div className="mt-2"><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
             <p className="mt-1 text-[#5B6B5F]">
-              {SERVICES[provider.service]} · ${provider.hourly_rate}/hr{provider.city ? ` · ${provider.city}` : ""}
+              {chosen ? `${SERVICES[chosen.service]} · $${chosen.hourly_rate}/hr` : ""}{provider.city ? ` · ${provider.city}` : ""}
             </p>
+            {chosen?.bio && <p className="mt-2">{chosen.bio}</p>}
+            {listings.length > 1 && (
+              <div className="mt-4">
+                <p className="mb-2 font-semibold">What do you need?</p>
+                <div className="flex flex-wrap gap-2">
+                  {listings.map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      aria-pressed={l.id === listingId}
+                      onClick={() => setListingId(l.id)}
+                      className={`rounded-full border px-4 py-2 text-[15px] font-semibold ${l.id === listingId ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#D9DFCB] bg-white"}`}
+                    >
+                      {SERVICES[l.service]} · ${l.hourly_rate}/hr
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {hoursList.length > 0 && (
               <p className="mt-2 text-sm text-[#5B6B5F]">Available: {hoursList.join(" · ")}</p>
             )}
