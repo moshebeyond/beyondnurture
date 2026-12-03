@@ -28,6 +28,9 @@ type Booking = {
   notes: string | null;
   cancel_hours: number;
   status: "requested" | "confirmed" | "completed" | "cancelled";
+  amount_cents: number | null;
+  fee_cents: number | null;
+  payment_status: string | null;
   customer: { full_name: string } | null;
   provider: { display_name: string; hourly_rate: number } | null;
 };
@@ -63,7 +66,7 @@ export default function Dashboard() {
     const { data, error: err } = await supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -122,6 +125,10 @@ export default function Dashboard() {
   }, [router, load]);
 
   const isProvider = !!provider;
+  const mine = bookings.filter((b) => b.provider_id === uid);
+  const earnedCents = mine
+    .filter((b) => b.status === "completed" && b.payment_status === "released")
+    .reduce((sum, b) => sum + Math.max(0, (b.amount_cents ?? 0) - (b.fee_cents ?? 0)), 0);
 
   async function setStatus(id: string, status: Booking["status"]) {
     setError("");
@@ -163,8 +170,31 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
-      <SiteNav />
+    <main className={`min-h-screen text-[#26332B] ${view === "caregiver" ? "bg-[#E6F0EA]" : "bg-[#FBF8F2]"}`}>
+      <SiteNav variant={view === "caregiver" ? "caregiver" : undefined} />
+      {view === "caregiver" && isProvider && provider && (
+        <div className="bg-[#0B4F40] text-white">
+          <div className="mx-auto max-w-3xl px-6 pb-8 pt-4">
+            <p className="text-sm font-semibold uppercase tracking-widest text-[#F2A641]">Caregiver mode</p>
+            <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">Your caregiver dashboard</h1>
+            <p className="mt-1 text-white/75">Welcome back, {provider.display_name}. Here is how your work is going.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {([
+                ["New requests", String(mine.filter((b) => b.status === "requested").length)],
+                ["Upcoming jobs", String(mine.filter((b) => b.status === "confirmed").length)],
+                ["Jobs done", String(mine.filter((b) => b.status === "completed").length)],
+                ["Paid out", `$${(earnedCents / 100).toFixed(2)}`],
+              ] as const).map(([label, value]) => (
+                <div key={label} className="rounded-2xl bg-white/10 px-4 py-3">
+                  <div className="text-2xl font-extrabold">{value}</div>
+                  <div className="text-sm text-white/75">{label}</div>
+                </div>
+              ))}
+            </div>
+            <Link href="/dashboard" className="mt-4 inline-block text-sm font-semibold text-white/80 underline">Switch to booking care</Link>
+          </div>
+        </div>
+      )}
       <section className="mx-auto max-w-3xl px-6 py-10">
         {loading ? (
           <p className="text-[#5B6B5F]">Loading your account...</p>
@@ -172,8 +202,8 @@ export default function Dashboard() {
           <p>We couldn&apos;t find your profile. Please log out and sign up again.</p>
         ) : (
           <>
-            <h1 className="text-4xl font-extrabold">{view === "caregiver" ? "Caregiver dashboard" : `Welcome, ${profile.full_name}`}</h1>
-            <p className="mt-1 text-[#5B6B5F]">
+            {view !== "caregiver" && <h1 className="text-4xl font-extrabold">{`Welcome, ${profile.full_name}`}</h1>}
+            <p className={`mt-1 text-[#5B6B5F] ${view === "caregiver" ? "hidden" : ""}`}>
               Your account
               {profile.city ? ` · ${profile.city}` : ""}
             </p>
