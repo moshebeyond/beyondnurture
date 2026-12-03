@@ -4,7 +4,7 @@ import path from "path";
 import SiteNav from "./SiteNav";
 import SiteFooter from "./SiteFooter";
 import WaitlistForm from "./WaitlistForm";
-import HeroBanners, { type Banner } from "./HeroBanners";
+import HeroBanners from "./HeroBanners";
 
 const serif = { fontFamily: "var(--font-display), serif" };
 const GOLD = "#B85530";
@@ -83,19 +83,6 @@ const SERVICES = [
 
 
 export default function Home() {
-  const BANNERS: Banner[] = [
-    {
-      title: "Right when you need it.",
-      text: "Pet care, house care, child care and elderly care. Book a trusted neighbour in minutes.",
-      image: photo("hero"),
-      pills: ["Book in 2 minutes", "ID-verified caregivers"],
-      bg: "#F1EDE4", fg: "#2F4F43", btn: "#2F4F43",
-    },
-    { title: "Pet care, handled.", text: "Walks, feeding and company for the pets who are family.", cta: "Find pet care", href: "/providers?service=pet", image: photo("pet"), bg: "#F6E9DC", fg: "#6B4226", btn: "#8A5A3B", flip: true },
-    { title: "A home that is looked after.", text: "Tidy, reliable help around the house, when you need it.", cta: "Find house care", href: "/providers?service=house", image: photo("house"), bg: "#E6EEEA", fg: "#2F4F43", btn: "#3F7D6B" },
-    { title: "Little ones, in safe hands.", text: "Trusted child care from neighbours who live nearby.", cta: "Find child care", href: "/providers?service=child", image: photo("child"), bg: "#EDE9F2", fg: "#4A4170", btn: "#6A5FA0", flip: true },
-    { title: "Kindness for those you love.", text: "Companionship and everyday support for seniors.", cta: "Find elderly care", href: "/providers?service=senior", image: photo("elderly"), bg: "#F4E6E2", fg: "#6B3A32", btn: "#A0594C" },
-  ];
   return (
     <main className="min-h-screen bg-white text-[#26332B]">
       <SiteNav />
@@ -116,7 +103,7 @@ export default function Home() {
           <path d="M0 105C220 60 380 128 580 96s340-60 620-6" fill="none" stroke="#E0956E" strokeOpacity=".35" strokeWidth="1.5" />
         </svg>
 
-        <HeroBanners banners={BANNERS} />
+        <HeroBanners photos={{ hero: photo("hero"), pet: photo("pet"), house: photo("house"), child: photo("child"), elderly: photo("elderly") }} />
       </section>
 
       {/* Services */}

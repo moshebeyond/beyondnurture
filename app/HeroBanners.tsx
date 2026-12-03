@@ -3,34 +3,104 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-export type Banner = {
-  title: string;
-  text: string;
-  cta?: string;
-  href?: string;
-  image: string | null;
-  pills?: string[];
-  bg: string;
-  fg: string;
-  btn: string;
-  flip?: boolean;
-};
+type Photos = Record<string, string | null>;
 
 const serif = { fontFamily: "var(--font-display), serif" };
-const GOLD = "#B85530";
-const AUTO_MS = 5500;
+const AUTO_MS = 6000;
+const shell = "min-h-[380px] overflow-hidden rounded-[32px] sm:min-h-[360px]";
+const cover = (u: string | null | undefined, fallback = "#cfd8c4") => ({ background: u ? `url(${u}) center/cover` : fallback });
 
-// Auto-rotating hero banners. Pauses while the visitor hovers or touches, and can be moved with dots, arrows or a swipe.
-export default function HeroBanners({ banners }: { banners: Banner[] }) {
+const Check = ({ c }: { c: string }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={c} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+);
+
+// Each slide is its own small ad with a different layout and a real benefit of the site.
+function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
+  return [
+    // 1. Speed — bold dark type, big number
+    <div key="speed" className={`${shell} grid items-center gap-6 bg-[#26403A] p-7 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]`}>
+      <div>
+        <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#F2B58F]">Beyond Nurture</p>
+        <h1 className="mt-3 text-[40px] font-medium leading-[1.02] tracking-tight sm:text-[64px]" style={serif}>Right when you need it.</h1>
+        <p className="mt-4 max-w-[460px] text-[17px] leading-relaxed text-white/80">Pet, house, child and elderly care from trusted people nearby.</p>
+      </div>
+      <div className="flex items-center gap-5 md:justify-center">
+        <div className="text-[88px] font-medium leading-none text-[#F2B58F] sm:text-[120px]" style={serif}>2</div>
+        <div className="text-[22px] font-medium leading-tight sm:text-[26px]">minutes<br />to book a<br />caregiver</div>
+      </div>
+    </div>,
+
+    // 2. Pay only when they say yes — 3 steps
+    <div key="pay" className={`${shell} flex flex-col justify-center bg-[#FBF3E6] p-7 sm:p-12`}>
+      <h2 className="text-[34px] font-medium leading-[1.05] text-[#7A3E12] sm:text-[54px]" style={serif}>Pay only when they say yes.</h2>
+      <div className="mt-7 grid gap-4 sm:grid-cols-3">
+        {[
+          ["1", "Request", "Pick a caregiver and a time. No charge yet."],
+          ["2", "They accept", "Your card is charged only now."],
+          ["3", "Job done", "Your caregiver is paid after you confirm."],
+        ].map(([n, t, d]) => (
+          <div key={n} className="rounded-2xl bg-white p-5 shadow-[0_10px_24px_-16px_rgba(120,60,20,.5)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D9552B] text-[18px] font-semibold text-white">{n}</div>
+            <div className="mt-3 text-[19px] font-semibold text-[#7A3E12]">{t}</div>
+            <p className="mt-1 text-[15px] leading-snug text-[#6B4226]">{d}</p>
+          </div>
+        ))}
+      </div>
+    </div>,
+
+    // 3. Trust — full-bleed photo with overlay
+    <div key="trust" className={`${shell} relative flex items-end`} style={cover(p.hero, "#2F4F43")}>
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/5" />
+      <div className="relative w-full p-7 text-white sm:p-12">
+        <h2 className="max-w-[560px] text-[34px] font-medium leading-[1.05] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
+        <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium sm:flex-row sm:flex-wrap sm:gap-x-7">
+          {["ID-verified caregivers", "Honest ratings and reviews", "Message before you book"].map((t) => (
+            <li key={t} className="flex items-center gap-2"><Check c="#F2B58F" />{t}</li>
+          ))}
+        </ul>
+      </div>
+    </div>,
+
+    // 4. Cancellation — big badge
+    <div key="cancel" className={`${shell} grid items-center gap-7 bg-[#C4572E] p-7 text-white sm:p-12 md:grid-cols-[auto_1fr]`}>
+      <div className="mx-auto flex h-[170px] w-[170px] flex-col items-center justify-center rounded-full border-[6px] border-white/90 bg-[#A8431F] text-center sm:h-[210px] sm:w-[210px]">
+        <span className="text-[54px] font-medium leading-none sm:text-[68px]" style={serif}>Free</span>
+        <span className="mt-1 text-[13px] font-semibold uppercase tracking-[.18em]">cancellation</span>
+      </div>
+      <div>
+        <h2 className="text-[34px] font-medium leading-[1.05] sm:text-[52px]" style={serif}>Plans change. We get it.</h2>
+        <p className="mt-4 max-w-[480px] text-[17px] leading-relaxed text-white/90">Every caregiver shows their free-cancellation window on their profile, so you know before you book.</p>
+        <Link href="/providers" tabIndex={tab(3)} className="mt-6 inline-block rounded-xl bg-white px-7 py-3.5 text-[16px] font-semibold text-[#A8431F]">See caregivers</Link>
+      </div>
+    </div>,
+
+    // 5. Four services, one account — photo mosaic
+    <div key="mosaic" className={`${shell} grid items-center gap-6 bg-[#E9E4F3] p-6 sm:p-10 md:grid-cols-2`}>
+      <div className="order-2 md:order-1">
+        <h2 className="text-[34px] font-medium leading-[1.05] text-[#3E3475] sm:text-[50px]" style={serif}>Four kinds of care. One account.</h2>
+        <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-[#4A4170]">Book care for the people and pets you love, and offer care yourself, all from one profile.</p>
+      </div>
+      <div className="order-1 grid grid-cols-2 gap-3 md:order-2">
+        {["pet", "house", "child", "elderly"].map((k, n) => (
+          <div key={k} className={`h-[110px] rounded-2xl border-[3px] border-white shadow-md sm:h-[140px] ${n % 2 ? "mt-4" : ""}`} style={cover(p[k], "#d9d3ea")} />
+        ))}
+      </div>
+    </div>,
+  ];
+}
+
+// Auto-rotating ad banners. Pauses on hover/touch; move with dots, arrows or a swipe.
+export default function HeroBanners({ photos }: { photos: Photos }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
-  const n = banners.length;
+  const list = slides(photos, (k) => (k === i ? 0 : -1));
+  const n = list.length;
 
   const go = useCallback((to: number) => setI(((to % n) + n) % n), [n]);
 
   useEffect(() => {
-    if (paused || n < 2) return;
+    if (paused) return;
     const t = setTimeout(() => setI((cur) => (cur + 1) % n), AUTO_MS);
     return () => clearTimeout(t);
   }, [i, paused, n]);
@@ -55,64 +125,29 @@ export default function HeroBanners({ banners }: { banners: Banner[] }) {
     >
       <div className="overflow-hidden">
         <div className="flex transition-transform duration-700 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
-          {banners.map((b, k) => (
-            <div key={b.title} className="w-full shrink-0 px-1" aria-hidden={k !== i} role="group" aria-label={`${k + 1} of ${n}`}>
-              <div
-                className="grid items-center gap-6 rounded-[32px] p-6 sm:p-10 md:grid-cols-2 md:gap-10"
-                style={{ background: b.bg }}
-              >
-                <div className={b.flip ? "md:order-2" : ""}>
-                  <h1 className="text-[36px] font-medium leading-[1.05] tracking-tight sm:text-[54px]" style={{ ...serif, color: b.fg }}>
-                    {b.title}
-                  </h1>
-                  <p className="mt-4 max-w-[480px] text-[17px] leading-relaxed" style={{ color: b.fg, opacity: 0.85 }}>{b.text}</p>
-                  {b.pills && (
-                    <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium" style={{ color: b.fg }}>
-                      {b.pills.map((t) => (
-                        <span key={t} className="rounded-full border border-current/20 bg-white/60 px-3.5 py-1.5">{t}</span>
-                      ))}
-                    </div>
-                  )}
-                  {b.cta && b.href && (
-                    <div className="mt-7">
-                      <Link
-                        href={b.href}
-                        tabIndex={k === i ? 0 : -1}
-                        className="inline-block rounded-xl px-8 py-3.5 text-[16px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,.4)]"
-                        style={{ background: b.btn }}
-                      >
-                        {b.cta}
-                      </Link>
-                    </div>
-                  )}
-                </div>
-                <div
-                  className="h-[200px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_20px_36px_-22px_rgba(0,0,0,.5)] sm:h-[270px]"
-                  style={{ background: b.image ? `url(${b.image}) center/cover` : "#D3DEC6" }}
-                />
-              </div>
+          {list.map((node, k) => (
+            <div key={k} className="w-full shrink-0 px-1" aria-hidden={k !== i} role="group" aria-label={`${k + 1} of ${n}`}>
+              {node}
             </div>
           ))}
         </div>
       </div>
 
-      {n > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-3">
-          <button onClick={() => go(i - 1)} aria-label="Previous banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#2F4F43]">‹</button>
-          <div className="flex gap-2">
-            {banners.map((b, k) => (
-              <button
-                key={b.title}
-                onClick={() => go(k)}
-                aria-label={`Show banner ${k + 1}`}
-                aria-current={k === i}
-                className={`h-2.5 rounded-full transition-all ${k === i ? "w-7 bg-[#B85530]" : "w-2.5 bg-[#C9D3BD]"}`}
-              />
-            ))}
-          </div>
-          <button onClick={() => go(i + 1)} aria-label="Next banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#2F4F43]">›</button>
+      <div className="mt-6 flex items-center justify-center gap-3">
+        <button onClick={() => go(i - 1)} aria-label="Previous banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#2F4F43]">‹</button>
+        <div className="flex gap-2">
+          {list.map((_, k) => (
+            <button
+              key={k}
+              onClick={() => go(k)}
+              aria-label={`Show banner ${k + 1}`}
+              aria-current={k === i}
+              className={`h-2.5 rounded-full transition-all ${k === i ? "w-7 bg-[#B85530]" : "w-2.5 bg-[#C9D3BD]"}`}
+            />
+          ))}
         </div>
-      )}
+        <button onClick={() => go(i + 1)} aria-label="Next banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#2F4F43]">›</button>
+      </div>
     </div>
   );
 }
