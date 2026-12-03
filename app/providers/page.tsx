@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
+import WhenPicker from "./WhenPicker";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 
@@ -162,12 +163,9 @@ export default function Providers() {
           <label className="grid gap-1 text-sm font-semibold">Where
             <input className={input} value={where} placeholder="City" onChange={(e) => setWhere(e.target.value)} />
           </label>
-          <label className="grid gap-1 text-sm font-semibold">Date
-            <input className={input} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-          <label className="grid gap-1 text-sm font-semibold">Time
-            <input className={input} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </label>
+          <div className="grid gap-1 text-sm font-semibold sm:col-span-2 lg:col-span-2">When
+            <WhenPicker date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
+          </div>
           <button
             onClick={() => { setService("all"); setWhere(""); setDate(""); setTime(""); }}
             className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
