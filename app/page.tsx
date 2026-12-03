@@ -89,12 +89,12 @@ export default function Home() {
       text: "Pet care, house care, child care and elderly care. Book a trusted neighbour in minutes.",
       image: photo("hero"),
       pills: ["Book in 2 minutes", "ID-verified caregivers"],
-      bg: "#E3EBD6", fg: "#2F4F43", btn: "#B85530",
+      bg: "#F1EDE4", fg: "#2F4F43", btn: "#2F4F43",
     },
-    { title: "Pet care, handled.", text: "Walks, feeding and company for the pets who are family.", cta: "Find pet care", href: "/providers?service=pet", image: photo("pet"), bg: "#FCE8C4", fg: "#7A3E12", btn: "#D9552B", flip: true },
-    { title: "A home that is looked after.", text: "Tidy, reliable help around the house, when you need it.", cta: "Find house care", href: "/providers?service=house", image: photo("house"), bg: "#D4EBE6", fg: "#14544A", btn: "#1F8A7A" },
-    { title: "Little ones, in safe hands.", text: "Trusted child care from neighbours who live nearby.", cta: "Find child care", href: "/providers?service=child", image: photo("child"), bg: "#E5E1F5", fg: "#3E3475", btn: "#6B5BD2", flip: true },
-    { title: "Kindness for those you love.", text: "Companionship and everyday support for seniors.", cta: "Find elderly care", href: "/providers?service=senior", image: photo("elderly"), bg: "#F9DED3", fg: "#7A2E1E", btn: "#C4572E" },
+    { title: "Pet care, handled.", text: "Walks, feeding and company for the pets who are family.", cta: "Find pet care", href: "/providers?service=pet", image: photo("pet"), bg: "#F6E9DC", fg: "#6B4226", btn: "#8A5A3B", flip: true },
+    { title: "A home that is looked after.", text: "Tidy, reliable help around the house, when you need it.", cta: "Find house care", href: "/providers?service=house", image: photo("house"), bg: "#E6EEEA", fg: "#2F4F43", btn: "#3F7D6B" },
+    { title: "Little ones, in safe hands.", text: "Trusted child care from neighbours who live nearby.", cta: "Find child care", href: "/providers?service=child", image: photo("child"), bg: "#EDE9F2", fg: "#4A4170", btn: "#6A5FA0", flip: true },
+    { title: "Kindness for those you love.", text: "Companionship and everyday support for seniors.", cta: "Find elderly care", href: "/providers?service=senior", image: photo("elderly"), bg: "#F4E6E2", fg: "#6B3A32", btn: "#A0594C" },
   ];
   return (
     <main className="min-h-screen bg-white text-[#26332B]">
