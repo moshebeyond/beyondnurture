@@ -56,11 +56,6 @@ export default function Dashboard() {
   const [payBusy, setPayBusy] = useState(false);
   const [error, setError] = useState("");
   const [view, setView] = useState<"seeker" | "caregiver">("seeker");
-  const [joining, setJoining] = useState(false);
-  const [cgService, setCgService] = useState<Service>("pet");
-  const [cgRate, setCgRate] = useState("25");
-  const [cgBio, setCgBio] = useState("");
-
   const load = useCallback(async (userId: string) => {
     const { data, error: err } = await supabase
       .from("bookings")
@@ -106,6 +101,10 @@ export default function Dashboard() {
         .eq("id", user.id)
         .maybeSingle();
       setProvider(pp as Provider | null);
+      if (!pp && new URLSearchParams(window.location.search).get("view") === "caregiver") {
+        router.replace("/become-caregiver");
+        return;
+      }
       if (p) await load(user.id);
       const sid = new URLSearchParams(window.location.search).get("session_id");
       const r = await callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {});
@@ -143,15 +142,6 @@ export default function Dashboard() {
     }
   }
 
-  async function becomeCaregiver(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    if (!(Number(cgRate) >= 5)) return setError("Hourly rate must be at least $5.");
-    const { error: err } = await supabase.rpc("become_caregiver", { p_service: cgService, p_rate: Number(cgRate), p_bio: cgBio.trim() });
-    if (err) return setError("We couldn't add your caregiver listing. Please try again.");
-    window.location.reload();
-  }
-
   async function submitReview(b: Booking) {
     setError("");
     const body = { booking_id: b.id, provider_id: b.provider_id, customer_id: b.customer_id, rating: Number(rating), comment: comment.trim() || null };
@@ -175,31 +165,11 @@ export default function Dashboard() {
           <p>We couldn&apos;t find your profile. Please log out and sign up again.</p>
         ) : (
           <>
-            <h1 className="text-4xl font-extrabold">Welcome, {profile.full_name}</h1>
+            <h1 className="text-4xl font-extrabold">{view === "caregiver" ? "Caregiver dashboard" : `Welcome, ${profile.full_name}`}</h1>
             <p className="mt-1 text-[#5B6B5F]">
               Your account
               {profile.city ? ` · ${profile.city}` : ""}
             </p>
-
-            <div className="mt-6 flex rounded-full border border-[#D9DFCB] bg-white p-1" role="tablist">
-              {([
-                ["seeker", "Find care"],
-                ["caregiver", "Caregiver dashboard"],
-              ] as const).map(([k, label]) => (
-                <button
-                  key={k}
-                  role="tab"
-                  aria-selected={view === k}
-                  onClick={() => setView(k)}
-                  className={`flex-1 rounded-full py-2 font-semibold ${view === k ? "bg-[#2F4F43] text-white" : "text-[#5B6B5F]"}`}
-                >
-                  {label}
-                  {k === "caregiver" && bookings.some((b) => b.provider_id === uid && b.status === "requested") && (
-                    <span className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-[#B85530]" aria-label="New requests" />
-                  )}
-                </button>
-              ))}
-            </div>
 
             {view === "caregiver" && isProvider && provider && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
@@ -251,38 +221,6 @@ export default function Dashboard() {
                     </Link>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {view === "caregiver" && !isProvider && (
-              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-                {joining ? (
-                  <form onSubmit={becomeCaregiver} className="grid gap-3">
-                    <h2 className="text-xl font-bold">Become a caregiver</h2>
-                    <p className="text-sm text-[#5B6B5F]">Use the same account to earn money giving care. We review every new listing before it goes live.</p>
-                    <label className="grid gap-1 font-semibold">Service
-                      <select value={cgService} onChange={(e) => setCgService(e.target.value as Service)} className="rounded-xl border border-[#D9DFCB] bg-white px-4 py-3">
-                        {(Object.keys(SERVICES) as Service[]).map((k) => (<option key={k} value={k}>{SERVICES[k]}</option>))}
-                      </select>
-                    </label>
-                    <label className="grid gap-1 font-semibold">Hourly rate ($)
-                      <input type="number" min={5} value={cgRate} onChange={(e) => setCgRate(e.target.value)} className="rounded-xl border border-[#D9DFCB] bg-white px-4 py-3" />
-                    </label>
-                    <label className="grid gap-1 font-semibold">About you
-                      <textarea rows={3} maxLength={1000} value={cgBio} onChange={(e) => setCgBio(e.target.value)} className="rounded-xl border border-[#D9DFCB] bg-white px-4 py-3" />
-                    </label>
-                    <div className="flex gap-2">
-                      <button type="submit" className={btnMain}>Create my listing</button>
-                      <button type="button" onClick={() => setJoining(false)} className={btnLine}>Cancel</button>
-                    </div>
-                  </form>
-                ) : (
-                  <>
-                    <h2 className="text-xl font-bold">Want to earn by giving care?</h2>
-                    <p className="mt-1 text-[#5B6B5F]">You can book care and give care with this same account.</p>
-                    <button onClick={() => setJoining(true)} className={`mt-3 ${btnMain}`}>Become a caregiver</button>
-                  </>
-                )}
               </div>
             )}
 

@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import SiteNav from "../SiteNav";
+import { supabase, SERVICES, type Service } from "@/lib/supabase";
+
+const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
+
+export default function BecomeCaregiver() {
+  const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [service, setService] = useState<Service>("pet");
+  const [rate, setRate] = useState("25");
+  const [bio, setBio] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const { data: s } = await supabase.auth.getSession();
+      const user = s.session?.user;
+      if (!user) return router.replace("/signup?role=provider");
+      const { data } = await supabase.from("provider_profiles").select("id").eq("id", user.id).maybeSingle();
+      if (data) return router.replace("/dashboard?view=caregiver");
+      setReady(true);
+    })();
+  }, [router]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!(Number(rate) >= 5)) return setError("Hourly rate must be at least $5.");
+    setBusy(true);
+    const { error: err } = await supabase.rpc("become_caregiver", { p_service: service, p_rate: Number(rate), p_bio: bio.trim() });
+    setBusy(false);
+    if (err) return setError("We couldn't create your listing. Please try again.");
+    router.push("/dashboard?view=caregiver");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
+      <SiteNav />
+      <section className="mx-auto max-w-md px-6 py-10">
+        <h1 className="text-4xl font-extrabold">Become a caregiver</h1>
+        <p className="mt-2 text-[#5B6B5F]">
+          Earn money giving care with the same account you use to book it. We review every new listing before it goes live.
+        </p>
+        {ready && (
+          <form onSubmit={submit} className="mt-6 grid gap-4">
+            <label className="grid gap-1 font-semibold">Service
+              <select className={field} value={service} onChange={(e) => setService(e.target.value as Service)}>
+                {(Object.keys(SERVICES) as Service[]).map((k) => (<option key={k} value={k}>{SERVICES[k]}</option>))}
+              </select>
+            </label>
+            <label className="grid gap-1 font-semibold">Hourly rate ($)
+              <input className={field} type="number" min={5} value={rate} onChange={(e) => setRate(e.target.value)} />
+            </label>
+            <label className="grid gap-1 font-semibold">About you
+              <textarea className={field} rows={4} maxLength={1000} value={bio} onChange={(e) => setBio(e.target.value)} />
+            </label>
+            {error && <p role="alert" className="text-red-700">{error}</p>}
+            <button disabled={busy} className="rounded-full bg-[#2F4F43] px-6 py-3 font-semibold text-white">
+              {busy ? "Creating..." : "Create my listing"}
+            </button>
+          </form>
+        )}
+      </section>
+    </main>
+  );
+}
