@@ -28,8 +28,7 @@ body {
 /* DM Serif Display has a single weight: never fake-bold it */
 [style*="--font-display"] { font-weight: 400 !important; }
 
-/* Sticker look for cut-out people: thin white edge plus a soft shadow */
+/* Sticker look for cut-out people: soft shadow only, no outline */
 .sticker {
-  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
-    drop-shadow(0 10px 10px rgba(40, 30, 20, 0.28));
+  filter: drop-shadow(0 10px 10px rgba(40, 30, 20, 0.25));
 }
