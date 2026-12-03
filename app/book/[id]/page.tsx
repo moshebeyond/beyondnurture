@@ -14,6 +14,7 @@ type Provider = {
   service: Service;
   hourly_rate: number;
   bio: string | null;
+  cancel_hours: number;
 };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
@@ -47,7 +48,7 @@ function BookInner() {
       setHasCard(!!sa?.card_last4);
       const { data } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, service, hourly_rate, bio")
+        .select("id, display_name, city, service, hourly_rate, bio, cancel_hours")
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
@@ -115,7 +116,7 @@ function BookInner() {
             {hoursList.length > 0 && (
               <p className="mt-2 text-sm text-[#5B6B5F]">Available: {hoursList.join(" · ")}</p>
             )}
-            <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to 5 hours before the job starts.</p>
+            <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to {provider.cancel_hours} hour{provider.cancel_hours === 1 ? "" : "s"} before the job starts.</p>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <label className="grid gap-1 font-semibold">Date and time
                 <input className={field} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />

@@ -121,7 +121,7 @@ export default function Home() {
               neighbour in minutes.
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium text-[#3E4D43]">
-              {["Book in 2 minutes", "ID-verified caregivers", "Free cancel up to 5 hrs before"].map((t) => (
+              {["Book in 2 minutes", "ID-verified caregivers", "Free cancellation, set by each caregiver"].map((t) => (
                 <span
                   key={t}
                   className="rounded-full border border-[#D9DFCB] bg-white/70 px-3.5 py-1.5"
@@ -260,7 +260,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 px-5 py-5 text-[15px] font-medium sm:flex-row sm:gap-12">
           <span>• Verified &amp; background-checked</span>
           <span>• Honest ratings &amp; reply times</span>
-          <span>• Free cancellation up to 5 hours before</span>
+          <span>• Free cancellation window set by each caregiver</span>
         </div>
       </section>
 

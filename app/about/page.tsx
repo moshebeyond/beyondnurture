@@ -19,7 +19,7 @@ export default function About() {
       <ul>
         <li>Caregivers sign up, share their details and are reviewed before they appear on the site.</li>
         <li>Customers search by service, city, date and time, message caregivers and send a booking request.</li>
-        <li>The caregiver accepts the booking. Customers can cancel up to 5 hours before the job starts.</li>
+        <li>The caregiver accepts the booking. Customers can cancel up to the window each caregiver sets before the job starts.</li>
         <li>After the job, both sides can leave an honest review.</li>
       </ul>
       <h2>What we stand for</h2>

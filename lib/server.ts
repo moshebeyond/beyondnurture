@@ -57,6 +57,7 @@ export type BookingRow = {
   amount_cents: number | null;
   fee_cents: number | null;
   release_after: string | null;
+  cancel_hours: number | null;
 };
 
 export async function getBooking(id: string) {

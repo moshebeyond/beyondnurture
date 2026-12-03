@@ -24,6 +24,7 @@ type Booking = {
   starts_at: string;
   hours: number;
   notes: string | null;
+  cancel_hours: number;
   status: "requested" | "confirmed" | "completed" | "cancelled";
   customer: { full_name: string } | null;
   provider: { display_name: string; hourly_rate: number } | null;
@@ -36,7 +37,6 @@ const STATUS_LABEL: Record<Booking["status"], string> = {
   cancelled: "Cancelled",
 };
 
-const FIVE_HOURS = 5 * 60 * 60 * 1000;
 const btnMain = "rounded-full bg-[#2F4F43] px-4 py-2 font-semibold text-white";
 const btnLine = "rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold";
 
@@ -60,7 +60,7 @@ export default function Dashboard() {
     const { data, error: err } = await supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, status, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -286,7 +286,7 @@ export default function Dashboard() {
                   const who = asProv ? b.customer?.full_name ?? "Customer" : b.provider?.display_name ?? "Caregiver";
                   const total = b.provider ? (b.provider.hourly_rate * b.hours).toFixed(2) : null;
                   const start = new Date(b.starts_at).getTime();
-                  const cancelOpen = start - Date.now() > FIVE_HOURS;
+                  const cancelOpen = start - Date.now() > (b.cancel_hours ?? 5) * 3600_000;
                   const started = start <= Date.now();
                   const ss = seekerStats[b.customer_id];
                   return (
@@ -325,7 +325,7 @@ export default function Dashboard() {
                             {cancelOpen ? (
                               <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel booking</button>
                             ) : (
-                              !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than 5 hours to go.</span>
+                              !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</span>
                             )}
                           </>
                         )}

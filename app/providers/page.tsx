@@ -15,6 +15,7 @@ type Provider = {
   bio: string | null;
   photo_url: string | null;
   travel_radius_miles: number;
+  cancel_hours: number;
 };
 
 type Stats = {
@@ -61,7 +62,7 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, service, hourly_rate, bio, photo_url, travel_radius_miles")
+        .select("id, display_name, city, service, hourly_rate, bio, photo_url, travel_radius_miles, cancel_hours")
         .eq("status", "approved")
         .order("hourly_rate");
       if (err) {
@@ -219,7 +220,7 @@ export default function Providers() {
                   <div>
                     <h2 className="text-xl font-bold">{p.display_name}</h2>
                     <p className="text-sm text-[#5B6B5F]">
-                      {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi
+                      {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi · free cancel {p.cancel_hours} hr
                     </p>
                   </div>
                 </div>

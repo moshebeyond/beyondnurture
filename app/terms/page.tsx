@@ -30,7 +30,7 @@ export default function Terms() {
       <h2>4. Customers</h2>
       <ul>
         <li>You may send booking requests and messages to caregivers, and you are responsible for giving accurate details about the job, your home, your pets or the person to be cared for.</li>
-        <li>You are charged when a caregiver accepts your booking. You may cancel a request at any time before it is accepted, and you may cancel an accepted booking up to 5 hours before it starts.</li>
+        <li>You are charged when a caregiver accepts your booking. You may cancel a request at any time before it is accepted, and you may cancel an accepted booking up to the number of hours before it starts that the caregiver lists on their profile (the window shown when you book).</li>
         <li>Please mark a job complete when it is done. If you do not, it is treated as complete 36 hours after it ends.</li>
       </ul>
       <h2>5. Fees, taxes and payments</h2>

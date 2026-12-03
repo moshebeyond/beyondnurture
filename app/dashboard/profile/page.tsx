@@ -21,6 +21,7 @@ export default function ProfileEditor() {
   const [rate, setRate] = useState("25");
   const [bio, setBio] = useState("");
   const [radius, setRadius] = useState("10");
+  const [cancelHours, setCancelHours] = useState("5");
   const [photo, setPhoto] = useState<string | null>(null);
   const [week, setWeek] = useState<Day[]>(emptyWeek());
   const [loading, setLoading] = useState(true);
@@ -36,7 +37,7 @@ export default function ProfileEditor() {
       setUid(user.id);
       const { data: pp } = await supabase
         .from("provider_profiles")
-        .select("display_name, service, hourly_rate, bio, status, photo_url, travel_radius_miles")
+        .select("display_name, service, hourly_rate, bio, status, photo_url, travel_radius_miles, cancel_hours")
         .eq("id", user.id)
         .maybeSingle();
       if (!pp) return router.replace("/dashboard");
@@ -46,6 +47,7 @@ export default function ProfileEditor() {
       setRate(String(pp.hourly_rate));
       setBio(pp.bio ?? "");
       setRadius(String(pp.travel_radius_miles));
+      setCancelHours(String(pp.cancel_hours ?? 5));
       setPhoto(pp.photo_url);
       const { data: av } = await supabase
         .from("provider_availability")
@@ -95,7 +97,7 @@ export default function ProfileEditor() {
     setBusy(true);
     const { error: e1 } = await supabase
       .from("provider_profiles")
-      .update({ display_name: name.trim(), service, hourly_rate: Number(rate), bio: bio.trim(), travel_radius_miles: r })
+      .update({ display_name: name.trim(), service, hourly_rate: Number(rate), bio: bio.trim(), travel_radius_miles: r, cancel_hours: Number(cancelHours) })
       .eq("id", uid);
     if (e1) {
       setBusy(false);
@@ -164,6 +166,13 @@ export default function ProfileEditor() {
             </label>
             <label className="grid gap-1 font-semibold">How far will you travel? (miles)
               <input className={field} type="number" min={1} max={100} value={radius} onChange={(e) => setRadius(e.target.value)} />
+            </label>
+
+            <label className="grid gap-1 font-semibold">Free cancellation for customers
+              <select className={field} value={cancelHours} onChange={(e) => setCancelHours(e.target.value)}>
+                {[1, 2, 5, 12, 24, 48, 72].map((h) => (<option key={h} value={h}>Up to {h} hour{h === 1 ? "" : "s"} before the job starts</option>))}
+              </select>
+              <span className="text-sm font-normal text-[#5B6B5F]">Customers see this before they book. It applies to bookings made after you change it.</span>
             </label>
 
             <div className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
