@@ -121,7 +121,7 @@ export default function Home() {
               neighbour in minutes.
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium text-[#3E4D43]">
-              {["Book in 2 minutes", "ID-verified caregivers", "Free cancellation, set by each caregiver"].map((t) => (
+              {["Book in 2 minutes", "ID-verified caregivers"].map((t) => (
                 <span
                   key={t}
                   className="rounded-full border border-[#D9DFCB] bg-white/70 px-3.5 py-1.5"
