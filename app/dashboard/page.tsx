@@ -200,7 +200,7 @@ export default function Dashboard() {
 
             {view === "seeker" && (
               <div className="mt-6">
-                <h2 className="text-xl font-bold">What care do you need?</h2>
+                <h2 className="text-xl font-bold">Choose the service you need now</h2>
                 <div className="mt-3 grid grid-cols-2 gap-4">
                   {([
                     ["pet", "Pet care", "pet"],

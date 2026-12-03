@@ -124,7 +124,10 @@ export default function Home() {
       </section>
 
       {/* Services */}
-      <section className="relative z-10 mx-auto -mt-20 max-w-6xl px-5 pb-10 sm:px-16">
+      <section className="relative z-10 mx-auto -mt-24 max-w-6xl px-5 pb-10 sm:px-16">
+        <h2 className="mb-5 text-center text-[28px] font-medium text-[#2F4F43] sm:text-[32px]" style={serif}>
+          Choose the service you need now
+        </h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((s) => {
             const img = photo(s.key);
