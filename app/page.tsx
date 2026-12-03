@@ -108,7 +108,7 @@ export default function Home() {
           <path d="M0 105C220 60 380 128 580 96s340-60 620-6" fill="none" stroke="#E0956E" strokeOpacity=".35" strokeWidth="1.5" />
         </svg>
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-28 pt-10 sm:px-16 md:grid-cols-[1.1fr_1fr] md:pb-32 md:pt-14">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-28 pt-8 sm:px-16 md:grid-cols-[1.1fr_1fr] md:pb-28 md:pt-10">
           <div>
             <h1
               className="text-[42px] font-medium leading-[1.05] tracking-tight text-[#2F4F43] sm:text-[60px]"
@@ -158,45 +158,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Search card overlapping the hero */}
-      <div className="relative z-10 mx-auto -mt-14 max-w-[900px] px-5">
-        <form
-          action="/providers"
-          method="get"
-          className="grid gap-1 rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_24px_44px_-26px_rgba(18,65,63,.45)] md:flex md:items-center md:rounded-full md:py-2.5 md:pl-6 md:pr-2.5"
-        >
-          <label className={field}>
-            <span className={label}>Service</span>
-            <select name="service" className={input} defaultValue="pet">
-              <option value="pet">Pet care</option>
-              <option value="house">House care</option>
-              <option value="child">Child care</option>
-              <option value="senior">Elderly care</option>
-            </select>
-          </label>
-          <label className={field}>
-            <span className={label}>Where</span>
-            <input name="where" placeholder="City or ZIP" className={input} />
-          </label>
-          <button
-            type="submit"
-            className="mt-1 rounded-full px-8 py-3.5 text-[15px] font-semibold text-white md:mt-0"
-            style={{ background: GOLD }}
-          >
-            Search
-          </button>
-        </form>
-      </div>
-
       {/* Services */}
-      <section className="mx-auto max-w-6xl px-5 pb-16 pt-14 sm:px-16">
-        <h2 className="text-center text-[34px] font-medium text-[#2F4F43]" style={serif}>
-          Our Services
-        </h2>
-        <p className="mt-2 text-center text-[#5B6B5F]">
-          Reliable care solutions tailored to your needs
-        </p>
-        <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="relative z-10 mx-auto -mt-20 max-w-6xl px-5 pb-10 sm:px-16">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((s) => {
             const img = photo(s.key);
             return (
@@ -240,6 +204,37 @@ export default function Home() {
           })}
         </div>
       </section>
+
+      {/* Optional search by city, below the cards */}
+      <div className="mx-auto max-w-[900px] px-5 pb-16">
+        <form
+          action="/providers"
+          method="get"
+          className="grid gap-1 rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_24px_44px_-26px_rgba(18,65,63,.45)] md:flex md:items-center md:rounded-full md:py-2.5 md:pl-6 md:pr-2.5"
+        >
+          <label className={field}>
+            <span className={label}>Service</span>
+            <select name="service" className={input} defaultValue="pet">
+              <option value="pet">Pet care</option>
+              <option value="house">House care</option>
+              <option value="child">Child care</option>
+              <option value="senior">Elderly care</option>
+            </select>
+          </label>
+          <label className={field}>
+            <span className={label}>Where</span>
+            <input name="where" placeholder="City or ZIP" className={input} />
+          </label>
+          <button
+            type="submit"
+            className="mt-1 rounded-full px-8 py-3.5 text-[15px] font-semibold text-white md:mt-0"
+            style={{ background: GOLD }}
+          >
+            Search
+          </button>
+        </form>
+      </div>
+
 
       {/* Trust strip */}
       <section className="bg-[#2F4F43] text-[#EFE8D8]">
