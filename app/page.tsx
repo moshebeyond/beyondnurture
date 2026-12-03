@@ -81,11 +81,6 @@ const SERVICES = [
   },
 ];
 
-const field =
-  "flex-1 px-4 py-2 text-left md:border-r md:border-[#D9DFCB] md:last:border-r-0";
-const label = "block text-[11px] font-semibold text-[#5B6B5F]";
-const input =
-  "w-full bg-transparent text-[15px] font-medium text-[#26332B] outline-none";
 
 export default function Home() {
   const BANNERS: Banner[] = [
@@ -124,7 +119,7 @@ export default function Home() {
       </section>
 
       {/* Services */}
-      <section className="relative z-10 mx-auto -mt-24 max-w-6xl px-5 pb-10 sm:px-16">
+      <section className="relative z-10 mx-auto -mt-24 max-w-6xl px-5 pb-16 sm:px-16">
         <h2 className="mb-5 text-center text-[28px] font-medium text-[#2F4F43] sm:text-[32px]" style={serif}>
           Choose the service you need now
         </h2>
@@ -172,37 +167,6 @@ export default function Home() {
           })}
         </div>
       </section>
-
-      {/* Optional search by city, below the cards */}
-      <div className="mx-auto max-w-[900px] px-5 pb-16">
-        <form
-          action="/providers"
-          method="get"
-          className="grid gap-1 rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_24px_44px_-26px_rgba(18,65,63,.45)] md:flex md:items-center md:rounded-full md:py-2.5 md:pl-6 md:pr-2.5"
-        >
-          <label className={field}>
-            <span className={label}>Service</span>
-            <select name="service" className={input} defaultValue="pet">
-              <option value="pet">Pet care</option>
-              <option value="house">House care</option>
-              <option value="child">Child care</option>
-              <option value="senior">Elderly care</option>
-            </select>
-          </label>
-          <label className={field}>
-            <span className={label}>Where</span>
-            <input name="where" placeholder="City or ZIP" className={input} />
-          </label>
-          <button
-            type="submit"
-            className="mt-1 rounded-full px-8 py-3.5 text-[15px] font-semibold text-white md:mt-0"
-            style={{ background: GOLD }}
-          >
-            Search
-          </button>
-        </form>
-      </div>
-
 
       {/* Trust strip */}
       <section className="bg-[#2F4F43] text-[#EFE8D8]">
