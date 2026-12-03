@@ -260,7 +260,6 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 px-5 py-5 text-[15px] font-medium sm:flex-row sm:gap-12">
           <span>• Verified &amp; background-checked</span>
           <span>• Honest ratings &amp; reply times</span>
-          <span>• Free cancellation window set by each caregiver</span>
         </div>
       </section>
 
