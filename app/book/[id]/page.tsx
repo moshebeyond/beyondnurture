@@ -171,15 +171,6 @@ function BookInner() {
               <p className="mt-2 text-sm text-[#5B6B5F]">Available: {hoursList.join(" · ")}</p>
             )}
             <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to {provider.cancel_hours} hour{provider.cancel_hours === 1 ? "" : "s"} before the job starts.</p>
-            {!hasCard && (
-              <div className="mt-5 rounded-2xl border-2 border-[#E0662F]/50 bg-white p-4">
-                <p className="font-semibold">Add a card to book</p>
-                <p className="mt-1 text-sm text-[#5B6B5F]">Your card is saved securely by Stripe. You are charged only when the caregiver accepts.</p>
-                <button type="button" disabled={cardBusy} onClick={addCard} className="mt-3 rounded-full bg-[#E0662F] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
-                  {cardBusy ? "Opening..." : "Add a card"}
-                </button>
-              </div>
-            )}
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <Scheduler providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               <label className="grid gap-1 font-semibold">Details for the provider
@@ -188,9 +179,16 @@ function BookInner() {
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
               <p className="text-sm text-[#5B6B5F]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
+              {startIso && !hasCard ? (
+                <button type="button" disabled={cardBusy} onClick={addCard} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white disabled:opacity-60">
+                  {cardBusy ? "Opening..." : "Add a card to send request"}
+                </button>
+              ) : (
               <button disabled={busy || !hasCard || !startIso} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
                 {busy ? "Sending..." : "Send booking request"}
               </button>
+              )}
+              {startIso && !hasCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
             </form>
           </>
         )}
