@@ -13,6 +13,7 @@ export default function Messages() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [asCaregiver, setAsCaregiver] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -27,7 +28,10 @@ export default function Messages() {
         setLoading(false);
         return;
       }
-      const list = convs ?? [];
+      const cg = new URLSearchParams(window.location.search).get("as") === "caregiver";
+      setAsCaregiver(cg);
+      // Messages from people you are booking stay here; messages from your customers live in the caregiver dashboard.
+      const list = (convs ?? []).filter((c) => (cg ? c.provider_id === user.id : c.customer_id === user.id));
       const ids = list.map((c) => c.id);
       const otherIds = list.map((c) => (c.customer_id === user.id ? c.provider_id : c.customer_id));
       const names = new Map<string, string>();
@@ -62,12 +66,13 @@ export default function Messages() {
     <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-3xl px-6 py-10">
-        <h1 className="text-4xl font-extrabold">Messages</h1>
+        <h1 className="text-4xl font-extrabold">{asCaregiver ? "Customer messages" : "Messages"}</h1>
+        {asCaregiver && <Link href="/dashboard?view=caregiver" className="mt-1 inline-block underline">← Caregiver dashboard</Link>}
         {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
         {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
         {!loading && !error && rows.length === 0 && (
           <p className="mt-6 rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-[#5B6B5F]">
-            No messages yet. Customers can start a chat from a caregiver&apos;s card on the <Link href="/providers" className="underline">Find care</Link> page.
+            {asCaregiver ? "No messages from customers yet." : <>No messages yet. You can start a chat from a caregiver&apos;s card on the <Link href="/providers" className="underline">Find care</Link> page.</>}
           </p>
         )}
         <div className="mt-6 grid gap-3">

@@ -92,7 +92,7 @@ function Thread() {
     <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-8">
-        <Link href="/messages" className="text-sm font-semibold text-[#2F4F43] underline">All messages</Link>
+        <Link href={isCustomer ? "/messages" : "/messages?as=caregiver"} className="text-sm font-semibold text-[#2F4F43] underline">{isCustomer ? "All messages" : "All customer messages"}</Link>
         <div className="mt-2 flex items-center justify-between gap-3">
           <h1 className="text-3xl font-extrabold">{other || "Conversation"}</h1>
           {isCustomer && providerId && (

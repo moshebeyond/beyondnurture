@@ -224,6 +224,12 @@ export default function Dashboard() {
               </div>
             )}
 
+            {view === "caregiver" && isProvider && (
+              <Link href="/messages?as=caregiver" className="mt-6 inline-block rounded-full border border-[#2F4F43] px-5 py-2 font-semibold text-[#2F4F43]">
+                Customer messages
+              </Link>
+            )}
+
             {view === "caregiver" && pay && isProvider && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Payouts</h2>
