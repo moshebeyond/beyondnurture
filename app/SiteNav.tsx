@@ -46,9 +46,11 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
     >
       <Link
         href="/"
-        className="text-[22px] font-medium text-[#2F4F43] sm:text-[28px]"
+        className="flex items-center gap-2.5 text-[22px] font-medium text-[#2F4F43] sm:text-[28px]"
         style={serif}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.svg" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
         Beyond Nurture
       </Link>
       <div className="flex items-center gap-4 text-[15px] font-medium sm:gap-7">

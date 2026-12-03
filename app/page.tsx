@@ -114,7 +114,7 @@ export default function Home() {
               className="text-[42px] font-medium leading-[1.05] tracking-tight text-[#2F4F43] sm:text-[60px]"
               style={serif}
             >
-              Care When You Need It. Right Now.
+              Right when you need it.
             </h1>
             <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-[#3E4D43]">
               Pet care, house care, child care and elderly care. Book a trusted
