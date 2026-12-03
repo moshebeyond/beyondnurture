@@ -37,7 +37,7 @@ const SERVICES = [
   {
     key: "child",
     service: "child",
-    name: "Nanny / Child Care",
+    name: "Child Care",
     text: "Trusted childcare for infants to school-age, focused on safety and learning.",
     soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
@@ -89,11 +89,12 @@ export default function Home() {
       text: "Pet care, house care, child care and elderly care. Book a trusted neighbour in minutes.",
       image: photo("hero"),
       pills: ["Book in 2 minutes", "ID-verified caregivers"],
+      bg: "#E3EBD6", fg: "#2F4F43", btn: "#B85530",
     },
-    { title: "Pet care, handled.", text: "Walks, feeding and company for the pets who are family.", cta: "Find pet care", href: "/providers?service=pet", image: photo("pet") },
-    { title: "A home that is looked after.", text: "Tidy, reliable help around the house, when you need it.", cta: "Find house care", href: "/providers?service=house", image: photo("house") },
-    { title: "Little ones, in safe hands.", text: "Trusted child care from neighbours who live nearby.", cta: "Find child care", href: "/providers?service=child", image: photo("child") },
-    { title: "Kindness for those you love.", text: "Companionship and everyday support for seniors.", cta: "Find elderly care", href: "/providers?service=senior", image: photo("elderly") },
+    { title: "Pet care, handled.", text: "Walks, feeding and company for the pets who are family.", cta: "Find pet care", href: "/providers?service=pet", image: photo("pet"), bg: "#FCE8C4", fg: "#7A3E12", btn: "#D9552B", flip: true },
+    { title: "A home that is looked after.", text: "Tidy, reliable help around the house, when you need it.", cta: "Find house care", href: "/providers?service=house", image: photo("house"), bg: "#D4EBE6", fg: "#14544A", btn: "#1F8A7A" },
+    { title: "Little ones, in safe hands.", text: "Trusted child care from neighbours who live nearby.", cta: "Find child care", href: "/providers?service=child", image: photo("child"), bg: "#E5E1F5", fg: "#3E3475", btn: "#6B5BD2", flip: true },
+    { title: "Kindness for those you love.", text: "Companionship and everyday support for seniors.", cta: "Find elderly care", href: "/providers?service=senior", image: photo("elderly"), bg: "#F9DED3", fg: "#7A2E1E", btn: "#C4572E" },
   ];
   return (
     <main className="min-h-screen bg-white text-[#26332B]">

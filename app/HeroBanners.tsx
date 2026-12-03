@@ -10,6 +10,10 @@ export type Banner = {
   href?: string;
   image: string | null;
   pills?: string[];
+  bg: string;
+  fg: string;
+  btn: string;
+  flip?: boolean;
 };
 
 const serif = { fontFamily: "var(--font-display), serif" };
@@ -52,42 +56,41 @@ export default function HeroBanners({ banners }: { banners: Banner[] }) {
       <div className="overflow-hidden">
         <div className="flex transition-transform duration-700 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
           {banners.map((b, k) => (
-            <div
-              key={b.title}
-              className="grid w-full shrink-0 items-center gap-8 md:grid-cols-[1.1fr_1fr] md:gap-10"
-              aria-hidden={k !== i}
-              role="group"
-              aria-label={`${k + 1} of ${n}`}
-            >
-              <div>
-                <h1 className="text-[40px] font-medium leading-[1.05] tracking-tight text-[#2F4F43] sm:text-[58px]" style={serif}>
-                  {b.title}
-                </h1>
-                <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-[#3E4D43]">{b.text}</p>
-                {b.pills && (
-                  <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium text-[#3E4D43]">
-                    {b.pills.map((t) => (
-                      <span key={t} className="rounded-full border border-[#D9DFCB] bg-white/70 px-3.5 py-1.5">{t}</span>
-                    ))}
-                  </div>
-                )}
-                {b.cta && b.href && (
-                  <div className="mt-7">
-                    <Link
-                      href={b.href}
-                      tabIndex={k === i ? 0 : -1}
-                      className="inline-block rounded-xl px-8 py-3.5 text-[16px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(120,50,20,.6)]"
-                      style={{ background: GOLD }}
-                    >
-                      {b.cta}
-                    </Link>
-                  </div>
-                )}
-              </div>
+            <div key={b.title} className="w-full shrink-0 px-1" aria-hidden={k !== i} role="group" aria-label={`${k + 1} of ${n}`}>
               <div
-                className="h-[220px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_24px_44px_-24px_rgba(18,65,63,.5)] sm:h-[290px]"
-                style={{ background: b.image ? `url(${b.image}) center/cover` : "linear-gradient(135deg,#E3EAD6,#D3DEC6 60%,#C8D8C5)" }}
-              />
+                className="grid items-center gap-6 rounded-[32px] p-6 sm:p-10 md:grid-cols-2 md:gap-10"
+                style={{ background: b.bg }}
+              >
+                <div className={b.flip ? "md:order-2" : ""}>
+                  <h1 className="text-[36px] font-medium leading-[1.05] tracking-tight sm:text-[54px]" style={{ ...serif, color: b.fg }}>
+                    {b.title}
+                  </h1>
+                  <p className="mt-4 max-w-[480px] text-[17px] leading-relaxed" style={{ color: b.fg, opacity: 0.85 }}>{b.text}</p>
+                  {b.pills && (
+                    <div className="mt-5 flex flex-wrap gap-2.5 text-[13px] font-medium" style={{ color: b.fg }}>
+                      {b.pills.map((t) => (
+                        <span key={t} className="rounded-full border border-current/20 bg-white/60 px-3.5 py-1.5">{t}</span>
+                      ))}
+                    </div>
+                  )}
+                  {b.cta && b.href && (
+                    <div className="mt-7">
+                      <Link
+                        href={b.href}
+                        tabIndex={k === i ? 0 : -1}
+                        className="inline-block rounded-xl px-8 py-3.5 text-[16px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,.4)]"
+                        style={{ background: b.btn }}
+                      >
+                        {b.cta}
+                      </Link>
+                    </div>
+                  )}
+                </div>
+                <div
+                  className="h-[200px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_20px_36px_-22px_rgba(0,0,0,.5)] sm:h-[270px]"
+                  style={{ background: b.image ? `url(${b.image}) center/cover` : "#D3DEC6" }}
+                />
+              </div>
             </div>
           ))}
         </div>
