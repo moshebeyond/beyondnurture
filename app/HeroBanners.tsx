@@ -7,7 +7,7 @@ type Photos = Record<string, string | null>;
 
 const serif = { fontFamily: "var(--font-display), serif" };
 const AUTO_MS = 6000;
-const shell = "min-h-[380px] overflow-hidden rounded-[32px] sm:min-h-[360px]";
+const shell = "min-h-[360px] overflow-hidden rounded-[32px] sm:min-h-[360px]";
 const cover = (u: string | null | undefined, fallback = "#cfd8c4") => ({ background: u ? `url(${u}) center/cover` : fallback });
 
 const Check = ({ c }: { c: string }) => (
@@ -39,10 +39,12 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
           ["2", "They accept", "Your card is charged only now."],
           ["3", "Job done", "Your caregiver is paid after you confirm."],
         ].map(([n, t, d]) => (
-          <div key={n} className="rounded-2xl bg-white p-5 shadow-[0_10px_24px_-16px_rgba(120,60,20,.5)]">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E0662F] text-[18px] font-semibold text-white">{n}</div>
-            <div className="mt-3 text-[19px] font-semibold text-[#7A3E12]">{t}</div>
-            <p className="mt-1 text-[15px] leading-snug text-[#6B4226]">{d}</p>
+          <div key={n} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_10px_24px_-16px_rgba(120,60,20,.5)] sm:block sm:p-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-[18px] font-semibold text-white">{n}</div>
+            <div>
+              <div className="text-[18px] font-semibold text-[#7A3E12] sm:mt-3 sm:text-[19px]">{t}</div>
+              <p className="mt-0.5 text-[14px] leading-snug text-[#6B4226] sm:mt-1 sm:text-[15px]">{d}</p>
+            </div>
           </div>
         ))}
       </div>
@@ -63,9 +65,9 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
 
     // 4. Cancellation — big badge
     <div key="cancel" className={`${shell} grid items-center gap-7 bg-[#E0662F] p-7 text-white sm:p-12 md:grid-cols-[auto_1fr]`}>
-      <div className="mx-auto flex h-[170px] w-[170px] flex-col items-center justify-center rounded-full border-[6px] border-white/90 bg-[#C2531F] text-center sm:h-[210px] sm:w-[210px]">
-        <span className="text-[54px] font-medium leading-none sm:text-[68px]" style={serif}>Free</span>
-        <span className="mt-1 text-[13px] font-semibold uppercase tracking-[.18em]">cancellation</span>
+      <div className="mx-auto flex h-[120px] w-[120px] flex-col items-center justify-center rounded-full border-[6px] border-white/90 bg-[#C2531F] text-center sm:h-[210px] sm:w-[210px]">
+        <span className="text-[40px] font-medium leading-none sm:text-[68px]" style={serif}>Free</span>
+        <span className="mt-1 text-[9px] font-semibold uppercase tracking-[.08em] sm:text-[13px] sm:tracking-[.18em]">cancellation</span>
       </div>
       <div>
         <h2 className="text-[34px] font-medium leading-[1.05] sm:text-[52px]" style={serif}>Plans change. We get it.</h2>
@@ -80,9 +82,9 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
         <h2 className="text-[34px] font-medium leading-[1.05] text-[#3E3475] sm:text-[50px]" style={serif}>Four kinds of care. One account.</h2>
         <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-[#4A4170]">Book care for the people and pets you love, and offer care yourself, all from one profile.</p>
       </div>
-      <div className="order-1 grid grid-cols-2 gap-3 md:order-2">
+      <div className="order-1 grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 md:order-2">
         {["pet", "house", "child", "elderly"].map((k, n) => (
-          <div key={k} className={`h-[110px] rounded-2xl border-[3px] border-white shadow-md sm:h-[140px] ${n % 2 ? "mt-4" : ""}`} style={cover(p[k], "#d9d3ea")} />
+          <div key={k} className={`h-[130px] rounded-xl border-[3px] border-white shadow-md sm:h-[140px] sm:rounded-2xl ${n % 2 ? "sm:mt-4" : ""}`} style={cover(p[k], "#d9d3ea")} />
         ))}
       </div>
     </div>,
@@ -126,7 +128,7 @@ export default function HeroBanners({ photos }: { photos: Photos }) {
       <div className="overflow-hidden">
         <div className="flex transition-transform duration-700 ease-out" style={{ transform: `translateX(-${i * 100}%)` }}>
           {list.map((node, k) => (
-            <div key={k} className="w-full shrink-0 px-1" aria-hidden={k !== i} role="group" aria-label={`${k + 1} of ${n}`}>
+            <div key={k} className="w-full shrink-0 px-1 [&>div]:h-full" aria-hidden={k !== i} role="group" aria-label={`${k + 1} of ${n}`}>
               {node}
             </div>
           ))}
