@@ -17,7 +17,8 @@ export async function POST(req: Request) {
     const s = await stripe.identity.verificationSessions.retrieve(pp.id_verification_session);
     if (s.metadata?.user_id !== user.id) return Response.json({ status: "not_started" });
     if (s.status === "verified") {
-      await admin.from("provider_profiles").update({ id_verified: true, id_verified_at: new Date().toISOString() }).eq("id", user.id);
+      const up = await admin.from("provider_profiles").update({ id_verified: true, id_verified_at: new Date().toISOString() }).eq("id", user.id);
+      if (up.error) throw new Error("could not save verified status: " + up.error.message);
       return Response.json({ status: "verified" });
     }
     // processing = Stripe is still checking; requires_input = not finished or failed; canceled = start over

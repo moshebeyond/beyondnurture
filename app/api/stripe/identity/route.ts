@@ -16,7 +16,8 @@ export async function POST(req: Request) {
       metadata: { user_id: user.id },
       return_url: `${origin}/dashboard?view=caregiver&idv=1`,
     });
-    await admin.from("provider_profiles").update({ id_verification_session: s.id }).eq("id", user.id);
+    const up = await admin.from("provider_profiles").update({ id_verification_session: s.id }).eq("id", user.id);
+    if (up.error) throw new Error("could not save verification session: " + up.error.message);
     return Response.json({ url: s.url });
   } catch (e) {
     console.error("identity start failed", e);
