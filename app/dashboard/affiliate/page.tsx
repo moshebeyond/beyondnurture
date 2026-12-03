@@ -62,7 +62,7 @@ export default function Affiliate() {
       <style>{`@media print { body * { visibility: hidden } .sticker, .sticker * { visibility: visible } .sticker { position: fixed; left: 0; top: 0; width: 11.5in; height: 3in; border-radius: 0 !important; } @page { size: 11.5in 3in; margin: 0 } }`}</style>
       <div className="print:hidden"><SiteNav /></div>
       <section className="mx-auto max-w-3xl px-6 py-10">
-        <Link href="/dashboard" className="text-sm font-semibold text-[#0F6E59] underline print:hidden">Back to dashboard</Link>
+        <Link href="/dashboard" className="text-sm font-semibold text-[#107C65] underline print:hidden">Back to dashboard</Link>
         <h1 className="mt-2 text-4xl font-extrabold print:hidden">Referrals and your sticker</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>
@@ -81,7 +81,7 @@ export default function Affiliate() {
             </div>
 
             <h2 className="mt-8 text-2xl font-extrabold print:hidden">Your bumper sticker</h2>
-            <div className="sticker mt-3 flex aspect-[11.5/3] w-full items-center gap-[3%] overflow-hidden rounded-2xl bg-[#0F6E59] p-[2.5%] text-white">
+            <div className="sticker mt-3 flex aspect-[11.5/3] w-full items-center gap-[3%] overflow-hidden rounded-2xl bg-[#107C65] p-[2.5%] text-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {qr && <img src={qr} alt="QR code to join Beyond Nurture" className="h-full rounded-xl bg-white p-[1%]" />}
               <div className="min-w-0 flex-1">
@@ -91,8 +91,8 @@ export default function Affiliate() {
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-              <button onClick={() => window.print()} className="rounded-full bg-[#0F6E59] px-5 py-2 font-semibold text-white">Print sticker</button>
-              {qr && <a href={qr} download={`beyond-nurture-qr-${code}.png`} className="rounded-full border border-[#0F6E59] px-5 py-2 font-semibold text-[#0F6E59]">Download QR code</a>}
+              <button onClick={() => window.print()} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Print sticker</button>
+              {qr && <a href={qr} download={`beyond-nurture-qr-${code}.png`} className="rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">Download QR code</a>}
             </div>
             <p className="mt-2 text-sm text-[#5B6B5F] print:hidden">Printing gives an 11.5 x 3 inch bumper-sticker layout. Send the file to a sticker printer for weatherproof vinyl.</p>
 

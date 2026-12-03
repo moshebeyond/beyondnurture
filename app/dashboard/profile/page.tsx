@@ -120,7 +120,7 @@ export default function ProfileEditor() {
     <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-10">
-        <Link href="/dashboard" className="text-sm font-semibold text-[#0F6E59] underline">Back to dashboard</Link>
+        <Link href="/dashboard" className="text-sm font-semibold text-[#107C65] underline">Back to dashboard</Link>
         <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>
@@ -200,8 +200,8 @@ export default function ProfileEditor() {
             </div>
 
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            {msg && <p role="status" className="font-semibold text-[#0F6E59]">{msg}</p>}
-            <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
+            {msg && <p role="status" className="font-semibold text-[#107C65]">{msg}</p>}
+            <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Saving..." : "Save profile"}
             </button>
           </form>

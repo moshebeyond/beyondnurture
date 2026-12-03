@@ -18,7 +18,7 @@ const Check = ({ c }: { c: string }) => (
 function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
   return [
     // 1. Speed — bold dark type, big number
-    <div key="speed" className={`${shell} grid items-center gap-6 bg-[#0F6E59] p-7 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]`}>
+    <div key="speed" className={`${shell} grid items-center gap-6 bg-[#107C65] p-7 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]`}>
       <div>
         <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#FFB38A]">Beyond Nurture</p>
         <h1 className="mt-3 text-[40px] font-medium leading-[1.02] tracking-tight sm:text-[64px]" style={serif}>Right when you need it.</h1>
@@ -31,8 +31,8 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
     </div>,
 
     // 2. Pay only when they say yes — 3 steps
-    <div key="pay" className={`${shell} flex flex-col justify-center bg-[#FBF3E6] p-7 sm:p-12`}>
-      <h2 className="text-[34px] font-medium leading-[1.05] text-[#7A3E12] sm:text-[54px]" style={serif}>Pay only when they say yes.</h2>
+    <div key="pay" className={`${shell} flex flex-col justify-center bg-[#FCEFD2] p-7 sm:p-12`}>
+      <h2 className="text-[34px] font-medium leading-[1.05] text-[#107C65] sm:text-[54px]" style={serif}>Pay only when they say yes.</h2>
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         {[
           ["1", "Request", "Pick a caregiver and a time. No charge yet."],
@@ -42,8 +42,8 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
           <div key={n} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_10px_24px_-16px_rgba(120,60,20,.5)] sm:block sm:p-5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-[18px] font-semibold text-white">{n}</div>
             <div>
-              <div className="text-[18px] font-semibold text-[#7A3E12] sm:mt-3 sm:text-[19px]">{t}</div>
-              <p className="mt-0.5 text-[14px] leading-snug text-[#6B4226] sm:mt-1 sm:text-[15px]">{d}</p>
+              <div className="text-[18px] font-semibold text-[#107C65] sm:mt-3 sm:text-[19px]">{t}</div>
+              <p className="mt-0.5 text-[14px] leading-snug text-[#1E5E50] sm:mt-1 sm:text-[15px]">{d}</p>
             </div>
           </div>
         ))}
@@ -53,8 +53,8 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
     // 3. Trust — cut-out family on a soft panel
     <div key="trust" className={`${shell} grid items-center gap-4 bg-[#E3F0E8] p-7 sm:p-12 md:grid-cols-2`}>
       <div>
-        <h2 className="max-w-[460px] text-[34px] font-medium leading-[1.05] text-[#0F6E59] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
-        <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium text-[#0F6E59]">
+        <h2 className="max-w-[460px] text-[34px] font-medium leading-[1.05] text-[#107C65] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
+        <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium text-[#107C65]">
           {["ID-verified caregivers", "Honest ratings and reviews", "Message before you book"].map((t) => (
             <li key={t} className="flex items-center gap-2"><Check c="#E0662F" />{t}</li>
           ))}
@@ -78,10 +78,10 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
     </div>,
 
     // 5. Four services, one account — photo mosaic
-    <div key="mosaic" className={`${shell} grid items-center gap-6 bg-[#E9E4F3] p-6 sm:p-10 md:grid-cols-2`}>
+    <div key="mosaic" className={`${shell} grid items-center gap-6 bg-[#DCEBE3] p-6 sm:p-10 md:grid-cols-2`}>
       <div className="order-2 md:order-1">
-        <h2 className="text-[34px] font-medium leading-[1.05] text-[#3E3475] sm:text-[50px]" style={serif}>Four kinds of care. One account.</h2>
-        <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-[#4A4170]">Book care for the people and pets you love, and offer care yourself, all from one profile.</p>
+        <h2 className="text-[34px] font-medium leading-[1.05] text-[#107C65] sm:text-[50px]" style={serif}>Four kinds of care. One account.</h2>
+        <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-[#1E5E50]">Book care for the people and pets you love, and offer care yourself, all from one profile.</p>
       </div>
       <div className="order-1 grid grid-cols-4 items-end gap-2 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-5 md:order-2">
         {["pet", "house", "child", "elderly"].map((k) => (
@@ -138,7 +138,7 @@ export default function HeroBanners({ photos }: { photos: Photos }) {
       </div>
 
       <div className="mt-6 flex items-center justify-center gap-3">
-        <button onClick={() => go(i - 1)} aria-label="Previous banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#0F6E59]">‹</button>
+        <button onClick={() => go(i - 1)} aria-label="Previous banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#107C65]">‹</button>
         <div className="flex gap-2">
           {list.map((_, k) => (
             <button
@@ -146,11 +146,11 @@ export default function HeroBanners({ photos }: { photos: Photos }) {
               onClick={() => go(k)}
               aria-label={`Show banner ${k + 1}`}
               aria-current={k === i}
-              className={`h-2.5 rounded-full transition-all ${k === i ? "w-7 bg-[#E0662F]" : "w-2.5 bg-[#C9D3BD]"}`}
+              className={`h-2.5 rounded-full transition-all ${k === i ? "w-7 bg-[#F2A641]" : "w-2.5 bg-[#C9D3BD]"}`}
             />
           ))}
         </div>
-        <button onClick={() => go(i + 1)} aria-label="Next banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#0F6E59]">›</button>
+        <button onClick={() => go(i + 1)} aria-label="Next banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#107C65]">›</button>
       </div>
     </div>
   );

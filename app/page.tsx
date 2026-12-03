@@ -17,11 +17,12 @@ function photo(name: string) {
 }
 
 // Cut-out stickers: how wide each one is relative to its card (they stick out above and to the sides).
-const STICK_W: Record<string, number> = { house: 88, pet: 92, child: 120, elderly: 114 };
+const STICK_W: Record<string, number> = { house: 88, pet: 92, child: 116, elderly: 98 };
+const TALL = new Set(["child", "elderly"]);
 
 const goldStroke = {
   fill: "none",
-  stroke: "#0F6E59",
+  stroke: "#107C65",
   strokeWidth: 1.8,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
@@ -111,7 +112,7 @@ export default function Home() {
 
       {/* Services */}
       <section className="relative z-10 mx-auto -mt-24 max-w-6xl px-5 pb-16 sm:px-16">
-        <h2 className="mb-5 text-center text-[28px] font-medium text-[#0F6E59] sm:text-[32px]" style={serif}>
+        <h2 className="mb-5 text-center text-[28px] font-medium text-[#107C65] sm:text-[32px]" style={serif}>
           Choose the service you need now
         </h2>
         <div className="grid gap-x-5 gap-y-16 pt-14 sm:grid-cols-2 lg:grid-cols-4">
@@ -127,7 +128,7 @@ export default function Home() {
                   <div className="absolute inset-x-0 bottom-0 flex justify-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`/photos/cut-${s.key}.webp`}
+                      src={`/photos/cut-${s.key}${TALL.has(s.key) ? "-tall" : ""}.webp`}
                       alt=""
                       className="sticker max-w-none shrink-0 transition duration-300 group-hover:-translate-y-2 group-hover:scale-[1.04]"
                       style={{ width: `${STICK_W[s.key] ?? 100}%` }}
@@ -142,7 +143,7 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="px-2 pb-2 pt-2 text-center">
-                  <h3 className="text-[24px] font-medium text-[#0F6E59]" style={serif}>
+                  <h3 className="text-[24px] font-medium text-[#107C65]" style={serif}>
                     {s.name}
                   </h3>
                   <span
@@ -160,7 +161,7 @@ export default function Home() {
       </section>
 
       {/* Trust strip */}
-      <section className="bg-[#0F6E59] text-[#EFE8D8]">
+      <section className="bg-[#107C65] text-[#EFE8D8]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 px-5 py-5 text-[15px] font-medium sm:flex-row sm:gap-12">
           <span>• Verified &amp; background-checked</span>
           <span>• Honest ratings &amp; reply times</span>
@@ -170,7 +171,7 @@ export default function Home() {
       {/* Waitlist */}
       <section className="bg-[#EAF4EE] text-[#26332B]">
         <div className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-16">
-          <h2 className="text-[34px] font-medium text-[#0F6E59] sm:text-[40px]" style={serif}>
+          <h2 className="text-[34px] font-medium text-[#107C65] sm:text-[40px]" style={serif}>
             Be first in line
           </h2>
           <p className="mx-auto mt-3 max-w-md text-[#3E4D43]">

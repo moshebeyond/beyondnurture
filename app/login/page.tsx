@@ -45,7 +45,7 @@ export default function Login() {
             <input className={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </label>
           {error && <p role="alert" className="text-red-700">{error}</p>}
-          <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
             {busy ? "Logging in..." : "Log in"}
           </button>
           <p className="text-center"><Link href="/forgot-password" className="underline">Forgot password?</Link></p>

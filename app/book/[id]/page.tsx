@@ -110,7 +110,7 @@ function BookInner() {
         ) : (
           <>
             <h1 className="text-4xl font-extrabold">Book {provider.display_name}</h1>
-            <div className="mt-2"><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#0F6E59]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
+            <div className="mt-2"><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
             <p className="mt-1 text-[#5B6B5F]">
               {SERVICES[provider.service]} · ${provider.hourly_rate}/hr{provider.city ? ` · ${provider.city}` : ""}
             </p>
@@ -131,7 +131,7 @@ function BookInner() {
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
               <p className="text-sm text-[#5B6B5F]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
+              <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
                 {busy ? "Sending..." : "Send booking request"}
               </button>
             </form>

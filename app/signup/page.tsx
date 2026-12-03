@@ -101,7 +101,7 @@ export default function SignUp() {
                   type="button"
                   onClick={() => setRole(r)}
                   aria-pressed={role === r}
-                  className={`flex-1 rounded-full py-2 font-semibold ${role === r ? "bg-[#0F6E59] text-white" : "text-[#5B6B5F]"}`}
+                  className={`flex-1 rounded-full py-2 font-semibold ${role === r ? "bg-[#107C65] text-white" : "text-[#5B6B5F]"}`}
                 >
                   {r === "customer" ? "I need care" : "I give care"}
                 </button>
@@ -155,7 +155,7 @@ export default function SignUp() {
               </>
             )}
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
+            <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Creating account..." : "Create account"}
             </button>
             <p className="text-center text-[#5B6B5F]">Already have an account? <Link href="/login" className="underline">Log in</Link></p>

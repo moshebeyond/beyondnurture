@@ -26,7 +26,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
   }
 
   void variant;
-  const text = "text-[#0F6E59]";
+  const text = "text-[#107C65]";
   const button = "text-white shadow-[0_4px_10px_-4px_rgba(120,50,20,.6)]";
   const goldBg = { background: "#E0662F" };
 
@@ -50,7 +50,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
       <nav className={`mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-3 px-4 sm:h-[84px] sm:px-16 ${text}`}>
         <Link
           href="/"
-          className="flex items-center gap-2 whitespace-nowrap text-[19px] font-medium text-[#0F6E59] sm:gap-2.5 sm:text-[28px]"
+          className="flex items-center gap-2 whitespace-nowrap text-[19px] font-medium text-[#107C65] sm:gap-2.5 sm:text-[28px]"
           style={serif}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

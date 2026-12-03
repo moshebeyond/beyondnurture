@@ -38,7 +38,7 @@ const STATUS_LABEL: Record<Booking["status"], string> = {
   cancelled: "Cancelled",
 };
 
-const btnMain = "rounded-full bg-[#0F6E59] px-4 py-2 font-semibold text-white";
+const btnMain = "rounded-full bg-[#107C65] px-4 py-2 font-semibold text-white";
 const btnLine = "rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold";
 
 export default function Dashboard() {
@@ -192,12 +192,12 @@ export default function Dashboard() {
                     : "Pending review: we'll check your details before your listing goes live."}
                 </p>
                 {provider.status === "approved" && (
-                  <Link href="/dashboard/profile" className="mt-4 inline-block rounded-full bg-[#0F6E59] px-5 py-2 font-semibold text-white">
+                  <Link href="/dashboard/profile" className="mt-4 inline-block rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">
                     Edit profile, photo and availability
                   </Link>
                 )}
                 {provider.status === "approved" && (
-                  <Link href="/dashboard/affiliate" className="ml-2 mt-4 inline-block rounded-full border border-[#0F6E59] px-5 py-2 font-semibold text-[#0F6E59]">
+                  <Link href="/dashboard/affiliate" className="ml-2 mt-4 inline-block rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">
                     Referrals and bumper sticker
                   </Link>
                 )}
@@ -231,7 +231,7 @@ export default function Dashboard() {
             )}
 
             {view === "caregiver" && isProvider && (
-              <Link href="/messages?as=caregiver" className="mt-6 inline-block rounded-full border border-[#0F6E59] px-5 py-2 font-semibold text-[#0F6E59]">
+              <Link href="/messages?as=caregiver" className="mt-6 inline-block rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">
                 Customer messages
               </Link>
             )}
@@ -240,7 +240,7 @@ export default function Dashboard() {
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">ID verification</h2>
                 {idStatus === "verified" || provider?.id_verified ? (
-                  <p className="mt-2 font-semibold text-[#0F6E59]">Your ID is verified. Customers see a verified badge.</p>
+                  <p className="mt-2 font-semibold text-[#107C65]">Your ID is verified. Customers see a verified badge.</p>
                 ) : idStatus === "processing" ? (
                   <p className="mt-2 text-[#5B6B5F]">Thanks! We are checking your ID. This usually takes a few minutes. Refresh this page to see the result.</p>
                 ) : (
@@ -262,7 +262,7 @@ export default function Dashboard() {
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Payouts</h2>
                 {pay.payoutsEnabled ? (
-                  <p className="mt-2 font-semibold text-[#0F6E59]">Payouts are set up. You are paid after each completed job.</p>
+                  <p className="mt-2 font-semibold text-[#107C65]">Payouts are set up. You are paid after each completed job.</p>
                 ) : (
                   <>
                     <p className="mt-2 text-[#5B6B5F]">
@@ -281,7 +281,7 @@ export default function Dashboard() {
                 <h2 className="text-xl font-bold">Payment card</h2>
                 {pay.card ? (
                   <>
-                    <p className="mt-2 font-semibold text-[#0F6E59]">Saved: {pay.card.brand} ending {pay.card.last4}</p>
+                    <p className="mt-2 font-semibold text-[#107C65]">Saved: {pay.card.brand} ending {pay.card.last4}</p>
                     <p className="mt-1 text-sm text-[#5B6B5F]">You are charged only when a caregiver accepts.</p>
                     <button disabled={payBusy} onClick={() => openStripe("/api/stripe/card")} className={`mt-3 ${btnLine}`}>Change card</button>
                   </>
@@ -328,7 +328,7 @@ export default function Dashboard() {
                         {total ? ` · $${total}` : ""}
                       </p>
                       {asProv && (
-                        <p className="mt-1 text-sm font-semibold text-[#0F6E59]">
+                        <p className="mt-1 text-sm font-semibold text-[#107C65]">
                           {ss ? `Customer rating: ★ ${ss.avg} (${ss.count})` : "New customer: no reviews yet"}
                         </p>
                       )}
@@ -363,7 +363,7 @@ export default function Dashboard() {
                           </button>
                         )}
                         {b.status === "completed" && reviewed.has(b.id) && (
-                          <span className="text-sm font-semibold text-[#0F6E59]">Review sent. Thank you.</span>
+                          <span className="text-sm font-semibold text-[#107C65]">Review sent. Thank you.</span>
                         )}
                       </div>
 
