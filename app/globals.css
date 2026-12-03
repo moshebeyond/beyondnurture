@@ -49,3 +49,11 @@ a[class*="rounded-lg"]:hover {
   filter: brightness(1.1) saturate(1.1) drop-shadow(0 0 6px rgba(16, 124, 101, 0.45));
 }
 button:disabled { cursor: not-allowed; }
+
+/* Find care: the other service cards fly away when one is chosen */
+@keyframes flyawayL { to { transform: translateX(-140%) rotate(-12deg); opacity: 0; } }
+@keyframes flyawayR { to { transform: translateX(140%) rotate(12deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes flyawayL { to { opacity: 0; } }
+  @keyframes flyawayR { to { opacity: 0; } }
+}

@@ -58,7 +58,7 @@ export default function Providers() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const sv = q.get("service");
-    if (sv && (LAUNCH_SERVICES as string[]).includes(sv)) setService(sv as Service);
+    if (sv && (LAUNCH_SERVICES as string[]).includes(sv)) { setService(sv as Service); setGone(true); }
     setWhere(q.get("where") ?? "");
     setDate(q.get("date") ?? "");
     setTime(q.get("time") ?? "");
@@ -125,6 +125,17 @@ export default function Providers() {
     router.push(`/messages/${id}`);
   }
 
+  const picked = service !== "all";
+  const [gone, setGone] = useState(false);
+  function pickService(svc: Service) {
+    setGone(false);
+    setService(svc);
+    window.setTimeout(() => setGone(true), 500);
+  }
+  function backToAll() {
+    setService("all");
+    setGone(false);
+  }
   const zipSearch = /^\d{5}$/.test(where.trim());
   const [here, setHere] = useState<{ zip: string; lat: number; lng: number } | null>(null);
   const [zipBad, setZipBad] = useState(false);
@@ -172,27 +183,35 @@ export default function Providers() {
       <section className="mx-auto max-w-5xl px-6 py-10">
         <h1 className="text-4xl font-extrabold">Find care</h1>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={`mt-6 ${picked ? "flex items-center gap-4" : "grid grid-cols-2 gap-3 lg:grid-cols-4"}`}>
           {([
-            ["senior", "Elderly care", "elderly"],
-            ["child", "Child care", "child"],
-            ["pet", "Pet care", "pet"],
-            ["house", "House care", "house"],
-          ] as const).map(([svc, name, img]) => {
+            ["senior", "Elderly care", "elderly", -1],
+            ["child", "Child care", "child", -1],
+            ["pet", "Pet care", "pet", 1],
+            ["house", "House care", "house", 1],
+          ] as const).map(([svc, name, img, dir]) => {
             const on = service === svc;
+            if (picked && !on && gone) return null;
             return (
               <button
                 key={svc}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setService(on ? "all" : svc)}
-                className={`group flex flex-col items-center rounded-2xl border-2 bg-white p-2 pb-3 text-center transition hover:-translate-y-0.5 hover:shadow-md ${on ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}
+                disabled={picked && on}
+                onClick={() => pickService(svc)}
+                style={picked && !on ? { animation: `flyaway${dir < 0 ? "L" : "R"} .5s ease-in forwards` } : undefined}
+                className={`group flex flex-col items-center rounded-2xl border-2 bg-white p-2 pb-3 text-center transition ${picked ? "w-44 sm:w-52" : ""} ${on ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB] hover:-translate-y-0.5 hover:shadow-md"}`}
               >
                 <div className="h-24 w-full rounded-xl sm:h-28" style={{ background: `url(/photos/${img}.jpg) center/cover` }} />
                 <span className="mt-2 font-bold">{name}</span>
               </button>
             );
           })}
+          {picked && (
+            <button type="button" onClick={backToAll} className="rounded-full border border-[#107C65] px-5 py-2.5 font-semibold text-[#107C65]">
+              ← All services
+            </button>
+          )}
         </div>
 
         {service === "all" ? (
