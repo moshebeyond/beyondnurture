@@ -184,14 +184,6 @@ export default function Home() {
             <span className={label}>Where</span>
             <input name="where" placeholder="City or ZIP" className={input} />
           </label>
-          <label className={field}>
-            <span className={label}>Date</span>
-            <input type="date" name="date" className={input} />
-          </label>
-          <label className={field}>
-            <span className={label}>Time</span>
-            <input type="time" name="time" className={input} />
-          </label>
           <button
             type="submit"
             className="mt-1 rounded-full px-8 py-3.5 text-[15px] font-semibold text-white md:mt-0"
