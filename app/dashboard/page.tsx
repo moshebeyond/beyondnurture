@@ -16,6 +16,7 @@ type Provider = {
   bio: string | null;
   photo_url: string | null;
   travel_radius_miles: number;
+  id_verified?: boolean;
 };
 type Booking = {
   id: string;
@@ -54,6 +55,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
+  const [idStatus, setIdStatus] = useState<string>("");
   const [error, setError] = useState("");
   const [view, setView] = useState<"seeker" | "caregiver">("seeker");
   const load = useCallback(async (userId: string) => {
@@ -97,7 +99,7 @@ export default function Dashboard() {
       setProfile(p as Profile | null);
       const { data: pp } = await supabase
         .from("provider_profiles")
-        .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles")
+        .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified")
         .eq("id", user.id)
         .maybeSingle();
       setProvider(pp as Provider | null);
@@ -109,6 +111,10 @@ export default function Dashboard() {
       const sid = new URLSearchParams(window.location.search).get("session_id");
       const r = await callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {});
       if (r.ok) setPay(r.data as NonNullable<typeof pay>);
+      if (pp) {
+        const idr = await callApi<{ status: string }>("/api/stripe/identity/sync", {});
+        if (idr.ok) setIdStatus(idr.data.status);
+      }
       if (window.location.search) window.history.replaceState(null, "", "/dashboard");
       setLoading(false);
     })();
@@ -131,7 +137,7 @@ export default function Dashboard() {
     if (profile) await load(uid);
   }
 
-  async function openStripe(path: "/api/stripe/connect" | "/api/stripe/card") {
+  async function openStripe(path: "/api/stripe/connect" | "/api/stripe/card" | "/api/stripe/identity") {
     setError("");
     setPayBusy(true);
     const r = await callApi<{ url?: string }>(path);
@@ -228,6 +234,28 @@ export default function Dashboard() {
               <Link href="/messages?as=caregiver" className="mt-6 inline-block rounded-full border border-[#0F6E59] px-5 py-2 font-semibold text-[#0F6E59]">
                 Customer messages
               </Link>
+            )}
+
+            {view === "caregiver" && isProvider && (
+              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
+                <h2 className="text-xl font-bold">ID verification</h2>
+                {idStatus === "verified" || provider?.id_verified ? (
+                  <p className="mt-2 font-semibold text-[#0F6E59]">Your ID is verified. Customers see a verified badge.</p>
+                ) : idStatus === "processing" ? (
+                  <p className="mt-2 text-[#5B6B5F]">Thanks! We are checking your ID. This usually takes a few minutes. Refresh this page to see the result.</p>
+                ) : (
+                  <>
+                    <p className="mt-2 text-[#5B6B5F]">
+                      {idStatus === "requires_input"
+                        ? "Your ID check isn't finished yet. Please try again with your driver's license or passport and a clear selfie."
+                        : "Before your listing can go live, we need to confirm who you are. You will scan a photo ID and take a selfie. It takes about 2 minutes."}
+                    </p>
+                    <button disabled={payBusy} onClick={() => openStripe("/api/stripe/identity")} className={`mt-3 ${btnMain}`}>
+                      {idStatus === "requires_input" ? "Try again" : "Verify my ID"}
+                    </button>
+                  </>
+                )}
+              </div>
             )}
 
             {view === "caregiver" && pay && isProvider && (
