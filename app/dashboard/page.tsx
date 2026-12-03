@@ -319,44 +319,15 @@ export default function Dashboard() {
               </Link>
             )}
 
-            {view === "caregiver" && isProvider && (
-              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-                <h2 className="text-xl font-bold">ID verification</h2>
-                {idStatus === "verified" || provider?.id_verified ? (
-                  <p className="mt-2 font-semibold text-[#107C65]">Your ID is verified. Customers see a verified badge.</p>
-                ) : idStatus === "processing" ? (
-                  <p className="mt-2 text-[#5B6B5F]">Thanks! We are checking your ID. This usually takes a few minutes. Refresh this page to see the result.</p>
-                ) : (
-                  <>
-                    <p className="mt-2 text-[#5B6B5F]">
-                      {idStatus === "requires_input"
-                        ? "Your ID check isn't finished yet. Please try again with your driver's license or passport and a clear selfie."
-                        : "Before your listing can go live, we need to confirm who you are. You will scan a photo ID and take a selfie. It takes about 2 minutes."}
-                    </p>
-                    <button disabled={payBusy} onClick={() => openStripe("/api/stripe/identity")} className={`mt-3 ${btnMain}`}>
-                      {idStatus === "requires_input" ? "Try again" : "Verify my ID"}
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-
-            {view === "caregiver" && pay && isProvider && (
-              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-                <h2 className="text-xl font-bold">Payouts</h2>
-                {pay.payoutsEnabled ? (
-                  <p className="mt-2 font-semibold text-[#107C65]">Payouts are set up. You are paid after each completed job.</p>
-                ) : (
-                  <>
-                    <p className="mt-2 text-[#5B6B5F]">
-                      {pay.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account so we can pay you. This takes about 5 minutes."}
-                    </p>
-                    <button disabled={payBusy} onClick={() => openStripe("/api/stripe/connect")} className={`mt-3 ${btnMain}`}>
-                      {pay.hasConnect ? "Continue payout setup" : "Set up payouts"}
-                    </button>
-                  </>
-                )}
-              </div>
+            {view === "caregiver" && isProvider && (!(idStatus === "verified" || provider?.id_verified) || (pay && !pay.payoutsEnabled)) && (
+              <Link href="/settings" className="mt-6 block rounded-2xl border-2 border-[#E0662F]/50 bg-white p-5 transition hover:bg-[#FFF3EA]">
+                <p className="font-bold">Finish your caregiver setup</p>
+                <p className="mt-1 text-sm text-[#5B6B5F]">
+                  {!(idStatus === "verified" || provider?.id_verified) ? "Verify your ID" : ""}
+                  {!(idStatus === "verified" || provider?.id_verified) && pay && !pay.payoutsEnabled ? " and " : ""}
+                  {pay && !pay.payoutsEnabled ? (!(idStatus === "verified" || provider?.id_verified) ? "set up payouts" : "Set up payouts") : ""} in Settings.
+                </p>
+              </Link>
             )}
 
             {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}

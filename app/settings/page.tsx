@@ -13,6 +13,10 @@ export default function Settings() {
   const [card, setCard] = useState<{ brand: string; last4: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [isProv, setIsProv] = useState(false);
+  const [idOk, setIdOk] = useState(false);
+  const [idStatus, setIdStatus] = useState("");
+  const [pay, setPay] = useState<{ payoutsEnabled: boolean; hasConnect: boolean } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -20,11 +24,32 @@ export default function Settings() {
       if (!s.session) return router.replace(loginHref());
       const sid = new URLSearchParams(window.location.search).get("session_id");
       const r = await callApi<{ card: { brand: string; last4: string } | null }>("/api/stripe/sync", sid ? { session_id: sid } : {});
-      if (r.ok) setCard(r.data.card ?? null);
+      if (r.ok) {
+        setCard(r.data.card ?? null);
+        setPay(r.data as unknown as { payoutsEnabled: boolean; hasConnect: boolean });
+      }
+      const { data: pp } = await supabase.from("provider_profiles").select("id_verified").eq("id", s.session.user.id).maybeSingle();
+      if (pp) {
+        setIsProv(true);
+        setIdOk(!!pp.id_verified);
+        const idr = await callApi<{ status: string }>("/api/stripe/identity/sync", {});
+        if (idr.ok) { setIdStatus(idr.data.status); if (idr.data.status === "verified") setIdOk(true); }
+      }
       if (window.location.search) window.history.replaceState(null, "", "/settings");
       setLoading(false);
     })();
   }, [router]);
+
+  async function openStripe(path: "/api/stripe/identity" | "/api/stripe/connect") {
+    setError("");
+    setBusy(true);
+    const r = await callApi<{ url?: string }>(path);
+    if (r.ok && r.data.url) window.location.href = r.data.url;
+    else {
+      setError(r.data.error ?? "Could not open the secure page. Please try again.");
+      setBusy(false);
+    }
+  }
 
   async function openCard() {
     setError("");
@@ -56,9 +81,48 @@ export default function Settings() {
             <button disabled={busy} onClick={openCard} className="mt-4 rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
               {busy ? "Opening..." : card ? "Change card" : "Add a card"}
             </button>
-            {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
           </div>
         )}
+        {!loading && isProv && (
+          <>
+            <h2 className="mt-10 text-2xl font-extrabold">Caregiver settings</h2>
+            <div className="mt-4 rounded-2xl border border-[#D9DFCB] bg-white p-6">
+              <h3 className="text-xl font-bold">ID verification</h3>
+              {idOk ? (
+                <p className="mt-2 font-semibold text-[#107C65]">Your ID is verified. Customers see a verified badge.</p>
+              ) : idStatus === "processing" ? (
+                <p className="mt-2 text-[#5B6B5F]">Thanks! We are checking your ID. This usually takes a few minutes. Refresh this page to see the result.</p>
+              ) : (
+                <>
+                  <p className="mt-2 text-[#5B6B5F]">
+                    {idStatus === "requires_input"
+                      ? "Your ID check isn't finished yet. Please try again with your driver's license or passport and a clear selfie."
+                      : "Before your listing can go live, we need to confirm who you are. You will scan a photo ID and take a selfie. It takes about 2 minutes."}
+                  </p>
+                  <button disabled={busy} onClick={() => openStripe("/api/stripe/identity")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
+                    {idStatus === "requires_input" ? "Try again" : "Verify my ID"}
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="mt-4 rounded-2xl border border-[#D9DFCB] bg-white p-6">
+              <h3 className="text-xl font-bold">Payouts</h3>
+              {pay?.payoutsEnabled ? (
+                <p className="mt-2 font-semibold text-[#107C65]">Payouts are set up. You are paid after each completed job.</p>
+              ) : (
+                <>
+                  <p className="mt-2 text-[#5B6B5F]">
+                    {pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account so we can pay you. This takes about 5 minutes."}
+                  </p>
+                  <button disabled={busy} onClick={() => openStripe("/api/stripe/connect")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
+                    {pay?.hasConnect ? "Continue payout setup" : "Set up payouts"}
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+        {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
       </section>
     </main>
   );
