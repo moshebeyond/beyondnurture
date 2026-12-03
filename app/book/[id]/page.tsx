@@ -32,10 +32,9 @@ function BookInner() {
   const [guest, setGuest] = useState(false);
   const [startIso, setStartIso] = useState<string | null>(null);
   const [h, setH] = useState(2);
-  const [avail, setAvail] = useState<{ weekday: number; start_time: string; end_time: string }[]>([]);
+  const [allAvail, setAllAvail] = useState<{ weekday: number; start_time: string; end_time: string; listing_id: string | null }[]>([]);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [hoursList, setHoursList] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [hasCard, setHasCard] = useState(true);
   const [cardBusy, setCardBusy] = useState(false);
@@ -79,17 +78,18 @@ function BookInner() {
       setListingId(lst.find((l) => l.id === want)?.id ?? lst[0]?.id ?? null);
       const { data: av } = await supabase
         .from("provider_availability")
-        .select("weekday, start_time, end_time")
+        .select("weekday, start_time, end_time, listing_id")
         .eq("provider_id", id)
         .order("weekday");
-      setAvail((av ?? []) as { weekday: number; start_time: string; end_time: string }[]);
-      const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      setHoursList((av ?? []).map((a) => `${DAYS[a.weekday]} ${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)}`));
+      setAllAvail((av ?? []) as { weekday: number; start_time: string; end_time: string; listing_id: string | null }[]);
       setLoading(false);
     })();
   }, [id, router]);
 
   const chosen = listings.find((l) => l.id === listingId) ?? null;
+  const own = allAvail.filter((a) => a.listing_id === listingId);
+  const avail = own.length ? own : allAvail.filter((a) => !a.listing_id);
+  const hoursList = avail.map((a) => `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][a.weekday]} ${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)}`);
   const total = chosen && h > 0 ? (chosen.hourly_rate * h).toFixed(2) : null;
 
   async function addCard() {
@@ -183,7 +183,7 @@ function BookInner() {
             )}
             <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to {provider.cancel_hours} hour{provider.cancel_hours === 1 ? "" : "s"} before the job starts.</p>
             <form onSubmit={submit} className="mt-6 grid gap-4">
-              <Scheduler providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              <Scheduler key={listingId ?? "none"} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>

@@ -61,7 +61,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
-  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null }[]>([]);
+  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null }[]>([]);
   const [lsvc, setLsvc] = useState<Service | "">("");
   const [lrate, setLrate] = useState("");
   const [lbio, setLbio] = useState("");
@@ -99,8 +99,8 @@ export default function Dashboard() {
   }, []);
 
   const loadListings = useCallback(async (id: string) => {
-    const { data } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio").eq("provider_id", id).order("created_at");
-    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null }[]);
+    const { data } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio, travel_radius_miles").eq("provider_id", id).order("created_at");
+    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null }[]);
   }, []);
 
   async function addListing() {
@@ -116,10 +116,11 @@ export default function Dashboard() {
     await loadListings(uid);
   }
 
-  async function saveListing(id: string, rate: number, bio: string) {
+  async function saveListing(id: string, rate: number, bio: string, miles: number) {
     setLmsg("");
+    if (!(miles >= 1 && miles <= 100)) return setLmsg("Travel distance must be between 1 and 100 miles.");
     if (!(rate >= 5 && rate <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
-    const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null }).eq("id", id);
+    const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null, travel_radius_miles: miles }).eq("id", id);
     setLmsg(e ? "Could not save. Please try again." : "Saved.");
     if (!e) await loadListings(uid);
   }
@@ -267,16 +268,16 @@ export default function Dashboard() {
             {view === "caregiver" && isProvider && provider && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Your listings</h2>
-                <p className="mt-1 text-sm text-[#5B6B5F]">One listing per service, each with its own rate and description. Travels up to {provider.travel_radius_miles} mi.</p>
+                <p className="mt-1 text-sm text-[#5B6B5F]">One listing per service, each with its own rate and description. </p>
                 <div className="mt-4 flex flex-wrap items-end gap-2">
                   <label className="grid gap-1 text-sm font-semibold">Your ZIP code
                     <input className="w-32 rounded-xl border border-[#D9DFCB] px-3 py-2.5 font-normal" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))} />
                   </label>
                   <button type="button" onClick={saveZip} className="rounded-full border border-[#107C65] px-4 py-2.5 text-sm font-semibold text-[#107C65]">Save ZIP</button>
-                  <p className="text-sm text-[#5B6B5F]">Customers within {provider.travel_radius_miles} miles of this ZIP will see you.</p>
+                  <p className="text-sm text-[#5B6B5F]">Customers are matched by distance from this ZIP. Set the miles for each service below.</p>
                 </div>
                 <div className="mt-4 grid gap-3">
-                  {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "")} l={l} onSave={saveListing} onRemove={removeListing} canRemove={listings.length > 1} />)}
+                  {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} />)}
                 </div>
                 {LAUNCH_SERVICES.some((x) => !listings.some((l) => l.service === x)) && (
                   <div className="mt-4 rounded-xl border border-dashed border-[#107C65] p-4">
@@ -300,16 +301,6 @@ export default function Dashboard() {
                     ? "Suspended: please contact support."
                     : "Pending review: we'll check your details before your listing goes live."}
                 </p>
-                {provider.status === "approved" && (
-                  <Link href="/dashboard/profile" className="mt-4 inline-block rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">
-                    Edit profile, photo and availability
-                  </Link>
-                )}
-                {provider.status === "approved" && (
-                  <Link href="/dashboard/affiliate" className="ml-2 mt-4 inline-block rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">
-                    Referrals and bumper sticker
-                  </Link>
-                )}
               </div>
             )}
 
@@ -440,14 +431,16 @@ export default function Dashboard() {
   );
 }
 
-function ListingRow({ l, onSave, onRemove, canRemove }: {
-  l: { id: string; service: Service; hourly_rate: number; bio: string | null };
-  onSave: (id: string, rate: number, bio: string) => void;
+function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles }: {
+  defaultMiles: number;
+  l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null };
+  onSave: (id: string, rate: number, bio: string, miles: number) => void;
   onRemove: (id: string) => void;
   canRemove: boolean;
 }) {
   const [rate, setRate] = useState(String(l.hourly_rate));
   const [bio, setBio] = useState(l.bio ?? "");
+  const [miles, setMiles] = useState(String(l.travel_radius_miles ?? defaultMiles));
   return (
     <div className="rounded-xl border border-[#D9DFCB] p-4">
       <div className="flex items-center justify-between gap-2">
@@ -457,8 +450,11 @@ function ListingRow({ l, onSave, onRemove, canRemove }: {
         </label>
       </div>
       <textarea className="mt-2 w-full rounded-xl border border-[#D9DFCB] px-3 py-2" rows={2} placeholder="Describe this service" value={bio} onChange={(e) => setBio(e.target.value)} />
+      <label className="mt-2 flex items-center gap-2 text-sm font-semibold">I travel up to
+        <input className="w-16 rounded-lg border border-[#D9DFCB] px-2 py-1.5 font-normal" inputMode="numeric" value={miles} onChange={(e) => setMiles(e.target.value)} /> miles for this service
+      </label>
       <div className="mt-2 flex gap-2">
-        <button type="button" onClick={() => onSave(l.id, Number(rate), bio)} className="rounded-full bg-[#107C65] px-4 py-1.5 text-sm font-semibold text-white">Save</button>
+        <button type="button" onClick={() => onSave(l.id, Number(rate), bio, Number(miles))} className="rounded-full bg-[#107C65] px-4 py-1.5 text-sm font-semibold text-white">Save</button>
         {canRemove && <button type="button" onClick={() => onRemove(l.id)} className="rounded-full border border-[#D9DFCB] px-4 py-1.5 text-sm font-semibold">Remove</button>}
       </div>
     </div>

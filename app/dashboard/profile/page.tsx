@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../../SiteNav";
-import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
+import { supabase, SERVICES, type Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -18,13 +18,12 @@ export default function ProfileEditor() {
   const [uid, setUid] = useState("");
   const [status, setStatus] = useState("");
   const [name, setName] = useState("");
-  const [service, setService] = useState<Service>("pet");
-  const [rate, setRate] = useState("25");
-  const [bio, setBio] = useState("");
-  const [radius, setRadius] = useState("10");
+  const [listings, setListings] = useState<{ id: string; service: Service }[]>([]);
+  const [scope, setScope] = useState<string>("general");
+  const [weeks, setWeeks] = useState<Record<string, Day[]>>({ general: emptyWeek() });
+  const [custom, setCustom] = useState<Set<string>>(new Set());
   const [cancelHours, setCancelHours] = useState("5");
   const [photo, setPhoto] = useState<string | null>(null);
-  const [week, setWeek] = useState<Day[]>(emptyWeek());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -38,27 +37,31 @@ export default function ProfileEditor() {
       setUid(user.id);
       const { data: pp } = await supabase
         .from("provider_profiles")
-        .select("display_name, service, hourly_rate, bio, status, photo_url, travel_radius_miles, cancel_hours")
+        .select("display_name, status, photo_url, cancel_hours")
         .eq("id", user.id)
         .maybeSingle();
       if (!pp) return router.replace("/dashboard");
       setStatus(pp.status);
       setName(pp.display_name);
-      setService(pp.service);
-      setRate(String(pp.hourly_rate));
-      setBio(pp.bio ?? "");
-      setRadius(String(pp.travel_radius_miles));
       setCancelHours(String(pp.cancel_hours ?? 5));
       setPhoto(pp.photo_url);
+      const { data: ls } = await supabase.from("provider_listings").select("id, service").eq("provider_id", user.id).order("created_at");
+      setListings((ls ?? []) as { id: string; service: Service }[]);
       const { data: av } = await supabase
         .from("provider_availability")
-        .select("weekday, start_time, end_time")
+        .select("weekday, start_time, end_time, listing_id")
         .eq("provider_id", user.id);
-      const w = emptyWeek();
+      const all: Record<string, Day[]> = { general: emptyWeek() };
+      const own = new Set<string>();
+      (ls ?? []).forEach((l) => { all[l.id] = emptyWeek(); });
       (av ?? []).forEach((a) => {
-        w[a.weekday] = { on: true, start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
+        const k = a.listing_id ?? "general";
+        if (!all[k]) all[k] = emptyWeek();
+        if (a.listing_id) own.add(a.listing_id);
+        all[k][a.weekday] = { on: true, start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
       });
-      setWeek(w);
+      setWeeks(all);
+      setCustom(own);
       setLoading(false);
     })();
   }, [router]);
@@ -89,26 +92,27 @@ export default function ProfileEditor() {
     setError("");
     setMsg("");
     if (!name.trim()) return setError("Please enter the name customers will see.");
-    if (!(Number(rate) >= 5)) return setError("Hourly rate must be at least $5.");
-    const r = Number(radius);
-    if (!(r >= 1 && r <= 100)) return setError("Travel distance must be between 1 and 100 miles.");
-    for (let i = 0; i < 7; i++) {
-      if (week[i].on && week[i].end <= week[i].start) return setError(`${DAYS[i]}: the end time must be after the start time.`);
+    for (const k of ["general", ...Array.from(custom)]) {
+      for (let i = 0; i < 7; i++) {
+        const d = weeks[k][i];
+        if (d.on && d.end <= d.start) return setError(`${DAYS[i]}: the end time must be after the start time.`);
+      }
     }
     setBusy(true);
     const { error: e1 } = await supabase
       .from("provider_profiles")
-      .update({ display_name: name.trim(), service, hourly_rate: Number(rate), bio: bio.trim(), travel_radius_miles: r, cancel_hours: Number(cancelHours) })
+      .update({ display_name: name.trim(), cancel_hours: Number(cancelHours) })
       .eq("id", uid);
     if (e1) {
       setBusy(false);
       return setError("We couldn't save your profile. Please try again.");
     }
     const { error: e2 } = await supabase.from("provider_availability").delete().eq("provider_id", uid);
-    const rows = week
-      .map((d, i) => ({ provider_id: uid, weekday: i, start_time: d.start, end_time: d.end, on: d.on }))
-      .filter((d) => d.on)
-      .map(({ on, ...rest }) => { void on; return rest; });
+    const rows = ["general", ...Array.from(custom)].flatMap((k) =>
+      weeks[k].map((d, i) => ({ d, i })).filter((x) => x.d.on).map((x) => ({
+        provider_id: uid, weekday: x.i, start_time: x.d.start, end_time: x.d.end, listing_id: k === "general" ? null : k,
+      })),
+    );
     const { error: e3 } = rows.length ? await supabase.from("provider_availability").insert(rows) : { error: null };
     setBusy(false);
     if (e2 || e3) return setError("Your profile saved, but your availability didn't. Please save again.");
@@ -121,7 +125,7 @@ export default function ProfileEditor() {
     <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-10">
-        <Link href="/dashboard" className="text-sm font-semibold text-[#107C65] underline">Back to dashboard</Link>
+        <Link href="/settings" className="text-sm font-semibold text-[#107C65] underline">Back to settings</Link>
         <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>
@@ -152,22 +156,7 @@ export default function ProfileEditor() {
             <label className="grid gap-1 font-semibold">Name shown to customers
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1 font-semibold">Service
-                <select className={field} value={service} onChange={(e) => setService(e.target.value as Service)}>
-                  {LAUNCH_SERVICES.map((s) => (<option key={s} value={s}>{SERVICES[s]}</option>))}
-                </select>
-              </label>
-              <label className="grid gap-1 font-semibold">Your price per hour ($)
-                <input className={field} type="number" min={5} value={rate} onChange={(e) => setRate(e.target.value)} />
-              </label>
-            </div>
-            <label className="grid gap-1 font-semibold">About you
-              <textarea className={field} rows={4} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Your experience and what you love about the work" />
-            </label>
-            <label className="grid gap-1 font-semibold">How far will you travel? (miles)
-              <input className={field} type="number" min={1} max={100} value={radius} onChange={(e) => setRadius(e.target.value)} />
-            </label>
+            <p className="rounded-xl bg-[#E3F1EA] px-4 py-3 text-sm">Price, description and travel distance are set for each service on your <Link href="/dashboard?view=caregiver" className="font-semibold underline">caregiver dashboard</Link>.</p>
 
             <label className="grid gap-1 font-semibold">Free cancellation for customers
               <select className={field} value={cancelHours} onChange={(e) => setCancelHours(e.target.value)}>
@@ -178,26 +167,52 @@ export default function ProfileEditor() {
 
             <div className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
               <h2 className="text-xl font-bold">When are you available?</h2>
-              <p className="text-sm text-[#5B6B5F]">Tick the days you work and set your hours.</p>
-              <div className="mt-3 grid gap-2">
-                {week.map((d, i) => (
-                  <div key={DAYS[i]} className="flex flex-wrap items-center gap-3">
-                    <label className="flex w-32 items-center gap-2 font-semibold">
-                      <input type="checkbox" checked={d.on} onChange={(e) => setWeek(week.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
-                      {DAYS[i]}
-                    </label>
-                    {d.on ? (
-                      <>
-                        <input type="time" value={d.start} onChange={(e) => setWeek(week.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} start`} />
-                        <span>to</span>
-                        <input type="time" value={d.end} onChange={(e) => setWeek(week.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} end`} />
-                      </>
-                    ) : (
-                      <span className="text-sm text-[#5B6B5F]">Not available</span>
-                    )}
-                  </div>
+              <p className="text-sm text-[#5B6B5F]">Set your general hours, or give a service its own hours.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {[{ id: "general", label: "General (all services)" }, ...listings.map((l) => ({ id: l.id, label: SERVICES[l.service] }))].map((t) => (
+                  <button key={t.id} type="button" aria-pressed={scope === t.id} onClick={() => setScope(t.id)}
+                    className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${scope === t.id ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#D9DFCB] bg-white"}`}>
+                    {t.label}{t.id !== "general" && custom.has(t.id) ? " ✓" : ""}
+                  </button>
                 ))}
               </div>
+              {scope !== "general" && (
+                <label className="mt-3 flex items-center gap-2 font-semibold">
+                  <input type="checkbox" checked={custom.has(scope)} onChange={(e) => {
+                    const n = new Set(custom);
+                    if (e.target.checked) { n.add(scope); setWeeks({ ...weeks, [scope]: weeks[scope].some((d) => d.on) ? weeks[scope] : weeks.general.map((d) => ({ ...d })) }); }
+                    else n.delete(scope);
+                    setCustom(n);
+                  }} />
+                  Use different hours for this service
+                </label>
+              )}
+              {scope !== "general" && !custom.has(scope) ? (
+                <p className="mt-3 text-sm text-[#5B6B5F]">This service follows your general hours.</p>
+              ) : (
+                <div className="mt-3 grid gap-2">
+                  {weeks[scope].map((d, i) => {
+                    const set = (patch: Partial<Day>) => setWeeks({ ...weeks, [scope]: weeks[scope].map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                    return (
+                      <div key={DAYS[i]} className="flex flex-wrap items-center gap-3">
+                        <label className="flex w-32 items-center gap-2 font-semibold">
+                          <input type="checkbox" checked={d.on} onChange={(e) => set({ on: e.target.checked })} />
+                          {DAYS[i]}
+                        </label>
+                        {d.on ? (
+                          <>
+                            <input type="time" value={d.start} onChange={(e) => set({ start: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} start`} />
+                            <span>to</span>
+                            <input type="time" value={d.end} onChange={(e) => set({ end: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} end`} />
+                          </>
+                        ) : (
+                          <span className="text-sm text-[#5B6B5F]">Not available</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {error && <p role="alert" className="text-red-700">{error}</p>}

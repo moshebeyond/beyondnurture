@@ -31,7 +31,7 @@ type Stats = {
   avg_rating: number | null;
 };
 
-type Window = { provider_id: string; weekday: number; start_time: string; end_time: string };
+type Window = { provider_id: string; listing_id: string | null; weekday: number; start_time: string; end_time: string };
 
 function replyTime(min: number) {
   if (min < 60) return `${Math.max(min, 1)} min`;
@@ -68,17 +68,17 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
+        .select("id, service, hourly_rate, bio, travel_radius_miles, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
         setLoading(false);
         return;
       }
-      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio"> & { status: string } | null };
+      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio"> & { status: string } | null };
       const rows: Provider[] = ((data ?? []) as unknown as Row[])
         .filter((r) => r.provider && r.provider.status === "approved")
-        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio }));
+        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
       setList(rows);
       if (rows.length) {
         const ids = Array.from(new Set(rows.map((r) => r.id)));
@@ -91,7 +91,7 @@ export default function Providers() {
         setStats(m);
         const { data: av } = await supabase
           .from("provider_availability")
-          .select("provider_id, weekday, start_time, end_time")
+          .select("provider_id, listing_id, weekday, start_time, end_time")
           .in("provider_id", ids);
         const w: Record<string, Window[]> = {};
         (av ?? []).forEach((x) => { (w[x.provider_id] ||= []).push(x as Window); });
@@ -153,7 +153,9 @@ export default function Providers() {
     if (miles(here.lat, here.lng, p.lat, p.lng) > p.travel_radius_miles) return false;
     if (service !== "all" && p.service !== service) return false;
     if (date) {
-      const wins = windows[p.id] ?? [];
+      const mine = windows[p.id] ?? [];
+      const own = mine.filter((x) => x.listing_id === p.listing_id);
+      const wins = own.length ? own : mine.filter((x) => !x.listing_id);
       if (wins.length) {
         const dow = new Date(`${date}T00:00:00`).getDay();
         const day = wins.filter((x) => x.weekday === dow);
@@ -193,6 +195,10 @@ export default function Providers() {
           })}
         </div>
 
+        {service === "all" ? (
+          <p className="mt-6 rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-center text-[#5B6B5F]">Choose the kind of care you need to get started.</p>
+        ) : (
+          <>
         <div className="mt-4 grid gap-3 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_auto]">
           <label className="grid gap-1 text-sm font-semibold">ZIP code
             <input className={input} value={where} inputMode="numeric" maxLength={5} placeholder="ZIP code" aria-required="true" onChange={(e) => setWhere(e.target.value.replace(/\D/g, "").slice(0, 5))} />
@@ -201,10 +207,10 @@ export default function Providers() {
             <WhenPicker date={date} time={time} until={until} onChange={(d, t, u) => { setDate(d); setTime(t); setUntil(u); }} />
           </div>
           <button
-            onClick={() => { setService("all"); setWhere(""); setDate(""); setTime(""); setUntil(""); }}
+            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); }}
             className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
           >
-            Clear
+            Clear filters
           </button>
         </div>
 
@@ -262,6 +268,8 @@ export default function Providers() {
             );
           })}
         </div>
+          </>
+        )}
       </section>
     </main>
   );

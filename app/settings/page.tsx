@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
@@ -86,6 +87,16 @@ export default function Settings() {
         {!loading && isProv && (
           <>
             <h2 className="mt-10 text-2xl font-extrabold">Caregiver settings</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Link href="/dashboard/profile" className="rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
+                <p className="text-lg font-bold">Profile and availability</p>
+                <p className="mt-1 text-sm text-[#5B6B5F]">Your photo, name, cancellation window and hours, in general or per service.</p>
+              </Link>
+              <Link href="/dashboard/affiliate" className="rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
+                <p className="text-lg font-bold">Referrals and bumper sticker</p>
+                <p className="mt-1 text-sm text-[#5B6B5F]">Your referral link, commissions, and order a printed sticker.</p>
+              </Link>
+            </div>
             <div className="mt-4 rounded-2xl border border-[#D9DFCB] bg-white p-6">
               <h3 className="text-xl font-bold">ID verification</h3>
               {idOk ? (
