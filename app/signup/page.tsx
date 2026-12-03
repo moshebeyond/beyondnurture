@@ -107,6 +107,7 @@ export default function SignUp() {
                 </button>
               ))}
             </div>
+            <p className="text-sm text-[#5B6B5F]">One account works for both. You can book care and give care any time from your dashboard.</p>
             {role === "customer" && ref && (
               <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">You were invited by a Beyond Nurture caregiver.</p>
             )}

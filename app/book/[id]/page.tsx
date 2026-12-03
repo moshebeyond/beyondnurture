@@ -42,8 +42,7 @@ function BookInner() {
         return;
       }
       setUserId(user.id);
-      const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      setIsCustomer(me?.role === "customer");
+      setIsCustomer(user.id !== id);
       const { data: sa } = await supabase.from("stripe_accounts").select("card_last4").eq("user_id", user.id).maybeSingle();
       setHasCard(!!sa?.card_last4);
       const { data } = await supabase
@@ -106,7 +105,7 @@ function BookInner() {
             This provider isn&apos;t available. <Link href="/providers" className="underline">Back to providers</Link>
           </p>
         ) : !isCustomer ? (
-          <p>Provider accounts can&apos;t book care. Sign up with a customer account to book.</p>
+          <p>This is your own listing, so you can&apos;t book it. Browse other caregivers to book care.</p>
         ) : (
           <>
             <h1 className="text-4xl font-extrabold">Book {provider.display_name}</h1>

@@ -6,8 +6,8 @@ export default function About() {
   return (
     <PageShell title="About Beyond Nurture" intro="A neighbourhood marketplace for the people and pets you care about most.">
       <p>
-        Beyond Nurture connects people who need care with trusted caregivers who live nearby. We start with pet care and
-        house care, and we are adding child care and elderly care as we grow.
+        Beyond Nurture connects people who need care with trusted caregivers who live nearby. We offer pet care, house care,
+        child care and elderly care, and one account lets you both book care and give care.
       </p>
       <h2>Why we built it</h2>
       <p>

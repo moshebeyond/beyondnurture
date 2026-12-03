@@ -19,7 +19,7 @@ export default function Terms() {
       <ul>
         <li>You must be at least 18 and able to enter a binding contract.</li>
         <li>Give accurate information and keep it up to date. Keep your password secret and tell us if you think your account was accessed without permission.</li>
-        <li>You may hold one account per role unless we agree otherwise.</li>
+        <li>You may hold one account. The same account can book care and, once approved, give care.</li>
       </ul>
       <h2>3. Caregivers</h2>
       <ul>

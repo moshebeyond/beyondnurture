@@ -13,8 +13,7 @@ export async function POST(req: Request) {
 async function handle(req: Request) {
   const user = await getUser(req);
   if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
-  const { data: prof } = await admin.from("profiles").select("role, full_name").eq("id", user.id).maybeSingle();
-  if (prof?.role !== "customer") return Response.json({ error: "Only customers save a card." }, { status: 403 });
+  const { data: prof } = await admin.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
 
   const { data: row } = await admin.from("stripe_accounts").select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
   let customerId = row?.stripe_customer_id ?? null;
