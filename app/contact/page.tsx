@@ -61,7 +61,7 @@ export default function Contact() {
           </label>
           <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={(e) => setTrap(e.target.value)} className="hidden" name="website" />
           {error && <p role="alert" className="text-red-700">{error}</p>}
-          <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
             {busy ? "Sending..." : "Send message"}
           </button>
           <p className="text-sm text-[#5B6B5F]">In an emergency, call 911. This form is not monitored around the clock.</p>

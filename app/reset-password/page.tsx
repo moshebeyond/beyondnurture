@@ -50,7 +50,7 @@ export default function ResetPassword() {
               <input className={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
             </label>
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
+            <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Saving..." : "Save new password"}
             </button>
           </form>

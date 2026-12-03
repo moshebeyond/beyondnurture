@@ -7,7 +7,7 @@ import WaitlistForm from "./WaitlistForm";
 import HeroBanners from "./HeroBanners";
 
 const serif = { fontFamily: "var(--font-display), serif" };
-const GOLD = "#B85530";
+const GOLD = "#E0662F";
 
 // Drop real photos into /public/photos (hero, pet, house, child, elderly .jpg)
 // and they appear automatically; until then a soft illustrated panel is shown.
@@ -18,7 +18,7 @@ function photo(name: string) {
 
 const goldStroke = {
   fill: "none",
-  stroke: "#2F4F43",
+  stroke: "#0F6E59",
   strokeWidth: 1.8,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
@@ -90,7 +90,7 @@ export default function Home() {
       {/* Hero */}
       <section
         className="relative overflow-hidden"
-        style={{ background: "linear-gradient(180deg,#EEF1E6,#E6EBDA)" }}
+        style={{ background: "linear-gradient(180deg,#EAF4EE,#DCEDE4)" }}
       >
         <svg
           className="pointer-events-none absolute bottom-0 left-0 w-full"
@@ -99,8 +99,8 @@ export default function Home() {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path d="M0 90C200 40 360 120 560 80s360-70 640 0" fill="none" stroke="#E0956E" strokeOpacity=".55" strokeWidth="1.5" />
-          <path d="M0 105C220 60 380 128 580 96s340-60 620-6" fill="none" stroke="#E0956E" strokeOpacity=".35" strokeWidth="1.5" />
+          <path d="M0 90C200 40 360 120 560 80s360-70 640 0" fill="none" stroke="#FF9B6B" strokeOpacity=".55" strokeWidth="1.5" />
+          <path d="M0 105C220 60 380 128 580 96s340-60 620-6" fill="none" stroke="#FF9B6B" strokeOpacity=".35" strokeWidth="1.5" />
         </svg>
 
         <HeroBanners photos={{ hero: photo("hero"), pet: photo("pet"), house: photo("house"), child: photo("child"), elderly: photo("elderly") }} />
@@ -108,7 +108,7 @@ export default function Home() {
 
       {/* Services */}
       <section className="relative z-10 mx-auto -mt-24 max-w-6xl px-5 pb-16 sm:px-16">
-        <h2 className="mb-5 text-center text-[28px] font-medium text-[#2F4F43] sm:text-[32px]" style={serif}>
+        <h2 className="mb-5 text-center text-[28px] font-medium text-[#0F6E59] sm:text-[32px]" style={serif}>
           Choose the service you need now
         </h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -119,7 +119,7 @@ export default function Home() {
                 key={s.key}
                 href={`/providers?service=${s.service}`}
                 aria-label={`Find ${s.name} caregivers`}
-                className="group block cursor-pointer rounded-3xl border-2 border-[#E0956E]/60 bg-white p-3 shadow-[0_16px_30px_-18px_rgba(138,60,20,.55)] transition duration-200 hover:-translate-y-1.5 hover:border-[#B85530] hover:shadow-[0_26px_40px_-18px_rgba(138,60,20,.7)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#B85530]"
+                className="group block cursor-pointer rounded-3xl border-2 border-[#FF9B6B]/60 bg-white p-3 shadow-[0_16px_30px_-18px_rgba(138,60,20,.55)] transition duration-200 hover:-translate-y-1.5 hover:border-[#E0662F] hover:shadow-[0_26px_40px_-18px_rgba(138,60,20,.7)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#E0662F]"
               >
                 <div className="h-[170px] overflow-hidden rounded-2xl">
                   <div
@@ -135,7 +135,7 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="px-2 pb-2 pt-2 text-center">
-                  <h3 className="text-[24px] font-medium text-[#2F4F43]" style={serif}>
+                  <h3 className="text-[24px] font-medium text-[#0F6E59]" style={serif}>
                     {s.name}
                   </h3>
                   <span
@@ -153,7 +153,7 @@ export default function Home() {
       </section>
 
       {/* Trust strip */}
-      <section className="bg-[#2F4F43] text-[#EFE8D8]">
+      <section className="bg-[#0F6E59] text-[#EFE8D8]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 px-5 py-5 text-[15px] font-medium sm:flex-row sm:gap-12">
           <span>• Verified &amp; background-checked</span>
           <span>• Honest ratings &amp; reply times</span>
@@ -161,9 +161,9 @@ export default function Home() {
       </section>
 
       {/* Waitlist */}
-      <section className="bg-[#EEF1E6] text-[#26332B]">
+      <section className="bg-[#EAF4EE] text-[#26332B]">
         <div className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-16">
-          <h2 className="text-[34px] font-medium text-[#2F4F43] sm:text-[40px]" style={serif}>
+          <h2 className="text-[34px] font-medium text-[#0F6E59] sm:text-[40px]" style={serif}>
             Be first in line
           </h2>
           <p className="mx-auto mt-3 max-w-md text-[#3E4D43]">

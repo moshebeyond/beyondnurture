@@ -26,9 +26,9 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
   }
 
   void variant;
-  const text = "text-[#2F4F43]";
+  const text = "text-[#0F6E59]";
   const button = "text-white shadow-[0_4px_10px_-4px_rgba(120,50,20,.6)]";
-  const goldBg = { background: "#B85530" };
+  const goldBg = { background: "#E0662F" };
 
   const linkCls = "whitespace-nowrap";
   const links = loggedIn ? (
@@ -50,7 +50,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
       <nav className={`mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-3 px-4 sm:h-[84px] sm:px-16 ${text}`}>
         <Link
           href="/"
-          className="flex items-center gap-2 whitespace-nowrap text-[19px] font-medium text-[#2F4F43] sm:gap-2.5 sm:text-[28px]"
+          className="flex items-center gap-2 whitespace-nowrap text-[19px] font-medium text-[#0F6E59] sm:gap-2.5 sm:text-[28px]"
           style={serif}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,7 +82,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
         </div>
       </nav>
       {/* Phones and tablets: the links sit in a scrollable row under the logo */}
-      <div className={`flex gap-5 overflow-x-auto whitespace-nowrap border-t border-[#EEF1E6] px-4 py-2.5 text-[14px] font-medium lg:hidden ${text}`}>
+      <div className={`flex gap-5 overflow-x-auto whitespace-nowrap border-t border-[#EAF4EE] px-4 py-2.5 text-[14px] font-medium lg:hidden ${text}`}>
         {links}
       </div>
     </div>

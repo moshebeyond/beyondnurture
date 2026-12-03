@@ -120,7 +120,7 @@ export default function ProfileEditor() {
     <main className="min-h-screen bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-10">
-        <Link href="/dashboard" className="text-sm font-semibold text-[#2F4F43] underline">Back to dashboard</Link>
+        <Link href="/dashboard" className="text-sm font-semibold text-[#0F6E59] underline">Back to dashboard</Link>
         <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>
@@ -138,7 +138,7 @@ export default function ProfileEditor() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo} alt="Your profile" className="h-20 w-20 rounded-full object-cover" />
               ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#B85530] text-3xl font-semibold text-white">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#E0662F] text-3xl font-semibold text-white">
                   {name.trim().charAt(0).toUpperCase() || "?"}
                 </div>
               )}
@@ -200,8 +200,8 @@ export default function ProfileEditor() {
             </div>
 
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            {msg && <p role="status" className="font-semibold text-[#2F4F43]">{msg}</p>}
-            <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
+            {msg && <p role="status" className="font-semibold text-[#0F6E59]">{msg}</p>}
+            <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Saving..." : "Save profile"}
             </button>
           </form>

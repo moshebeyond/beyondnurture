@@ -60,7 +60,7 @@ export default function BecomeCaregiver() {
               <textarea className={field} rows={4} maxLength={1000} value={bio} onChange={(e) => setBio(e.target.value)} />
             </label>
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            <button disabled={busy} className="rounded-full bg-[#2F4F43] px-6 py-3 font-semibold text-white">
+            <button disabled={busy} className="rounded-full bg-[#0F6E59] px-6 py-3 font-semibold text-white">
               {busy ? "Creating..." : "Create my listing"}
             </button>
           </form>

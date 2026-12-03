@@ -130,7 +130,7 @@ function BookInner() {
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
               <p className="text-sm text-[#5B6B5F]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              <button disabled={busy} className="rounded-full bg-[#2F4F43] py-3 text-lg font-semibold text-white disabled:opacity-60">
+              <button disabled={busy} className="rounded-full bg-[#0F6E59] py-3 text-lg font-semibold text-white disabled:opacity-60">
                 {busy ? "Sending..." : "Send booking request"}
               </button>
             </form>

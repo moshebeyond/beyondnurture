@@ -179,7 +179,7 @@ export default function Providers() {
               <button
                 key={c}
                 onClick={() => setWhere(c)}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${where.trim().toLowerCase() === c.toLowerCase() ? "border-[#2F4F43] bg-[#2F4F43] text-white" : "border-[#D9DFCB] bg-white"}`}
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${where.trim().toLowerCase() === c.toLowerCase() ? "border-[#0F6E59] bg-[#0F6E59] text-white" : "border-[#D9DFCB] bg-white"}`}
               >
                 {c}
               </button>
@@ -213,7 +213,7 @@ export default function Providers() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.photo_url} alt="" className="h-14 w-14 rounded-full object-cover" />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#B85530] text-xl font-semibold text-white">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E0662F] text-xl font-semibold text-white">
                       {p.display_name.charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -224,13 +224,13 @@ export default function Providers() {
                     </p>
                   </div>
                 </div>
-                <p className="mt-2 text-sm font-semibold text-[#2F4F43]">{bits.join(" · ")}</p>
+                <p className="mt-2 text-sm font-semibold text-[#0F6E59]">{bits.join(" · ")}</p>
                 {p.bio && <p className="mt-2">{p.bio}</p>}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <p className="font-semibold">${p.hourly_rate}/hr</p>
                   <div className="flex gap-2">
-                    <button onClick={() => startChat(p.id)} className="rounded-full border border-[#2F4F43] px-5 py-2 font-semibold text-[#2F4F43]">Message</button>
-                    <Link href={`/book/${p.id}`} className="rounded-full bg-[#2F4F43] px-5 py-2 font-semibold text-white">Book</Link>
+                    <button onClick={() => startChat(p.id)} className="rounded-full border border-[#0F6E59] px-5 py-2 font-semibold text-[#0F6E59]">Message</button>
+                    <Link href={`/book/${p.id}`} className="rounded-full bg-[#0F6E59] px-5 py-2 font-semibold text-white">Book</Link>
                   </div>
                 </div>
               </article>

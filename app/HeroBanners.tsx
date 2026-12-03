@@ -18,14 +18,14 @@ const Check = ({ c }: { c: string }) => (
 function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
   return [
     // 1. Speed — bold dark type, big number
-    <div key="speed" className={`${shell} grid items-center gap-6 bg-[#26403A] p-7 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]`}>
+    <div key="speed" className={`${shell} grid items-center gap-6 bg-[#0F6E59] p-7 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]`}>
       <div>
-        <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#F2B58F]">Beyond Nurture</p>
+        <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#FFB38A]">Beyond Nurture</p>
         <h1 className="mt-3 text-[40px] font-medium leading-[1.02] tracking-tight sm:text-[64px]" style={serif}>Right when you need it.</h1>
         <p className="mt-4 max-w-[460px] text-[17px] leading-relaxed text-white/80">Pet, house, child and elderly care from trusted people nearby.</p>
       </div>
       <div className="flex items-center gap-5 md:justify-center">
-        <div className="text-[88px] font-medium leading-none text-[#F2B58F] sm:text-[120px]" style={serif}>2</div>
+        <div className="text-[88px] font-medium leading-none text-[#FFB38A] sm:text-[120px]" style={serif}>2</div>
         <div className="text-[22px] font-medium leading-tight sm:text-[26px]">minutes<br />to book a<br />caregiver</div>
       </div>
     </div>,
@@ -40,7 +40,7 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
           ["3", "Job done", "Your caregiver is paid after you confirm."],
         ].map(([n, t, d]) => (
           <div key={n} className="rounded-2xl bg-white p-5 shadow-[0_10px_24px_-16px_rgba(120,60,20,.5)]">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D9552B] text-[18px] font-semibold text-white">{n}</div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E0662F] text-[18px] font-semibold text-white">{n}</div>
             <div className="mt-3 text-[19px] font-semibold text-[#7A3E12]">{t}</div>
             <p className="mt-1 text-[15px] leading-snug text-[#6B4226]">{d}</p>
           </div>
@@ -49,28 +49,28 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
     </div>,
 
     // 3. Trust — full-bleed photo with overlay
-    <div key="trust" className={`${shell} relative flex items-end`} style={cover(p.hero, "#2F4F43")}>
+    <div key="trust" className={`${shell} relative flex items-end`} style={cover(p.hero, "#0F6E59")}>
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/5" />
       <div className="relative w-full p-7 text-white sm:p-12">
         <h2 className="max-w-[560px] text-[34px] font-medium leading-[1.05] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
         <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium sm:flex-row sm:flex-wrap sm:gap-x-7">
           {["ID-verified caregivers", "Honest ratings and reviews", "Message before you book"].map((t) => (
-            <li key={t} className="flex items-center gap-2"><Check c="#F2B58F" />{t}</li>
+            <li key={t} className="flex items-center gap-2"><Check c="#FFB38A" />{t}</li>
           ))}
         </ul>
       </div>
     </div>,
 
     // 4. Cancellation — big badge
-    <div key="cancel" className={`${shell} grid items-center gap-7 bg-[#C4572E] p-7 text-white sm:p-12 md:grid-cols-[auto_1fr]`}>
-      <div className="mx-auto flex h-[170px] w-[170px] flex-col items-center justify-center rounded-full border-[6px] border-white/90 bg-[#A8431F] text-center sm:h-[210px] sm:w-[210px]">
+    <div key="cancel" className={`${shell} grid items-center gap-7 bg-[#E0662F] p-7 text-white sm:p-12 md:grid-cols-[auto_1fr]`}>
+      <div className="mx-auto flex h-[170px] w-[170px] flex-col items-center justify-center rounded-full border-[6px] border-white/90 bg-[#C2531F] text-center sm:h-[210px] sm:w-[210px]">
         <span className="text-[54px] font-medium leading-none sm:text-[68px]" style={serif}>Free</span>
         <span className="mt-1 text-[13px] font-semibold uppercase tracking-[.18em]">cancellation</span>
       </div>
       <div>
         <h2 className="text-[34px] font-medium leading-[1.05] sm:text-[52px]" style={serif}>Plans change. We get it.</h2>
         <p className="mt-4 max-w-[480px] text-[17px] leading-relaxed text-white/90">Every caregiver shows their free-cancellation window on their profile, so you know before you book.</p>
-        <Link href="/providers" tabIndex={tab(3)} className="mt-6 inline-block rounded-xl bg-white px-7 py-3.5 text-[16px] font-semibold text-[#A8431F]">See caregivers</Link>
+        <Link href="/providers" tabIndex={tab(3)} className="mt-6 inline-block rounded-xl bg-white px-7 py-3.5 text-[16px] font-semibold text-[#C2531F]">See caregivers</Link>
       </div>
     </div>,
 
@@ -134,7 +134,7 @@ export default function HeroBanners({ photos }: { photos: Photos }) {
       </div>
 
       <div className="mt-6 flex items-center justify-center gap-3">
-        <button onClick={() => go(i - 1)} aria-label="Previous banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#2F4F43]">‹</button>
+        <button onClick={() => go(i - 1)} aria-label="Previous banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#0F6E59]">‹</button>
         <div className="flex gap-2">
           {list.map((_, k) => (
             <button
@@ -142,11 +142,11 @@ export default function HeroBanners({ photos }: { photos: Photos }) {
               onClick={() => go(k)}
               aria-label={`Show banner ${k + 1}`}
               aria-current={k === i}
-              className={`h-2.5 rounded-full transition-all ${k === i ? "w-7 bg-[#B85530]" : "w-2.5 bg-[#C9D3BD]"}`}
+              className={`h-2.5 rounded-full transition-all ${k === i ? "w-7 bg-[#E0662F]" : "w-2.5 bg-[#C9D3BD]"}`}
             />
           ))}
         </div>
-        <button onClick={() => go(i + 1)} aria-label="Next banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#2F4F43]">›</button>
+        <button onClick={() => go(i + 1)} aria-label="Next banner" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9DFCB] bg-white/80 text-[#0F6E59]">›</button>
       </div>
     </div>
   );
