@@ -34,9 +34,9 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
   const links = loggedIn ? (
     <>
       <Link href="/providers" className={linkCls}>Find care</Link>
-      <Link href="/dashboard?view=caregiver" className={linkCls}>Caregiver dashboard</Link>
+      <Link href="/dashboard" className={linkCls}>My bookings</Link>
       <Link href="/messages" className={linkCls}>Messages</Link>
-      <Link href="/dashboard" className={linkCls}>Dashboard</Link>
+      <Link href="/dashboard?view=caregiver" className={linkCls}>Caregiver dashboard</Link>
     </>
   ) : (
     <>
