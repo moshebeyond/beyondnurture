@@ -16,6 +16,10 @@ function photo(name: string) {
   return fs.existsSync(file) ? `/photos/${name}.jpg` : null;
 }
 
+// Cut-out illustrations sit on a soft tint (multiply hides the white background).
+const CUT_TINT: Record<string, string> = { pet: "#FFE1D2", house: "#DDEBD9", child: "#FBEBC4", elderly: "#D6E9E2" };
+const CUT_POS: Record<string, string> = { house: "68% 50%", pet: "50% 40%", child: "50% 55%", elderly: "50% 40%" };
+
 const goldStroke = {
   fill: "none",
   stroke: "#0F6E59",
@@ -121,10 +125,10 @@ export default function Home() {
                 aria-label={`Find ${s.name} caregivers`}
                 className="group block cursor-pointer rounded-3xl border-2 border-[#FF9B6B]/60 bg-white p-3 shadow-[0_16px_30px_-18px_rgba(138,60,20,.55)] transition duration-200 hover:-translate-y-1.5 hover:border-[#E0662F] hover:shadow-[0_26px_40px_-18px_rgba(138,60,20,.7)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#E0662F]"
               >
-                <div className="h-[170px] overflow-hidden rounded-2xl">
+                <div className="h-[170px] overflow-hidden rounded-2xl" style={{ background: CUT_TINT[s.key] ?? "#E3EAD6" }}>
                   <div
-                    className="h-full w-full transition duration-300 group-hover:scale-105"
-                    style={{ background: img ? `url(${img}) center/cover` : s.tint }}
+                    className="h-full w-full mix-blend-multiply transition duration-300 group-hover:scale-105"
+                    style={{ background: `url(/photos/cut-${s.key}.jpg) ${CUT_POS[s.key] ?? "center"}/cover no-repeat` }}
                   />
                 </div>
                 <div className="relative -mt-8 flex justify-center">

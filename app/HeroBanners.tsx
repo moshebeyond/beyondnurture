@@ -10,6 +10,8 @@ const AUTO_MS = 6000;
 const shell = "min-h-[360px] overflow-hidden rounded-[32px] sm:min-h-[360px]";
 const cover = (u: string | null | undefined, fallback = "#cfd8c4") => ({ background: u ? `url(${u}) center/cover` : fallback });
 
+const TINT: Record<string, string> = { pet: "#FFE1D2", house: "#DDEBD9", child: "#FBEBC4", elderly: "#D6E9E2" };
+const POS: Record<string, string> = { house: "68% 50%", pet: "50% 40%", child: "50% 55%", elderly: "50% 40%" };
 const Check = ({ c }: { c: string }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={c} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
@@ -50,17 +52,17 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
       </div>
     </div>,
 
-    // 3. Trust — full-bleed photo with overlay
-    <div key="trust" className={`${shell} relative flex items-end`} style={cover(p.hero, "#0F6E59")}>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/5" />
-      <div className="relative w-full p-7 text-white sm:p-12">
-        <h2 className="max-w-[560px] text-[34px] font-medium leading-[1.05] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
-        <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium sm:flex-row sm:flex-wrap sm:gap-x-7">
+    // 3. Trust — cut-out family on a soft panel
+    <div key="trust" className={`${shell} grid items-center gap-4 bg-[#E3F0E8] p-7 sm:p-12 md:grid-cols-2`}>
+      <div>
+        <h2 className="max-w-[460px] text-[34px] font-medium leading-[1.05] text-[#0F6E59] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
+        <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium text-[#0F6E59]">
           {["ID-verified caregivers", "Honest ratings and reviews", "Message before you book"].map((t) => (
-            <li key={t} className="flex items-center gap-2"><Check c="#FFB38A" />{t}</li>
+            <li key={t} className="flex items-center gap-2"><Check c="#E0662F" />{t}</li>
           ))}
         </ul>
       </div>
+      <div className="h-[190px] w-full mix-blend-multiply sm:h-[300px]" style={{ background: "url(/photos/cut-family.jpg) center/cover no-repeat" }} />
     </div>,
 
     // 4. Cancellation — big badge
@@ -84,7 +86,9 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
       </div>
       <div className="order-1 grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 md:order-2">
         {["pet", "house", "child", "elderly"].map((k, n) => (
-          <div key={k} className={`h-[130px] rounded-xl border-[3px] border-white shadow-md sm:h-[140px] sm:rounded-2xl ${n % 2 ? "sm:mt-4" : ""}`} style={cover(p[k], "#d9d3ea")} />
+          <div key={k} className={`h-[130px] overflow-hidden rounded-xl border-[3px] border-white shadow-md sm:h-[140px] sm:rounded-2xl ${n % 2 ? "sm:mt-4" : ""}`} style={{ background: TINT[k] }}>
+            <div className="h-full w-full mix-blend-multiply" style={{ background: `url(/photos/cut-${k}.jpg) ${POS[k]}/cover no-repeat` }} />
+          </div>
         ))}
       </div>
     </div>,
