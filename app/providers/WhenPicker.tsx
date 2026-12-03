@@ -11,8 +11,6 @@ const TIMES = Array.from({ length: 96 }, (_, i) => i * 15).filter((m) => m >= 36
 // Calendar popup with a time dropdown, same look as the booking page.
 export default function WhenPicker({ date, time, onChange }: { date: string; time: string; onChange: (date: string, time: string) => void }) {
   const [open, setOpen] = useState(false);
-  const now = new Date();
-  const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
@@ -20,13 +18,9 @@ export default function WhenPicker({ date, time, onChange }: { date: string; tim
     return () => document.removeEventListener("mousedown", h);
   }, []);
 
-  const first = new Date(view.y, view.m, 1).getDay();
-  const count = new Date(view.y, view.m + 1, 0).getDate();
-  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const label = date
     ? `${new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${time ? `, ${t12(Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)))}` : ""}`
     : "Any day";
-  const step = (n: number) => setView((v) => { const d = new Date(v.y, v.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
 
   return (
     <div className="relative" ref={ref}>
@@ -34,6 +28,20 @@ export default function WhenPicker({ date, time, onChange }: { date: string; tim
         {label}
       </button>
       {open && (
+        <Panel date={date} time={time} onChange={onChange} close={() => setOpen(false)} />
+      )}
+    </div>
+  );
+}
+
+function Panel({ date, time, onChange, close }: { date: string; time: string; onChange: (d: string, t: string) => void; close: () => void }) {
+  const [now] = useState(() => new Date());
+  const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  const first = new Date(view.y, view.m, 1).getDay();
+  const count = new Date(view.y, view.m + 1, 0).getDate();
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const step = (n: number) => setView((v) => { const d = new Date(v.y, v.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
+  return (
         <div className="absolute left-0 z-30 mt-2 w-[19rem] max-w-[90vw] rounded-2xl border border-[#D9DFCB] bg-white p-4 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
             <button type="button" aria-label="Previous month" onClick={() => step(-1)} className="rounded-full px-3 py-1 text-lg">‹</button>
@@ -72,10 +80,8 @@ export default function WhenPicker({ date, time, onChange }: { date: string; tim
           </label>
           <div className="mt-3 flex justify-between">
             <button type="button" onClick={() => onChange("", "")} className="text-sm font-semibold underline">Clear</button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-[#107C65] px-5 py-1.5 text-sm font-semibold text-white">Done</button>
+            <button type="button" onClick={close} className="rounded-full bg-[#107C65] px-5 py-1.5 text-sm font-semibold text-white">Done</button>
           </div>
         </div>
-      )}
-    </div>
   );
 }
