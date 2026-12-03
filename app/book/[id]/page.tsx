@@ -7,6 +7,7 @@ import Link from "next/link";
 import SiteNav from "../../SiteNav";
 import { supabase, SERVICES, type Service } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
+import Scheduler from "./Scheduler";
 import { loginHref } from "@/lib/redirect";
 
 type Provider = {
@@ -28,8 +29,9 @@ function BookInner() {
   const [userId, setUserId] = useState<string | null>(null);
   const [isCustomer, setIsCustomer] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [when, setWhen] = useState("");
-  const [hours, setHours] = useState("2");
+  const [startIso, setStartIso] = useState<string | null>(null);
+  const [h, setH] = useState(2);
+  const [avail, setAvail] = useState<{ weekday: number; start_time: string; end_time: string }[]>([]);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [hoursList, setHoursList] = useState<string[]>([]);
@@ -69,13 +71,13 @@ function BookInner() {
         .select("weekday, start_time, end_time")
         .eq("provider_id", id)
         .order("weekday");
+      setAvail((av ?? []) as { weekday: number; start_time: string; end_time: string }[]);
       const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
       setHoursList((av ?? []).map((a) => `${DAYS[a.weekday]} ${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)}`));
       setLoading(false);
     })();
   }, [id, router]);
 
-  const h = Number(hours);
   const total = provider && h > 0 ? (provider.hourly_rate * h).toFixed(2) : null;
 
   async function addCard() {
@@ -93,10 +95,9 @@ function BookInner() {
     e.preventDefault();
     setError("");
     if (!provider || !userId) return;
-    if (!when) return setError("Please choose a date and time.");
-    const start = new Date(when);
+    if (!startIso) return setError("Please choose a day and a start time.");
+    const start = new Date(startIso);
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
-    if (!(h > 0 && h <= 12)) return setError("Hours must be between 1 and 12.");
     if (!hasCard) return setError("Please add a payment card first. You are only charged when the caregiver accepts.");
     setBusy(true);
     const { error: err } = await supabase.from("bookings").insert({
@@ -150,19 +151,14 @@ function BookInner() {
               </div>
             )}
             <form onSubmit={submit} className="mt-6 grid gap-4">
-              <label className="grid gap-1 font-semibold">Date and time
-                <input className={field} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
-              </label>
-              <label className="grid gap-1 font-semibold">Hours
-                <input className={field} type="number" min={1} max={12} step={0.5} value={hours} onChange={(e) => setHours(e.target.value)} />
-              </label>
+              <Scheduler providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
               <p className="text-sm text-[#5B6B5F]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              <button disabled={busy || !hasCard} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
+              <button disabled={busy || !hasCard || !startIso} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
                 {busy ? "Sending..." : "Send booking request"}
               </button>
             </form>
