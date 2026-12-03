@@ -229,9 +229,29 @@ export default function Dashboard() {
             )}
 
             {view === "seeker" && (
-              <Link href="/providers" className="mt-6 inline-block rounded-full bg-[#2F4F43] px-6 py-2 font-semibold text-white">
-                Find a caregiver
-              </Link>
+              <div className="mt-6">
+                <h2 className="text-xl font-bold">What care do you need?</h2>
+                <div className="mt-3 grid grid-cols-2 gap-4">
+                  {([
+                    ["pet", "Pet care", "pet"],
+                    ["house", "House care", "house"],
+                    ["child", "Child care", "child"],
+                    ["senior", "Elderly care", "elderly"],
+                  ] as const).map(([svc, name, photo]) => (
+                    <Link
+                      key={svc}
+                      href={`/providers?service=${svc}`}
+                      className="group overflow-hidden rounded-2xl border border-[#D9DFCB] bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                    >
+                      <div className="h-28 sm:h-36" style={{ background: `url(/photos/${photo}.jpg) center/cover` }} />
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <span className="text-lg font-bold">{name}</span>
+                        <span className="font-semibold text-[#B85530]">Find →</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
             )}
 
             {view === "caregiver" && !isProvider && (
