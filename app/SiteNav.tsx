@@ -10,21 +10,12 @@ const serif = { fontFamily: "var(--font-display), serif" };
 export default function SiteNav({ variant }: { variant?: "band" }) {
   const router = useRouter();
   const [loggedIn, setLoggedIn] = useState(false);
-  const [isCaregiver, setIsCaregiver] = useState(false);
-
   useEffect(() => {
-    async function check(userId?: string) {
-      if (!userId) return setIsCaregiver(false);
-      const { data } = await supabase.from("provider_profiles").select("id").eq("id", userId).maybeSingle();
-      setIsCaregiver(!!data);
-    }
     supabase.auth.getSession().then(({ data }) => {
       setLoggedIn(!!data.session);
-      check(data.session?.user.id);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       setLoggedIn(!!session);
-      check(session?.user.id);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -43,11 +34,7 @@ export default function SiteNav({ variant }: { variant?: "band" }) {
   const links = loggedIn ? (
     <>
       <Link href="/providers" className={linkCls}>Find care</Link>
-      {isCaregiver ? (
-        <Link href="/dashboard?view=caregiver" className={linkCls}>Caregiver dashboard</Link>
-      ) : (
-        <Link href="/become-caregiver" className={linkCls}>Become a caregiver</Link>
-      )}
+      <Link href="/dashboard?view=caregiver" className={linkCls}>Caregiver dashboard</Link>
       <Link href="/messages" className={linkCls}>Messages</Link>
       <Link href="/dashboard" className={linkCls}>Dashboard</Link>
     </>
