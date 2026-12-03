@@ -131,35 +131,31 @@ export default function Home() {
                 key={s.key}
                 href={`/providers?service=${s.service}`}
                 aria-label={`Find ${s.name} caregivers`}
-                className="block rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-[0_14px_28px_-20px_rgba(138,104,30,.6)] transition hover:-translate-y-1 hover:shadow-[0_20px_34px_-18px_rgba(138,104,30,.7)]"
+                className="group block cursor-pointer rounded-3xl border-2 border-[#E0956E]/60 bg-white p-3 shadow-[0_16px_30px_-18px_rgba(138,60,20,.55)] transition duration-200 hover:-translate-y-1.5 hover:border-[#B85530] hover:shadow-[0_26px_40px_-18px_rgba(138,60,20,.7)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#B85530]"
               >
-                <div
-                  className="h-[150px] rounded-2xl"
-                  style={{
-                    background: img ? `url(${img}) center/cover` : s.tint,
-                  }}
-                />
-                <div className="relative -mt-7 flex justify-center">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-[#F6E3D8]">
-                    <svg viewBox="0 0 24 24" width="26" height="26" {...goldStroke} aria-hidden="true">
+                <div className="h-[170px] overflow-hidden rounded-2xl">
+                  <div
+                    className="h-full w-full transition duration-300 group-hover:scale-105"
+                    style={{ background: img ? `url(${img}) center/cover` : s.tint }}
+                  />
+                </div>
+                <div className="relative -mt-8 flex justify-center">
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-[#F6E3D8]">
+                    <svg viewBox="0 0 24 24" width="30" height="30" {...goldStroke} aria-hidden="true">
                       {s.icon}
                     </svg>
                   </span>
                 </div>
-                <div className="px-3 pb-4 pt-2 text-center">
-                  <h3 className="text-[22px] font-medium text-[#2F4F43]" style={serif}>
+                <div className="px-2 pb-2 pt-2 text-center">
+                  <h3 className="text-[24px] font-medium text-[#2F4F43]" style={serif}>
                     {s.name}
                   </h3>
-                  {s.soon && (
-                    <span className="mt-1 inline-block rounded-full bg-[#F6E3D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4524]">
-                      Coming soon
-                    </span>
-                  )}
-                  <p className="mt-2 text-[14px] leading-relaxed text-[#5B6B5F]">
-                    {s.text}
-                  </p>
-                  <span className="mt-3 inline-block text-[14px] font-semibold" style={{ color: GOLD }}>
-                    Find a caregiver →
+                  <span
+                    className="mt-3 flex items-center justify-center gap-2 rounded-full py-3 text-[16px] font-semibold text-white shadow-[0_8px_16px_-8px_rgba(120,50,20,.7)] transition group-hover:brightness-110"
+                    style={{ background: GOLD }}
+                  >
+                    Choose
+                    <span aria-hidden="true" className="transition group-hover:translate-x-1">→</span>
                   </span>
                 </div>
               </Link>
