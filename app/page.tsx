@@ -16,9 +16,8 @@ function photo(name: string) {
   return fs.existsSync(file) ? `/photos/${name}.jpg` : null;
 }
 
-// Cut-out illustrations sit on a soft tint (multiply hides the white background).
-const CUT_TINT: Record<string, string> = { pet: "#FFE1D2", house: "#DDEBD9", child: "#FBEBC4", elderly: "#D6E9E2" };
-const CUT_POS: Record<string, string> = { house: "68% 50%", pet: "50% 40%", child: "50% 55%", elderly: "50% 40%" };
+// Cut-out stickers: how wide each one is relative to its card (they stick out above and to the sides).
+const STICK_W: Record<string, number> = { house: 88, pet: 92, child: 120, elderly: 114 };
 
 const goldStroke = {
   fill: "none",
@@ -115,23 +114,27 @@ export default function Home() {
         <h2 className="mb-5 text-center text-[28px] font-medium text-[#0F6E59] sm:text-[32px]" style={serif}>
           Choose the service you need now
         </h2>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-x-5 gap-y-16 pt-14 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((s) => {
-            const img = photo(s.key);
-            return (
+                        return (
               <Link
                 key={s.key}
                 href={`/providers?service=${s.service}`}
                 aria-label={`Find ${s.name} caregivers`}
                 className="group block cursor-pointer rounded-3xl border-2 border-[#FF9B6B]/60 bg-white p-3 shadow-[0_16px_30px_-18px_rgba(138,60,20,.55)] transition duration-200 hover:-translate-y-1.5 hover:border-[#E0662F] hover:shadow-[0_26px_40px_-18px_rgba(138,60,20,.7)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#E0662F]"
               >
-                <div className="h-[170px] overflow-hidden rounded-2xl" style={{ background: CUT_TINT[s.key] ?? "#E3EAD6" }}>
-                  <div
-                    className="h-full w-full mix-blend-multiply transition duration-300 group-hover:scale-105"
-                    style={{ background: `url(/photos/cut-${s.key}.jpg) ${CUT_POS[s.key] ?? "center"}/cover no-repeat` }}
-                  />
+                <div className="relative h-[130px]">
+                  <div className="absolute inset-x-0 bottom-0 flex justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/photos/cut-${s.key}.webp`}
+                      alt=""
+                      className="sticker max-w-none shrink-0 transition duration-300 group-hover:-translate-y-2 group-hover:scale-[1.04]"
+                      style={{ width: `${STICK_W[s.key] ?? 100}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="relative -mt-8 flex justify-center">
+                <div className="relative mt-3 flex justify-center">
                   <span className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-[#F6E3D8]">
                     <svg viewBox="0 0 24 24" width="30" height="30" {...goldStroke} aria-hidden="true">
                       {s.icon}

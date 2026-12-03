@@ -10,8 +10,6 @@ const AUTO_MS = 6000;
 const shell = "min-h-[360px] overflow-hidden rounded-[32px] sm:min-h-[360px]";
 const cover = (u: string | null | undefined, fallback = "#cfd8c4") => ({ background: u ? `url(${u}) center/cover` : fallback });
 
-const TINT: Record<string, string> = { pet: "#FFE1D2", house: "#DDEBD9", child: "#FBEBC4", elderly: "#D6E9E2" };
-const POS: Record<string, string> = { house: "68% 50%", pet: "50% 40%", child: "50% 55%", elderly: "50% 40%" };
 const Check = ({ c }: { c: string }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={c} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
@@ -62,7 +60,8 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
           ))}
         </ul>
       </div>
-      <div className="h-[190px] w-full mix-blend-multiply sm:h-[300px]" style={{ background: "url(/photos/cut-family.jpg) center/cover no-repeat" }} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/photos/cut-family.webp" alt="" className="sticker mx-auto h-[190px] w-auto max-w-full object-contain sm:h-[290px]" />
     </div>,
 
     // 4. Cancellation — big badge
@@ -84,11 +83,10 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
         <h2 className="text-[34px] font-medium leading-[1.05] text-[#3E3475] sm:text-[50px]" style={serif}>Four kinds of care. One account.</h2>
         <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-[#4A4170]">Book care for the people and pets you love, and offer care yourself, all from one profile.</p>
       </div>
-      <div className="order-1 grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 md:order-2">
-        {["pet", "house", "child", "elderly"].map((k, n) => (
-          <div key={k} className={`h-[130px] overflow-hidden rounded-xl border-[3px] border-white shadow-md sm:h-[140px] sm:rounded-2xl ${n % 2 ? "sm:mt-4" : ""}`} style={{ background: TINT[k] }}>
-            <div className="h-full w-full mix-blend-multiply" style={{ background: `url(/photos/cut-${k}.jpg) ${POS[k]}/cover no-repeat` }} />
-          </div>
+      <div className="order-1 grid grid-cols-4 items-end gap-2 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-5 md:order-2">
+        {["pet", "house", "child", "elderly"].map((k) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={k} src={`/photos/cut-${k}.webp`} alt="" className="sticker mx-auto h-[130px] w-full object-contain sm:h-[130px]" />
         ))}
       </div>
     </div>,
