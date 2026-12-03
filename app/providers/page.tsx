@@ -143,17 +143,37 @@ export default function Providers() {
       <section className="mx-auto max-w-5xl px-6 py-10">
         <h1 className="text-4xl font-extrabold">Find care</h1>
 
-        <div className="mt-6 grid gap-3 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1fr_1fr_auto]">
-          <label className="grid gap-1 text-sm font-semibold">Service
-            <select className={input} value={service} onChange={(e) => setService(e.target.value as Service | "all")}>
-              <option value="all">All services</option>
-              {LAUNCH_SERVICES.map((s) => (<option key={s} value={s}>{SERVICES[s]}</option>))}
-            </select>
-          </label>
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {([
+            ["senior", "Elderly care", "elderly"],
+            ["child", "Child care", "child"],
+            ["pet", "Pet care", "pet"],
+            ["house", "House care", "house"],
+          ] as const).map(([svc, name, img]) => {
+            const on = service === svc;
+            return (
+              <button
+                key={svc}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setService(on ? "all" : svc)}
+                className={`group flex flex-col items-center rounded-2xl border-2 bg-white px-3 pb-3 pt-2 text-center transition hover:-translate-y-0.5 hover:shadow-md ${on ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}
+              >
+                <div className="flex h-24 items-end justify-center sm:h-28">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/photos/cut-${img}.webp`} alt="" className="sticker max-h-full max-w-full object-contain" />
+                </div>
+                <span className="mt-2 font-bold">{name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 grid gap-3 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_auto]">
           <label className="grid gap-1 text-sm font-semibold">ZIP code
             <input className={input} value={where} inputMode="numeric" maxLength={5} placeholder="ZIP code" aria-required="true" onChange={(e) => setWhere(e.target.value.replace(/\D/g, "").slice(0, 5))} />
           </label>
-          <div className="grid gap-1 text-sm font-semibold sm:col-span-2 lg:col-span-2">When
+          <div className="grid gap-1 text-sm font-semibold ">When
             <WhenPicker date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
           </div>
           <button
