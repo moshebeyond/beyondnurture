@@ -33,7 +33,7 @@ export default function Contact() {
   }
 
   return (
-    <PageShell title="Contact us" intro="Questions, feedback or a problem with a booking? Send us a note.">
+    <PageShell title="Contact us" intro="Questions, feedback or a problem with a booking? Send us a note, or email hello@beyondnurture.com.">
       {done ? (
         <div className="rounded-2xl border border-[#D9DFCB] bg-white p-6">
           <p className="font-semibold">Thank you. Your message is with us.</p>

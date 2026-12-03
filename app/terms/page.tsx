@@ -80,7 +80,7 @@ export default function Terms() {
       <h2>14. Governing law</h2>
       <p>These terms are governed by the laws of the State of New York, without regard to conflict-of-law rules.</p>
       <h2>15. Contact</h2>
-      <p>Questions about these terms? Use our <a href="/contact">contact form</a>.</p>
+      <p>Questions about these terms? Email <a href="mailto:hello@beyondnurture.com">hello@beyondnurture.com</a> or use our <a href="/contact">contact form</a>.</p>
     </PageShell>
   );
 }
