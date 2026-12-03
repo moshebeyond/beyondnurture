@@ -218,7 +218,7 @@ export default function Providers() {
                     </div>
                   )}
                   <div>
-                    <h2 className="text-xl font-bold">{p.display_name}</h2>
+                    <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-bold">{p.display_name}</h2><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#0F6E59]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
                     <p className="text-sm text-[#5B6B5F]">
                       {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi · free cancel {p.cancel_hours} hr
                     </p>

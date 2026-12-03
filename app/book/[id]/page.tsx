@@ -110,6 +110,7 @@ function BookInner() {
         ) : (
           <>
             <h1 className="text-4xl font-extrabold">Book {provider.display_name}</h1>
+            <div className="mt-2"><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#0F6E59]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
             <p className="mt-1 text-[#5B6B5F]">
               {SERVICES[provider.service]} · ${provider.hourly_rate}/hr{provider.city ? ` · ${provider.city}` : ""}
             </p>
