@@ -19,6 +19,8 @@ type Provider = {
   photo_url: string | null;
   travel_radius_miles: number;
   cancel_hours: number;
+  lat: number | null;
+  lng: number | null;
 };
 
 type Stats = {
@@ -65,7 +67,7 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, status)")
+        .select("id, service, hourly_rate, bio, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
@@ -123,7 +125,31 @@ export default function Providers() {
   }
 
   const zipSearch = /^\d{5}$/.test(where.trim());
-  const shown = !zipSearch ? [] : list.filter((p) => {
+  const [here, setHere] = useState<{ zip: string; lat: number; lng: number } | null>(null);
+  const [zipBad, setZipBad] = useState(false);
+  useEffect(() => {
+    const z = where.trim();
+    if (!/^\d{5}$/.test(z)) return;
+    let live = true;
+    fetch(`/api/zip?zip=${z}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!live) return;
+        setZipBad(!j);
+        setHere(j ? { zip: z, lat: j.lat, lng: j.lng } : null);
+      })
+      .catch(() => live && setHere(null));
+    return () => { live = false; };
+  }, [where]);
+  const ready = zipSearch && here?.zip === where.trim();
+  const miles = (aLat: number, aLng: number, bLat: number, bLng: number) => {
+    const R = 3958.8, rad = (d: number) => (d * Math.PI) / 180;
+    const x = Math.sin(rad(bLat - aLat) / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLng - aLng) / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  };
+  const shown = !ready || !here ? [] : list.filter((p) => {
+    if (p.lat == null || p.lng == null) return false;
+    if (miles(here.lat, here.lng, p.lat, p.lng) > p.travel_radius_miles) return false;
     if (service !== "all" && p.service !== service) return false;
     if (date) {
       const wins = windows[p.id] ?? [];
@@ -184,17 +210,18 @@ export default function Providers() {
           </button>
         </div>
 
+        {zipBad && zipSearch && <p role="alert" className="mt-6 text-red-700">We couldn&apos;t find that ZIP code. Please check it.</p>}
         {!zipSearch && (
           <div className="mt-8 rounded-2xl border border-dashed border-[#D9DFCB] p-8 text-center text-[#5B6B5F]">
             Enter your 5-digit ZIP code above to find care near you.
           </div>
         )}
 
-        {zipSearch && loading && <p className="mt-8 text-[#5B6B5F]">Loading caregivers...</p>}
-        {zipSearch && error && <p role="alert" className="mt-8 text-red-700">{error}</p>}
-        {zipSearch && !loading && !error && shown.length === 0 && (
+        {ready && loading && <p className="mt-8 text-[#5B6B5F]">Loading caregivers...</p>}
+        {ready && error && <p role="alert" className="mt-8 text-red-700">{error}</p>}
+        {ready && !loading && !error && shown.length === 0 && (
           <div className="mt-8 rounded-2xl border border-dashed border-[#D9DFCB] p-8 text-center text-[#5B6B5F]">
-            No caregivers match that yet. Try another day, time or city, or{" "}
+            No caregivers cover that ZIP code yet. Try another day or time, or{" "}
             <Link href="/become-caregiver" className="underline">apply as a caregiver</Link>.
           </div>
         )}

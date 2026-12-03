@@ -18,6 +18,7 @@ type Provider = {
   photo_url: string | null;
   travel_radius_miles: number;
   id_verified?: boolean;
+  lat?: number | null;
 };
 type Booking = {
   id: string;
@@ -65,6 +66,7 @@ export default function Dashboard() {
   const [lrate, setLrate] = useState("");
   const [lbio, setLbio] = useState("");
   const [lbusy, setLbusy] = useState(false);
+  const [zip, setZip] = useState("");
   const [lmsg, setLmsg] = useState("");
   const [idStatus, setIdStatus] = useState<string>("");
   const [error, setError] = useState("");
@@ -122,6 +124,12 @@ export default function Dashboard() {
     if (!e) await loadListings(uid);
   }
 
+  async function saveZip() {
+    setLmsg("");
+    const r = await callApi<{ zip: string; city: string }>("/api/provider/zip", { zip });
+    setLmsg(r.ok ? `Saved. You'll show up for customers near ${r.data.city}.` : (r.data as { error?: string }).error ?? "Could not save your ZIP code.");
+  }
+
   async function removeListing(id: string) {
     setLmsg("");
     const { error: e } = await supabase.rpc("remove_listing", { p_listing: id });
@@ -143,11 +151,18 @@ export default function Dashboard() {
       setProfile(p as Profile | null);
       const { data: pp } = await supabase
         .from("provider_profiles")
-        .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified")
+        .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat")
         .eq("id", user.id)
         .maybeSingle();
       setProvider(pp as Provider | null);
       if (pp) await loadListings(user.id);
+      if (pp && pp.lat == null) {
+        const zr = await callApi<{ zip: string }>("/api/provider/zip", {});
+        if (zr.ok) setZip(zr.data.zip);
+      } else if (pp) {
+        const { data: up } = await supabase.from("user_private").select("zip").eq("id", user.id).maybeSingle();
+        setZip(String(up?.zip ?? "").slice(0, 5));
+      }
       if (!pp && new URLSearchParams(window.location.search).get("view") === "caregiver") {
         router.replace("/become-caregiver");
         return;
@@ -253,6 +268,13 @@ export default function Dashboard() {
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-bold">Your listings</h2>
                 <p className="mt-1 text-sm text-[#5B6B5F]">One listing per service, each with its own rate and description. Travels up to {provider.travel_radius_miles} mi.</p>
+                <div className="mt-4 flex flex-wrap items-end gap-2">
+                  <label className="grid gap-1 text-sm font-semibold">Your ZIP code
+                    <input className="w-32 rounded-xl border border-[#D9DFCB] px-3 py-2.5 font-normal" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))} />
+                  </label>
+                  <button type="button" onClick={saveZip} className="rounded-full border border-[#107C65] px-4 py-2.5 text-sm font-semibold text-[#107C65]">Save ZIP</button>
+                  <p className="text-sm text-[#5B6B5F]">Customers within {provider.travel_radius_miles} miles of this ZIP will see you.</p>
+                </div>
                 <div className="mt-4 grid gap-3">
                   {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "")} l={l} onSave={saveListing} onRemove={removeListing} canRemove={listings.length > 1} />)}
                 </div>

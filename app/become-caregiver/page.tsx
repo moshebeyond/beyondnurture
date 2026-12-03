@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { callApi } from "@/lib/api";
 import SiteNav from "../SiteNav";
 import { supabase, SERVICES, type Service } from "@/lib/supabase";
 
@@ -35,6 +36,7 @@ export default function BecomeCaregiver() {
     const { error: err } = await supabase.rpc("become_caregiver", { p_service: service, p_rate: Number(rate), p_bio: bio.trim() });
     setBusy(false);
     if (err) return setError("We couldn't create your listing. Please try again.");
+    await callApi("/api/provider/zip", {});
     router.push("/dashboard?view=caregiver");
   }
 
