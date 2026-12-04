@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../../SiteNav";
@@ -30,6 +30,8 @@ function BookInner() {
   const [isCustomer, setIsCustomer] = useState(true);
   const [loading, setLoading] = useState(true);
   const [guest, setGuest] = useState(false);
+  const guestRef = useRef(false);
+  const [tick, setTick] = useState(0);
   const [startIso, setStartIso] = useState<string | null>(null);
   const [h, setH] = useState(2);
   const [allAvail, setAllAvail] = useState<{ weekday: number; start_time: string; end_time: string; listing_id: string | null }[]>([]);
@@ -44,6 +46,7 @@ function BookInner() {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
       if (!user) {
+        guestRef.current = true;
         setGuest(true);
         setLoading(false);
         return;
@@ -84,7 +87,20 @@ function BookInner() {
       setAllAvail((av ?? []) as { weekday: number; start_time: string; end_time: string; listing_id: string | null }[]);
       setLoading(false);
     })();
-  }, [id, router]);
+  }, [id, router, tick]);
+
+  // If the login finishes restoring after the first check, load the page again instead of staying on the sign-in prompt.
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (session && guestRef.current) {
+        guestRef.current = false;
+        setGuest(false);
+        setLoading(true);
+        setTick((t) => t + 1);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   const chosen = listings.find((l) => l.id === listingId) ?? null;
   const own = allAvail.filter((a) => a.listing_id === listingId);
