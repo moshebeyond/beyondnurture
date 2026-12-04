@@ -50,10 +50,24 @@ a[class*="rounded-lg"]:hover {
 }
 button:disabled { cursor: not-allowed; }
 
-/* Find care: the other service cards fly away when one is chosen */
-@keyframes flyawayL { to { transform: translateX(-140%) rotate(-12deg); opacity: 0; } }
-@keyframes flyawayR { to { transform: translateX(140%) rotate(12deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  @keyframes flyawayL { to { opacity: 0; } }
-  @keyframes flyawayR { to { opacity: 0; } }
+/* Find care: the chosen service card grows and takes over the row */
+.svc-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+.svc-card { transition: opacity 0.4s ease, transform 0.4s ease, background-color 0.3s; cursor: pointer; }
+.svc-card:not(.svc-on):hover { transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgba(18, 65, 63, 0.5); }
+.svc-img { height: 6rem; transition: height 0.5s ease; }
+.svc-name { transition: font-size 0.5s ease; }
+.svc-on { cursor: default; }
+.svc-on .svc-img { height: 11rem; }
+.svc-on .svc-name { font-size: 1.5rem; }
+.svc-off { opacity: 0; transform: scale(0.85); pointer-events: none; }
+.svc-gone { visibility: hidden; }
+.svc-grid[data-picked] .svc-on { grid-column: 1 / -1; }
+.svc-grid[data-picked] .svc-gone { display: none; }
+@media (min-width: 640px) { .svc-img { height: 7rem; } .svc-on .svc-img { height: 14rem; } }
+@media (min-width: 1024px) {
+  .svc-grid { grid-template-columns: repeat(4, 1fr); transition: grid-template-columns 0.5s ease, gap 0.5s ease; }
+  .svc-grid[data-picked] { grid-template-columns: var(--pick-cols); gap: 0; }
+  .svc-grid[data-picked] .svc-on { grid-column: auto; }
+  .svc-grid[data-picked] .svc-gone { display: flex; border-width: 0; padding: 0; }
 }
+@media (prefers-reduced-motion: reduce) { .svc-grid, .svc-card, .svc-img { transition: none !important; } }
