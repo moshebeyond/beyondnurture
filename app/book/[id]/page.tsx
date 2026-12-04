@@ -176,24 +176,6 @@ function BookInner() {
               {chosen ? `${SERVICES[chosen.service]} · $${chosen.hourly_rate}/hr` : ""}{provider.city ? ` · ${provider.city}` : ""}
             </p>
             {chosen?.bio && <p className="mt-2">{chosen.bio}</p>}
-            {listings.length > 1 && (
-              <div className="mt-4">
-                <p className="mb-2 font-semibold">What do you need?</p>
-                <div className="flex flex-wrap gap-2">
-                  {listings.map((l) => (
-                    <button
-                      key={l.id}
-                      type="button"
-                      aria-pressed={l.id === listingId}
-                      onClick={() => setListingId(l.id)}
-                      className={`rounded-full border px-4 py-2 text-[15px] font-semibold ${l.id === listingId ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#D9DFCB] bg-white"}`}
-                    >
-                      {SERVICES[l.service]} · ${l.hourly_rate}/hr
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
             {hoursList.length > 0 && (
               <p className="mt-2 text-sm text-[#5B6B5F]">Available: {hoursList.join(" · ")}</p>
             )}
