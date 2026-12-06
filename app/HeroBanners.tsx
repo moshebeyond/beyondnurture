@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 
 type Photos = Record<string, string | null>;
 
@@ -61,23 +60,10 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
         </ul>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/photos/cut-family.webp" alt="" className="sticker mx-auto h-[190px] w-auto max-w-full object-contain sm:h-[290px]" />
+      <img src="/photos/art-group.webp" alt="" className="sticker mx-auto h-[190px] w-auto max-w-full object-contain sm:h-[290px]" />
     </div>,
 
-    // 4. Cancellation — big badge
-    <div key="cancel" className={`${shell} grid items-center gap-7 bg-[#E0662F] p-7 text-white sm:p-12 md:grid-cols-[auto_1fr]`}>
-      <div className="mx-auto flex h-[120px] w-[120px] flex-col items-center justify-center rounded-full border-[6px] border-white/90 bg-[#C2531F] text-center sm:h-[210px] sm:w-[210px]">
-        <span className="text-[40px] font-medium leading-none sm:text-[68px]" style={serif}>Free</span>
-        <span className="mt-1 text-[9px] font-semibold uppercase tracking-[.08em] sm:text-[13px] sm:tracking-[.18em]">cancellation</span>
-      </div>
-      <div>
-        <h2 className="text-[34px] font-medium leading-[1.05] sm:text-[52px]" style={serif}>Plans change. We get it.</h2>
-        <p className="mt-4 max-w-[480px] text-[17px] leading-relaxed text-white/90">Every caregiver shows their free-cancellation window on their profile, so you know before you book.</p>
-        <Link href="/providers" tabIndex={tab(3)} className="mt-6 inline-block rounded-xl bg-white px-7 py-3.5 text-[16px] font-semibold text-[#C2531F]">See caregivers</Link>
-      </div>
-    </div>,
-
-    // 5. Four services, one account — photo mosaic
+    // 4. Four services, one account — photo mosaic
     <div key="mosaic" className={`${shell} grid items-center gap-6 bg-[#DCEBE3] p-6 sm:p-10 md:grid-cols-2`}>
       <div className="order-2 md:order-1">
         <h2 className="text-[34px] font-medium leading-[1.05] text-[#107C65] sm:text-[50px]" style={serif}>Four kinds of care. One account.</h2>
