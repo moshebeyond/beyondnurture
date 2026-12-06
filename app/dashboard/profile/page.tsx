@@ -10,8 +10,9 @@ import { loginHref } from "@/lib/redirect";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
-type Day = { on: boolean; start: string; end: string };
-const emptyWeek = (): Day[] => DAYS.map(() => ({ on: false, start: "09:00", end: "17:00" }));
+type Range = { start: string; end: string };
+type Day = { on: boolean; ranges: Range[] };
+const emptyWeek = (): Day[] => DAYS.map(() => ({ on: false, ranges: [{ start: "09:00", end: "17:00" }] }));
 
 export default function ProfileEditor() {
   const router = useRouter();
@@ -58,7 +59,8 @@ export default function ProfileEditor() {
         const k = a.listing_id ?? "general";
         if (!all[k]) all[k] = emptyWeek();
         if (a.listing_id) own.add(a.listing_id);
-        all[k][a.weekday] = { on: true, start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
+        const rg = { start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
+        all[k][a.weekday] = all[k][a.weekday].on ? { on: true, ranges: [...all[k][a.weekday].ranges, rg] } : { on: true, ranges: [rg] };
       });
       setWeeks(all);
       setCustom(own);
@@ -95,7 +97,12 @@ export default function ProfileEditor() {
     for (const k of ["general", ...Array.from(custom)]) {
       for (let i = 0; i < 7; i++) {
         const d = weeks[k][i];
-        if (d.on && d.end <= d.start) return setError(`${DAYS[i]}: the end time must be after the start time.`);
+        if (!d.on) continue;
+        const rs = [...d.ranges].sort((a, b) => a.start.localeCompare(b.start));
+        for (let j = 0; j < rs.length; j++) {
+          if (!rs[j].start || !rs[j].end || rs[j].end <= rs[j].start) return setError(`${DAYS[i]}: each end time must be after its start time.`);
+          if (j > 0 && rs[j].start < rs[j - 1].end) return setError(`${DAYS[i]}: the time frames overlap.`);
+        }
       }
     }
     setBusy(true);
@@ -109,9 +116,9 @@ export default function ProfileEditor() {
     }
     const { error: e2 } = await supabase.from("provider_availability").delete().eq("provider_id", uid);
     const rows = ["general", ...Array.from(custom)].flatMap((k) =>
-      weeks[k].map((d, i) => ({ d, i })).filter((x) => x.d.on).map((x) => ({
-        provider_id: uid, weekday: x.i, start_time: x.d.start, end_time: x.d.end, listing_id: k === "general" ? null : k,
-      })),
+      weeks[k].flatMap((d, i) => (d.on ? d.ranges.map((rg) => ({
+        provider_id: uid, weekday: i, start_time: rg.start, end_time: rg.end, listing_id: k === "general" ? null : k,
+      })) : [])),
     );
     const { error: e3 } = rows.length ? await supabase.from("provider_availability").insert(rows) : { error: null };
     setBusy(false);
@@ -194,17 +201,30 @@ export default function ProfileEditor() {
                   {weeks[scope].map((d, i) => {
                     const set = (patch: Partial<Day>) => setWeeks({ ...weeks, [scope]: weeks[scope].map((x, j) => (j === i ? { ...x, ...patch } : x)) });
                     return (
-                      <div key={DAYS[i]} className="flex flex-wrap items-center gap-3">
-                        <label className="flex w-32 items-center gap-2 font-semibold">
+                      <div key={DAYS[i]} className="flex flex-wrap items-start gap-3">
+                        <label className="flex w-32 items-center gap-2 py-1 font-semibold">
                           <input type="checkbox" checked={d.on} onChange={(e) => set({ on: e.target.checked })} />
                           {DAYS[i]}
                         </label>
                         {d.on ? (
-                          <>
-                            <input type="time" value={d.start} onChange={(e) => set({ start: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} start`} />
-                            <span>to</span>
-                            <input type="time" value={d.end} onChange={(e) => set({ end: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} end`} />
-                          </>
+                          <div className="grid gap-2">
+                            {d.ranges.map((rg, j) => {
+                              const setR = (patch: Partial<Range>) => set({ ranges: d.ranges.map((x, k) => (k === j ? { ...x, ...patch } : x)) });
+                              return (
+                                <div key={j} className="flex flex-wrap items-center gap-2">
+                                  <input type="time" value={rg.start} onChange={(e) => setR({ start: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} start`} />
+                                  <span>to</span>
+                                  <input type="time" value={rg.end} onChange={(e) => setR({ end: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} end`} />
+                                  {d.ranges.length > 1 && <button type="button" onClick={() => set({ ranges: d.ranges.filter((_, k) => k !== j) })} aria-label="Remove this time frame" className="rounded-full px-2 text-lg font-bold text-[#B4421A]">×</button>}
+                                </div>
+                              );
+                            })}
+                            <button type="button" onClick={() => {
+                              const last = d.ranges[d.ranges.length - 1];
+                              const h = Math.min(Number(last.end.slice(0, 2)) + 1, 22);
+                              set({ ranges: [...d.ranges, { start: `${String(h).padStart(2, "0")}:00`, end: `${String(Math.min(h + 2, 23)).padStart(2, "0")}:00` }] });
+                            }} className="w-fit text-sm font-semibold text-[#107C65] underline">+ Add another time frame</button>
+                          </div>
                         ) : (
                           <span className="text-sm text-[#5B6B5F]">Not available</span>
                         )}
