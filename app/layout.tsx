@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
 import SiteFooter from "./SiteFooter";
+import LastPage from "./LastPage";
 
 const displayFont = DM_Serif_Display({
   subsets: ["latin"],
@@ -39,6 +40,7 @@ export default function RootLayout({
         }}
       >
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
+        <LastPage />
         <SiteFooter />
       </body>
     </html>

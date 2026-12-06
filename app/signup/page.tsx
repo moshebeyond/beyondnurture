@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
-import { safeNext } from "@/lib/redirect";
+import { safeNext, afterAuthPath } from "@/lib/redirect";
 
 const field =
   "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
@@ -54,7 +54,7 @@ export default function SignUp() {
       email: email.trim().toLowerCase(),
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/login${next ? `?next=${encodeURIComponent(next)}` : ""}`,
+        emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(afterAuthPath(next))}`,
         data: {
           role: "customer",
           full_name: name.trim(),
@@ -72,7 +72,7 @@ export default function SignUp() {
     if (data.user && data.user.identities && data.user.identities.length === 0) {
       return setError("An account with this email already exists. Please log in, or use “Forgot password?” on the login page.");
     }
-    if (data.session) router.push(next ?? "/");
+    if (data.session) router.push(afterAuthPath(next));
     else setDone(true);
   }
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
-import { safeNext } from "@/lib/redirect";
+import { safeNext, afterAuthPath } from "@/lib/redirect";
 
 const field =
   "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
@@ -36,7 +36,7 @@ export default function Login() {
       setError("Wrong email or password, or your email isn't confirmed yet.");
       return;
     }
-    router.push(safeNext(new URLSearchParams(window.location.search).get("next")) ?? "/");
+    router.push(afterAuthPath(new URLSearchParams(window.location.search).get("next")));
   }
 
   return (
