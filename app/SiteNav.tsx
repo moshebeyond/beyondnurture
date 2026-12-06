@@ -11,6 +11,8 @@ const serif = { fontFamily: "var(--font-display), serif" };
 export default function SiteNav({ variant }: { variant?: "band" | "caregiver" }) {
   const router = useRouter();
   const [loggedIn, setLoggedIn] = useState(false);
+  const [me, setMe] = useState<{ name: string; photo: string | null; giver: boolean } | null>(null);
+  const [menu, setMenu] = useState(false);
   const [nextQ, setNextQ] = useState("");
   const [here, setHere] = useState({ path: "", view: "" });
   useEffect(() => {
@@ -21,6 +23,14 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setLoggedIn(!!data.session);
+      const u = data.session?.user;
+      if (u) {
+        (async () => {
+          const { data: p } = await supabase.from("profiles").select("full_name").eq("id", u.id).maybeSingle();
+          const { data: g } = await supabase.from("provider_profiles").select("photo_url").eq("id", u.id).maybeSingle();
+          setMe({ name: p?.full_name ?? "Me", photo: g?.photo_url ?? null, giver: !!g });
+        })();
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       setLoggedIn(!!session);
@@ -58,8 +68,6 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
       {lk("/providers", "Find care")}
       {lk("/dashboard", "My bookings")}
       {lk("/messages", "Messages")}
-      {lk("/dashboard?view=caregiver", "Caregiver dashboard")}
-      {lk("/settings", "Settings")}
     </>
   ) : (
     <>
@@ -84,13 +92,26 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
         <div className="flex items-center gap-4 text-[15px] font-medium sm:gap-7">
           <div className="hidden items-center gap-2 lg:flex">{links}</div>
           {loggedIn ? (
-            <button
-              onClick={signOut}
-              className={`whitespace-nowrap rounded-lg px-4 py-2 font-semibold sm:px-5 sm:py-2.5 ${button}`}
-              style={goldBg}
-            >
-              Log out
-            </button>
+            <div className="relative">
+              <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 font-semibold ${dark ? "bg-white/10 hover:bg-white/20" : "bg-[#E3F1EA] hover:bg-[#D3EADF]"}`}>
+                {me?.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={me.photo} alt="" className="h-9 w-9 rounded-full object-cover" />
+                ) : (
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E0662F] text-lg text-white">{(me?.name ?? "?").charAt(0).toUpperCase()}</span>
+                )}
+                <span className="hidden sm:inline">{(me?.name ?? "").split(" ")[0]}</span> <span aria-hidden="true">▾</span>
+              </button>
+              {menu && (
+                <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-2xl bg-white text-[15px] text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
+                  <Link href={me?.giver ? "/dashboard/profile" : "/settings"} className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
+                  <Link href="/settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</Link>
+                  <Link href="/dashboard" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">My bookings</Link>
+                  <Link href={me?.giver ? "/dashboard?view=caregiver" : "/become-caregiver"} className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">{me?.giver ? "Caregiver dashboard" : "Become a caregiver"}</Link>
+                  <button onClick={signOut} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <Link href={`/login${nextQ}`} className={linkCls("/login")}>Log in</Link>
