@@ -189,8 +189,8 @@ function BookInner() {
           <p>This is your own listing, so you can&apos;t book it. Browse other caregivers to book care.</p>
         ) : (
           <>
-            <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
-            <div className="grid content-start gap-6">
+            <div className="grid gap-8 lg:grid-cols-[1fr_400px] lg:grid-rows-[auto_1fr]">
+            <div className="grid content-start gap-6 lg:col-start-1 lg:row-start-1">
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
                 <div className="flex items-center gap-4">
                   {provider.photo_url ? (
@@ -226,7 +226,7 @@ function BookInner() {
                 </div>
               </div>
             </div>
-            <aside className="lg:self-start">
+            <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
             <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
@@ -263,8 +263,7 @@ function BookInner() {
             </form>
             </div>
             </aside>
-            </div>
-            <div className="mt-8">
+            <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
     <div className="flex items-baseline justify-between">
       <h2 className="text-xl font-extrabold">Reviews</h2>
@@ -287,6 +286,7 @@ function BookInner() {
       </ul>
     )}
   </div>
+            </div>
             </div>
           </>
         )}
