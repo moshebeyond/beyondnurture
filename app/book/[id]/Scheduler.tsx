@@ -190,10 +190,8 @@ export default function Scheduler({
         )
       )}
 
-      {day && <p className="rounded-xl bg-white px-4 py-3 text-[15px]" aria-live="polite">
-        {day && startMin !== null && endMin !== null
-          ? `Total: ${lenText(hours)}`
-          : startMin === null ? "Choose when you need them from." : "Now choose when it ends."}
+      {day && !(startMin !== null && endMin !== null) && <p className="rounded-xl bg-white px-4 py-3 text-[15px]" aria-live="polite">
+        {startMin === null ? "Choose when you need them from." : "Now choose when it ends."}
       </p>}
     </div>
   );

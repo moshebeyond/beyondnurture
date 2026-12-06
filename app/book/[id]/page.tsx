@@ -234,7 +234,8 @@ function BookInner() {
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>
-              {total && <p className="font-semibold">Estimated total: ${total}</p>}
+              {total && startIso && <p className="text-lg font-extrabold">Total hours: {h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`}</p>}
+              {total && <p className="-mt-2 font-semibold">Estimated total: ${total}</p>}
               <p className="text-sm text-[#5B6B5F]">This sends a request. The caregiver must accept before you are charged.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
               {guest ? (
