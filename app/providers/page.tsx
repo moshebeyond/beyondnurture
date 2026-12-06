@@ -18,6 +18,7 @@ type Provider = {
   bio: string | null;
   photo_url: string | null;
   travel_radius_miles: number;
+  min_hours: number;
   cancel_hours: number;
   lat: number | null;
   lng: number | null;
@@ -51,6 +52,7 @@ export default function Providers() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [until, setUntil] = useState("");
+  const [hrs, setHrs] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -68,17 +70,17 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, travel_radius_miles, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
+        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
         setLoading(false);
         return;
       }
-      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio"> & { status: string } | null };
+      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours"> & { status: string } | null };
       const rows: Provider[] = ((data ?? []) as unknown as Row[])
         .filter((r) => r.provider && r.provider.status === "approved")
-        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
+        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
       setList(rows);
       if (rows.length) {
         const ids = Array.from(new Set(rows.map((r) => r.id)));
@@ -163,6 +165,7 @@ export default function Providers() {
     if (p.lat == null || p.lng == null) return false;
     if (miles(here.lat, here.lng, p.lat, p.lng) > p.travel_radius_miles) return false;
     if (service !== "all" && p.service !== service) return false;
+    if (hrs && Number(p.min_hours) > Number(hrs)) return false;
     if (date) {
       const mine = windows[p.id] ?? [];
       const own = mine.filter((x) => x.listing_id === p.listing_id);
@@ -226,15 +229,21 @@ export default function Providers() {
           <p className="mt-6 rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-center text-[#5B6B5F]">Choose the kind of care you need to get started.</p>
         ) : (
           <>
-        <div className="mt-4 grid gap-3 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_auto]">
+        <div className="mt-4 grid gap-3 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_0.8fr_auto]">
           <label className="grid gap-1 text-sm font-semibold">ZIP code
             <input className={input} value={where} inputMode="numeric" maxLength={5} placeholder="ZIP code" aria-required="true" onChange={(e) => setWhere(e.target.value.replace(/\D/g, "").slice(0, 5))} />
           </label>
           <div className="grid gap-1 text-sm font-semibold ">When
             <WhenPicker date={date} time={time} until={until} onChange={(d, t, u) => { setDate(d); setTime(t); setUntil(u); }} />
           </div>
+          <label className="grid gap-1 text-sm font-semibold">Hours needed
+            <select className={input} value={hrs} onChange={(e) => setHrs(e.target.value)}>
+              <option value="">Any</option>
+              {[1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12].map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
+            </select>
+          </label>
           <button
-            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); }}
+            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); setHrs(""); }}
             className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
           >
             Clear filters
@@ -278,7 +287,7 @@ export default function Providers() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-bold">{p.display_name}</h2><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
                     <p className="text-sm text-[#5B6B5F]">
-                      {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi · free cancel {p.cancel_hours} hr
+                      {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi · free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}
                     </p>
                   </div>
                 </div>

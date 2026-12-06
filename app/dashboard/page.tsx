@@ -61,7 +61,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
-  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null }[]>([]);
+  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number }[]>([]);
   const [lsvc, setLsvc] = useState<Service | "">("");
   const [lrate, setLrate] = useState("");
   const [lbio, setLbio] = useState("");
@@ -75,6 +75,7 @@ export default function Dashboard() {
   const [menu, setMenu] = useState(false);
   const [wiz, setWiz] = useState<number | null>(null);
   const [lmiles, setLmiles] = useState("10");
+  const [lmin, setLmin] = useState("1");
   const load = useCallback(async (userId: string) => {
     const { data, error: err } = await supabase
       .from("bookings")
@@ -103,8 +104,8 @@ export default function Dashboard() {
   }, []);
 
   const loadListings = useCallback(async (id: string) => {
-    const { data } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio, travel_radius_miles").eq("provider_id", id).order("created_at");
-    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null }[]);
+    const { data } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio, travel_radius_miles, min_hours").eq("provider_id", id).order("created_at");
+    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number }[]);
   }, []);
 
   async function addListing() {
@@ -117,17 +118,17 @@ export default function Dashboard() {
     setLbusy(false);
     if (e) return setLmsg(e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
     const m = Number(lmiles);
-    if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m }).eq("provider_id", uid).eq("service", lsvc);
-    setLsvc(""); setLrate(""); setLbio(""); setLmiles("10"); setWiz(null);
+    if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m, min_hours: Number(lmin) || 1 }).eq("provider_id", uid).eq("service", lsvc);
+    setLsvc(""); setLrate(""); setLbio(""); setLmiles("10"); setLmin("1"); setWiz(null);
     setLmsg("Your listing is created.");
     await loadListings(uid);
   }
 
-  async function saveListing(id: string, rate: number, bio: string, miles: number) {
+  async function saveListing(id: string, rate: number, bio: string, miles: number, minh: number) {
     setLmsg("");
     if (!(miles >= 1 && miles <= 100)) return setLmsg("Travel distance must be between 1 and 100 miles.");
     if (!(rate >= 5 && rate <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
-    const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null, travel_radius_miles: miles }).eq("id", id);
+    const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null, travel_radius_miles: miles, min_hours: minh }).eq("id", id);
     setLmsg(e ? "Could not save. Please try again." : "Saved.");
     if (!e) await loadListings(uid);
   }
@@ -317,8 +318,8 @@ export default function Dashboard() {
                 </div>
                 {wiz !== null && (
                   <div className="mt-5 rounded-3xl border border-[#BFD3C7] bg-white p-6">
-                    <p className="text-sm font-semibold uppercase tracking-widest text-[#107C65]">Step {wiz + 1} of 5</p>
-                    <div className="mt-2 h-1.5 rounded-full bg-[#E3EDE6]"><div className="h-1.5 rounded-full bg-[#107C65] transition-all" style={{ width: `${((wiz + 1) / 5) * 100}%` }} /></div>
+                    <p className="text-sm font-semibold uppercase tracking-widest text-[#107C65]">Step {wiz + 1} of 6</p>
+                    <div className="mt-2 h-1.5 rounded-full bg-[#E3EDE6]"><div className="h-1.5 rounded-full bg-[#107C65] transition-all" style={{ width: `${((wiz + 1) / 6) * 100}%` }} /></div>
                     {wiz === 0 && (
                       <>
                         <h3 className="font-display mt-5 text-3xl">What service will you offer?</h3>
@@ -340,11 +341,22 @@ export default function Dashboard() {
                     )}
                     {wiz === 2 && (
                       <>
+                        <h3 className="font-display mt-5 text-3xl">What is the minimum booking?</h3>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {["1", "1.5", "2", "3", "4", "5", "6"].map((h) => (
+                            <button key={h} onClick={() => setLmin(h)} className={`rounded-full border-2 px-5 py-3 text-lg font-bold ${lmin === h ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}>{h} {h === "1" ? "hour" : "hours"}</button>
+                          ))}
+                        </div>
+                        <p className="mt-2 text-sm text-[#5B6B5F]">Customers can&apos;t book you for less than this for this service.</p>
+                      </>
+                    )}
+                    {wiz === 3 && (
+                      <>
                         <h3 className="font-display mt-5 text-3xl">Tell customers what you offer</h3>
                         <textarea autoFocus className="mt-4 w-full rounded-xl border border-[#D9DFCB] px-4 py-3" rows={5} placeholder="Your experience, what's included, anything that makes you a great choice" value={lbio} onChange={(e) => setLbio(e.target.value)} />
                       </>
                     )}
-                    {wiz === 3 && (
+                    {wiz === 4 && (
                       <>
                         <h3 className="font-display mt-5 text-3xl">How far will you travel?</h3>
                         <label className="mt-4 flex items-center gap-2 text-xl font-bold">Up to
@@ -353,11 +365,11 @@ export default function Dashboard() {
                         <p className="mt-2 text-sm text-[#5B6B5F]">Measured from your ZIP code. You can change it any time.</p>
                       </>
                     )}
-                    {wiz === 4 && (
+                    {wiz === 5 && (
                       <>
                         <h3 className="font-display mt-5 text-3xl">Looks good?</h3>
                         <div className="mt-4 rounded-2xl bg-[#F3EFE4] p-4">
-                          <p className="text-lg font-bold">{lsvc ? SERVICES[lsvc] : ""} · ${lrate}/hr · up to {lmiles} miles</p>
+                          <p className="text-lg font-bold">{lsvc ? SERVICES[lsvc] : ""} · ${lrate}/hr · {lmin} hr minimum · up to {lmiles} miles</p>
                           <p className="mt-1 whitespace-pre-line">{lbio || "No description yet."}</p>
                         </div>
                       </>
@@ -365,12 +377,12 @@ export default function Dashboard() {
                     {lmsg && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{lmsg}</p>}
                     <div className="mt-6 flex gap-3">
                       <button onClick={() => { setLmsg(""); if (wiz === 0) setWiz(null); else setWiz(wiz - 1); }} className="rounded-full border border-[#107C65] px-6 py-3 font-semibold text-[#107C65]">{wiz === 0 ? "Cancel" : "Back"}</button>
-                      {wiz < 4 ? (
+                      {wiz < 5 ? (
                         <button onClick={() => {
                           setLmsg("");
                           if (wiz === 0 && !lsvc) return setLmsg("Choose a service to continue.");
                           if (wiz === 1 && !(Number(lrate) >= 5 && Number(lrate) <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
-                          if (wiz === 3 && !(Number(lmiles) >= 1 && Number(lmiles) <= 100)) return setLmsg("Enter a distance between 1 and 100 miles.");
+                          if (wiz === 4 && !(Number(lmiles) >= 1 && Number(lmiles) <= 100)) return setLmsg("Enter a distance between 1 and 100 miles.");
                           setWiz(wiz + 1);
                         }} className="rounded-full bg-[#107C65] px-8 py-3 font-semibold text-white">Next</button>
                       ) : (
@@ -382,7 +394,7 @@ export default function Dashboard() {
                 {wiz === null && (
                   <>
                     <div className="mt-5 grid gap-3">
-                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} />)}
+                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} />)}
                     </div>
                     {lmsg && <p role="status" className="mt-3 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
                     <p className="mt-4 rounded-lg bg-[#F6E3D8] px-3 py-2 text-sm font-semibold">
@@ -599,14 +611,15 @@ export default function Dashboard() {
 
 function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles }: {
   defaultMiles: number;
-  l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null };
-  onSave: (id: string, rate: number, bio: string, miles: number) => void;
+  l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number };
+  onSave: (id: string, rate: number, bio: string, miles: number, minh: number) => void;
   onRemove: (id: string) => void;
   canRemove: boolean;
 }) {
   const [rate, setRate] = useState(String(l.hourly_rate));
   const [bio, setBio] = useState(l.bio ?? "");
   const [miles, setMiles] = useState(String(l.travel_radius_miles ?? defaultMiles));
+  const [minh, setMinh] = useState(String(Number(l.min_hours)));
   return (
     <div className="rounded-xl border border-[#D9DFCB] p-4">
       <div className="flex items-center justify-between gap-2">
@@ -619,8 +632,13 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles }: {
       <label className="mt-2 flex items-center gap-2 text-sm font-semibold">I travel up to
         <input className="w-16 rounded-lg border border-[#D9DFCB] px-2 py-1.5 font-normal" inputMode="numeric" value={miles} onChange={(e) => setMiles(e.target.value)} /> miles for this service
       </label>
+      <label className="mt-2 flex items-center gap-2 text-sm font-semibold">Minimum booking
+        <select className="rounded-lg border border-[#D9DFCB] bg-white px-2 py-1.5 font-normal" value={minh} onChange={(e) => setMinh(e.target.value)}>
+          {[0.5, 1, 1.5, 2, 3, 4, 5, 6, 8].map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
+        </select>
+      </label>
       <div className="mt-2 flex gap-2">
-        <button type="button" onClick={() => onSave(l.id, Number(rate), bio, Number(miles))} className="rounded-full bg-[#107C65] px-4 py-1.5 text-sm font-semibold text-white">Save</button>
+        <button type="button" onClick={() => onSave(l.id, Number(rate), bio, Number(miles), Number(minh))} className="rounded-full bg-[#107C65] px-4 py-1.5 text-sm font-semibold text-white">Save</button>
         {canRemove && <button type="button" onClick={() => onRemove(l.id)} className="rounded-full border border-[#D9DFCB] px-4 py-1.5 text-sm font-semibold">Remove</button>}
       </div>
     </div>

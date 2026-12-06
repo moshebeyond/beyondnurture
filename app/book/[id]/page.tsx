@@ -19,7 +19,7 @@ type Provider = {
   travel_radius_miles: number;
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
-type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null };
+type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
@@ -90,7 +90,7 @@ function BookInner() {
       setProvider(data as Provider | null);
       const { data: ls } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio")
+        .select("id, service, hourly_rate, bio, min_hours")
         .eq("provider_id", id)
         .order("hourly_rate");
       const lst = (ls ?? []) as Listing[];
@@ -211,7 +211,7 @@ function BookInner() {
                 {chosen && (
                   <div className="mt-5 flex items-center justify-between rounded-2xl bg-[#F3EFE4] px-5 py-3">
                     <span className="text-lg font-bold">{SERVICES[chosen.service]}</span>
-                    <span className="text-2xl font-extrabold text-[#107C65]">${chosen.hourly_rate}<span className="text-base font-semibold text-[#5B6B5F]">/hr</span></span>
+                    <span className="text-right"><span className="text-2xl font-extrabold text-[#107C65]">${chosen.hourly_rate}<span className="text-base font-semibold text-[#5B6B5F]">/hr</span></span><span className="block text-sm text-[#5B6B5F]">{Number(chosen.min_hours) > 1 ? `${Number(chosen.min_hours)} hour minimum` : "1 hour minimum"}</span></span>
                   </div>
                 )}
               </div>
@@ -230,7 +230,7 @@ function BookInner() {
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
             <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
-              <Scheduler key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              <Scheduler minHours={Number(chosen?.min_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>

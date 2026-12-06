@@ -38,11 +38,13 @@ export default function Scheduler({
   avail,
   onChange,
   initial,
+  minHours = 1,
 }: {
   providerId: string;
   avail: Avail[];
   onChange: (startIso: string | null, hours: number) => void;
   initial?: { startIso: string; hours: number } | null;
+  minHours?: number;
 }) {
   const today = useMemo(() => nyParts(Date.now()), []);
   const init = useMemo(() => (initial ? { ...nyParts(Date.parse(initial.startIso)), hours: initial.hours } : null), [initial]);
@@ -74,13 +76,14 @@ export default function Scheduler({
     return busy.some(([bs, be]) => a < be && b > bs);
   };
 
+  const minMin = Math.max(MIN_MIN, Math.round(minHours * 60));
   // "From" choices: any 15-minute start with at least a short job free after it.
   function startSlots(d: { y: number; m: number; d: number }) {
     const out: number[] = [];
     for (const [ws, we] of windows(dow(d.y, d.m, d.d))) {
-      for (let t = ws; t + MIN_MIN <= we; t += 15) {
+      for (let t = ws; t + minMin <= we; t += 15) {
         if (nyToMs(d.y, d.m, d.d, t) < Date.now() + LEAD_MS) continue;
-        if (clash(d, t, t + MIN_MIN)) continue;
+        if (clash(d, t, t + minMin)) continue;
         out.push(t);
       }
     }
@@ -91,7 +94,7 @@ export default function Scheduler({
     const win = windows(dow(d.y, d.m, d.d)).find(([ws, we]) => from >= ws && from < we);
     const out: number[] = [];
     if (!win) return out;
-    for (let t = from + MIN_MIN; t <= win[1] && t - from <= MAX_MIN; t += 15) {
+    for (let t = from + minMin; t <= win[1] && t - from <= MAX_MIN; t += 15) {
       if (clash(d, from, t)) break;
       out.push(t);
     }
