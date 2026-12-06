@@ -80,6 +80,10 @@ export default function SignUp() {
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
+        <div className="mb-6 grid grid-cols-2 rounded-full bg-[#E3F1EA] p-1 text-center font-semibold">
+          <Link href="#" aria-current="page" className="rounded-full bg-[#107C65] py-2.5 text-white">Create account</Link>
+          <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="rounded-full py-2.5 text-[#107C65] hover:bg-white/60">Log in</Link>
+        </div>
         <h1 className="text-4xl font-extrabold">Create your account</h1>
         {done ? (
           <div className="mt-6 rounded-2xl bg-white p-6">
@@ -125,7 +129,7 @@ export default function SignUp() {
             <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Creating account..." : "Create account"}
             </button>
-            <p className="text-center text-[#5B6B5F]">Already have an account? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="underline">Log in</Link></p>
+            <p className="text-center text-[#5B6B5F]">Already a member? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-[#107C65] underline">Log in</Link></p>
           </form>
         )}
       </section>
