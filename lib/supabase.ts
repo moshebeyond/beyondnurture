@@ -6,10 +6,10 @@ export const supabase = createClient(
 );
 
 export const SERVICES = {
-  pet: "Pet care",
-  house: "House care",
-  child: "Child care",
-  senior: "Elderly care",
+  pet: "Pet sitting",
+  house: "Housekeeping",
+  child: "Babysitting",
+  senior: "Senior assistance",
 } as const;
 
 export type Service = keyof typeof SERVICES;

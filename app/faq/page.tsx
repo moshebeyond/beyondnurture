@@ -10,7 +10,7 @@ const QA: [string, string][] = [
   ["When do caregivers get paid?", "Caregivers are paid when the customer marks the job complete, or automatically 36 hours after the job ends. New customers may have an extra hold on their first booking."],
   ["What does it cost?", "Caregivers set their own hourly price. Customers pay that price plus any sales tax that applies. Beyond Nurture keeps a 15% service fee from the caregiver's price."],
   ["How do reviews work?", "After a completed job, customers can review the caregiver and caregivers can review the customer. Caregiver reviews, ratings and reply times are public. A customer's reviews are visible only to caregivers who receive a booking request from that customer."],
-  ["Where is Beyond Nurture available?", "We are starting in New York City, with pet care, house care, child care and elderly care. Check back soon as we open new neighbourhoods."],
+  ["Where is Beyond Nurture available?", "We are starting in New York City, with pet sitting, housekeeping, babysitting and senior assistance. Check back soon as we open new neighbourhoods."],
   ["How do I become a caregiver?", "Create an account, choose \"I give care\" and fill in your details. Once you are approved you can set your price, add a photo and bio, set the days and hours you are available and choose how far you will travel."],
   ["What is the caregiver referral program?", "Every caregiver gets a personal QR code and link for a bumper sticker. When someone signs up as a customer through it and completes bookings, the caregiver earns commission. Details are in the caregiver dashboard."],
   ["Is this for emergencies?", "No. If someone is in danger or you have a medical or animal emergency, call 911 or your local emergency number."],

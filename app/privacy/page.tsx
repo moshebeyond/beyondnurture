@@ -63,7 +63,7 @@ export default function Privacy() {
       <h2>Children</h2>
       <p>
         Our service is for adults aged 18 and over. Children&apos;s information is not collected from the children themselves. Customers
-        who book child care should share only the details a caregiver needs.
+        who book babysitting should share only the details a caregiver needs.
       </p>
       <h2>Changes</h2>
       <p>If we change this policy we will post the new version here and update the date above.</p>

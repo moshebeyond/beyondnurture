@@ -22,7 +22,7 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
       <div>
         <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#FFB38A]">Beyond Nurture</p>
         <h1 className="mt-3 text-[40px] font-medium leading-[1.02] tracking-tight sm:text-[64px]" style={serif}>Right when you need it.</h1>
-        <p className="mt-4 max-w-[460px] text-[17px] leading-relaxed text-white/80">Pet, house, child and elderly care from trusted people nearby.</p>
+        <p className="mt-4 max-w-[460px] text-[17px] leading-relaxed text-white/80">Pet sitting, housekeeping, babysitting and senior assistance from trusted people nearby.</p>
       </div>
       <div className="flex items-center gap-5 md:justify-center">
         <div className="text-[88px] font-medium leading-none text-[#FFB38A] sm:text-[120px]" style={serif}>2</div>
