@@ -232,46 +232,8 @@ function BookInner() {
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Message before you book</p>
                 </div>
               </div>
-              <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
-                <h2 className="text-xl font-extrabold">Weekly availability</h2>
-                {avail.length ? (
-                  <div className="mt-3 grid gap-1.5 text-[15px]">
-                    {[1, 2, 3, 4, 5, 6, 0].map((d) => {
-                      const rows = avail.filter((a) => a.weekday === d);
-                      return (
-                        <div key={d} className="flex justify-between border-b border-[#EEF0E6] py-1.5 last:border-0">
-                          <span className="font-semibold">{["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]}</span>
-                          <span className={rows.length ? "" : "text-[#9AA59C]"}>{rows.length ? rows.map((a) => `${a.start_time.slice(0, 5)}–${a.end_time.slice(0, 5)}`).join(", ") : "Not available"}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : <p className="mt-2 text-[#5B6B5F]">No hours set yet.</p>}
-              </div>
-              <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
-                <div className="flex items-baseline justify-between">
-                  <h2 className="text-xl font-extrabold">Reviews</h2>
-                  {avg != null && <span className="text-lg font-bold">★ {avg} · {reviews.length}</span>}
-                </div>
-                {reviews.length === 0 ? (
-                  <p className="mt-2 text-[#5B6B5F]">No reviews yet. Be the first to book.</p>
-                ) : (
-                  <ul className="mt-3 grid gap-4">
-                    {reviews.map((rv, i) => (
-                      <li key={i} className="border-b border-[#EEF0E6] pb-4 last:border-0 last:pb-0">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold">{rv.reviewer}</span>
-                          <span className="text-sm text-[#5B6B5F]">{new Date(rv.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
-                        </div>
-                        <p className="text-[#E0A21F]" aria-label={`${rv.rating} out of 5`}>{"★".repeat(rv.rating)}<span className="text-[#D9DFCB]">{"★".repeat(5 - rv.rating)}</span></p>
-                        {rv.comment && <p className="mt-1">{rv.comment}</p>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
             </div>
-            <aside className="lg:sticky lg:top-6 lg:self-start">
+            <aside className="lg:self-start">
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
             <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
@@ -308,6 +270,30 @@ function BookInner() {
             </form>
             </div>
             </aside>
+            </div>
+            <div className="mt-8">
+              <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
+    <div className="flex items-baseline justify-between">
+      <h2 className="text-xl font-extrabold">Reviews</h2>
+      {avg != null && <span className="text-lg font-bold">★ {avg} · {reviews.length}</span>}
+    </div>
+    {reviews.length === 0 ? (
+      <p className="mt-2 text-[#5B6B5F]">No reviews yet. Be the first to book.</p>
+    ) : (
+      <ul className="mt-3 grid gap-4">
+        {reviews.map((rv, i) => (
+          <li key={i} className="border-b border-[#EEF0E6] pb-4 last:border-0 last:pb-0">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold">{rv.reviewer}</span>
+              <span className="text-sm text-[#5B6B5F]">{new Date(rv.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+            </div>
+            <p className="text-[#E0A21F]" aria-label={`${rv.rating} out of 5`}>{"★".repeat(rv.rating)}<span className="text-[#D9DFCB]">{"★".repeat(5 - rv.rating)}</span></p>
+            {rv.comment && <p className="mt-1">{rv.comment}</p>}
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
             </div>
           </>
         )}
