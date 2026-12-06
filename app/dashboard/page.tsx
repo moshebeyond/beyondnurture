@@ -233,7 +233,7 @@ export default function Dashboard() {
         <div className="bg-[#0B4F40] text-white">
           <div className="mx-auto max-w-3xl px-6 pb-8 pt-4">
             <p className="text-sm font-semibold uppercase tracking-widest text-[#F2A641]">Caregiver mode</p>
-            <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">Your caregiver dashboard</h1>
+            <h1 className="font-display mt-1 text-4xl sm:text-5xl">Your caregiver dashboard</h1>
             <p className="mt-1 text-white/75">Welcome back, {provider.display_name}. Here is how your work is going.</p>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {([
@@ -243,7 +243,7 @@ export default function Dashboard() {
                 ["Paid out", `$${(earnedCents / 100).toFixed(2)}`],
               ] as const).map(([label, value]) => (
                 <div key={label} className="rounded-2xl bg-white/10 px-4 py-3">
-                  <div className="text-2xl font-extrabold">{value}</div>
+                  <div className="font-display text-3xl">{value}</div>
                   <div className="text-sm text-white/75">{label}</div>
                 </div>
               ))}
@@ -267,7 +267,7 @@ export default function Dashboard() {
 
             {view === "caregiver" && isProvider && provider && (
               <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-                <h2 className="text-xl font-bold">Your listings</h2>
+                <h2 className="font-display text-3xl">Your listings</h2>
                 <p className="mt-1 text-sm text-[#5B6B5F]">One listing per service, each with its own rate and description. </p>
                 <div className="mt-4 flex flex-wrap items-end gap-2">
                   <label className="grid gap-1 text-sm font-semibold">Your ZIP code
@@ -310,15 +310,44 @@ export default function Dashboard() {
               </Link>
             )}
 
-            {view === "caregiver" && isProvider && (!(idStatus === "verified" || provider?.id_verified) || (pay && !pay.payoutsEnabled)) && (
-              <Link href="/settings" className="mt-6 block rounded-2xl border-2 border-[#E0662F]/50 bg-white p-5 transition hover:bg-[#FFF3EA]">
-                <p className="font-bold">Finish your caregiver setup</p>
-                <p className="mt-1 text-sm text-[#5B6B5F]">
-                  {!(idStatus === "verified" || provider?.id_verified) ? "Verify your ID" : ""}
-                  {!(idStatus === "verified" || provider?.id_verified) && pay && !pay.payoutsEnabled ? " and " : ""}
-                  {pay && !pay.payoutsEnabled ? (!(idStatus === "verified" || provider?.id_verified) ? "set up payouts" : "Set up payouts") : ""} in Settings.
-                </p>
-              </Link>
+            {view === "caregiver" && isProvider && (
+              <div className="mt-8">
+                <h2 className="font-display text-3xl">Caregiver settings</h2>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <Link href="/dashboard/profile" className="rounded-2xl border border-[#BFD3C7] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
+                    <p className="text-lg font-bold">Profile and availability</p>
+                    <p className="mt-1 text-sm text-[#5B6B5F]">Your photo, name, cancellation window and hours, in general or per service.</p>
+                  </Link>
+                  <Link href="/dashboard/affiliate" className="rounded-2xl border border-[#BFD3C7] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
+                    <p className="text-lg font-bold">Referrals and bumper sticker</p>
+                    <p className="mt-1 text-sm text-[#5B6B5F]">Your referral link, commissions, and order a printed sticker.</p>
+                  </Link>
+                  <div className="rounded-2xl border border-[#BFD3C7] bg-white p-5">
+                    <p className="text-lg font-bold">ID verification</p>
+                    {(idStatus === "verified" || provider?.id_verified) ? (
+                      <p className="mt-1 text-sm font-semibold text-[#107C65]">Your ID is verified. Customers see a verified badge.</p>
+                    ) : idStatus === "processing" ? (
+                      <p className="mt-1 text-sm text-[#5B6B5F]">We are checking your ID. This usually takes a few minutes. Refresh to see the result.</p>
+                    ) : (
+                      <>
+                        <p className="mt-1 text-sm text-[#5B6B5F]">Scan a photo ID and take a selfie. About 2 minutes.</p>
+                        <button disabled={payBusy} onClick={() => openStripe("/api/stripe/identity")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white disabled:opacity-60">{idStatus === "requires_input" ? "Try again" : "Verify my ID"}</button>
+                      </>
+                    )}
+                  </div>
+                  <div className="rounded-2xl border border-[#BFD3C7] bg-white p-5">
+                    <p className="text-lg font-bold">Payouts</p>
+                    {pay?.payoutsEnabled ? (
+                      <p className="mt-1 text-sm font-semibold text-[#107C65]">Payouts are set up. You are paid after each completed job.</p>
+                    ) : (
+                      <>
+                        <p className="mt-1 text-sm text-[#5B6B5F]">{pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account so we can pay you. About 5 minutes."}</p>
+                        <button disabled={payBusy} onClick={() => openStripe("/api/stripe/connect")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white disabled:opacity-60">{pay?.hasConnect ? "Continue payout setup" : "Set up payouts"}</button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
 
             {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
@@ -329,7 +358,7 @@ export default function Dashboard() {
               const list = bookings.filter((b) => (b.provider_id === uid) === sec.asProv);
               return (
               <div key={sec.title}>
-            <h2 className="mt-10 text-2xl font-extrabold">{sec.title}</h2>
+            <h2 className={`mt-10 ${view === "caregiver" ? "font-display text-3xl" : "text-2xl font-extrabold"}`}>{sec.title}</h2>
             {list.length === 0 ? (
               <p className="mt-3 rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-[#5B6B5F]">
                 {sec.empty}

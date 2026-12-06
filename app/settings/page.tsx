@@ -84,55 +84,6 @@ export default function Settings() {
             </button>
           </div>
         )}
-        {!loading && isProv && (
-          <>
-            <h2 className="mt-10 text-2xl font-extrabold">Caregiver settings</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Link href="/dashboard/profile" className="rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
-                <p className="text-lg font-bold">Profile and availability</p>
-                <p className="mt-1 text-sm text-[#5B6B5F]">Your photo, name, cancellation window and hours, in general or per service.</p>
-              </Link>
-              <Link href="/dashboard/affiliate" className="rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
-                <p className="text-lg font-bold">Referrals and bumper sticker</p>
-                <p className="mt-1 text-sm text-[#5B6B5F]">Your referral link, commissions, and order a printed sticker.</p>
-              </Link>
-            </div>
-            <div className="mt-4 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-              <h3 className="text-xl font-bold">ID verification</h3>
-              {idOk ? (
-                <p className="mt-2 font-semibold text-[#107C65]">Your ID is verified. Customers see a verified badge.</p>
-              ) : idStatus === "processing" ? (
-                <p className="mt-2 text-[#5B6B5F]">Thanks! We are checking your ID. This usually takes a few minutes. Refresh this page to see the result.</p>
-              ) : (
-                <>
-                  <p className="mt-2 text-[#5B6B5F]">
-                    {idStatus === "requires_input"
-                      ? "Your ID check isn't finished yet. Please try again with your driver's license or passport and a clear selfie."
-                      : "Before your listing can go live, we need to confirm who you are. You will scan a photo ID and take a selfie. It takes about 2 minutes."}
-                  </p>
-                  <button disabled={busy} onClick={() => openStripe("/api/stripe/identity")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
-                    {idStatus === "requires_input" ? "Try again" : "Verify my ID"}
-                  </button>
-                </>
-              )}
-            </div>
-            <div className="mt-4 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-              <h3 className="text-xl font-bold">Payouts</h3>
-              {pay?.payoutsEnabled ? (
-                <p className="mt-2 font-semibold text-[#107C65]">Payouts are set up. You are paid after each completed job.</p>
-              ) : (
-                <>
-                  <p className="mt-2 text-[#5B6B5F]">
-                    {pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account so we can pay you. This takes about 5 minutes."}
-                  </p>
-                  <button disabled={busy} onClick={() => openStripe("/api/stripe/connect")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
-                    {pay?.hasConnect ? "Continue payout setup" : "Set up payouts"}
-                  </button>
-                </>
-              )}
-            </div>
-          </>
-        )}
         {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
       </section>
     </main>

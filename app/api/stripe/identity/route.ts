@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       type: "document",
       options: { document: { require_matching_selfie: true, require_live_capture: true } },
       metadata: { user_id: user.id },
-      return_url: `${origin}/settings?idv=1`,
+      return_url: `${origin}/dashboard?view=caregiver&idv=1`,
     });
     const up = await admin.from("provider_profiles").update({ id_verification_session: s.id }).eq("id", user.id);
     if (up.error) throw new Error("could not save verification session: " + up.error.message);

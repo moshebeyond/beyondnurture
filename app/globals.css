@@ -71,3 +71,5 @@ button:disabled { cursor: not-allowed; }
   .svc-grid[data-picked] .svc-gone { display: flex; border-width: 0; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .svc-grid, .svc-card, .svc-img { transition: none !important; } }
+
+.font-display { font-family: var(--font-display), Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
