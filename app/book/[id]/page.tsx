@@ -214,13 +214,6 @@ function BookInner() {
                     <span className="text-2xl font-extrabold text-[#107C65]">${chosen.hourly_rate}<span className="text-base font-semibold text-[#5B6B5F]">/hr</span></span>
                   </div>
                 )}
-                {listings.length > 1 && (
-                  <p className="mt-3 text-sm text-[#5B6B5F]">Also offers:{" "}
-                    {listings.filter((l) => l.id !== listingId).map((l, i) => (
-                      <span key={l.id}>{i > 0 && ", "}<button type="button" onClick={() => { setListingId(l.id); window.history.replaceState(null, "", `?listing=${l.id}`); }} className="font-semibold text-[#107C65] underline">{SERVICES[l.service]} (${l.hourly_rate}/hr)</button></span>
-                    ))}
-                  </p>
-                )}
               </div>
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-extrabold">About {provider.display_name.split(" ")[0]}</h2>
