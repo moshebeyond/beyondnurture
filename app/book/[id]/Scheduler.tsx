@@ -155,7 +155,6 @@ export default function Scheduler({
             );
           })}
         </div>
-        <p className="mt-2 text-xs text-[#5B6B5F]">Outlined days are open. Greyed days are closed or in the past.</p>
       </div>
 
       {day && (
@@ -188,11 +187,11 @@ export default function Scheduler({
         )
       )}
 
-      <p className="rounded-xl bg-white px-4 py-3 text-[15px]" aria-live="polite">
+      {day && <p className="rounded-xl bg-white px-4 py-3 text-[15px]" aria-live="polite">
         {day && startMin !== null && endMin !== null
           ? `${DAYS[dow(day.y, day.m, day.d)]}, ${MONTHS[day.m - 1].slice(0, 3)} ${day.d} · from ${t12(startMin)} to ${t12(endMin)} (${lenText(hours)})`
-          : !day ? "Choose a day to see open times." : startMin === null ? "Choose when you need them from." : "Now choose when it ends."}
-      </p>
+          : startMin === null ? "Choose when you need them from." : "Now choose when it ends."}
+      </p>}
     </div>
   );
 }
