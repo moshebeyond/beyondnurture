@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
 import SiteFooter from "./SiteFooter";
@@ -40,7 +41,7 @@ export default function RootLayout({
         }}
       >
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
-        <LastPage />
+        <Suspense fallback={null}><LastPage /></Suspense>
         <SiteFooter />
       </body>
     </html>
