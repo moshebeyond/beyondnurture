@@ -7,12 +7,14 @@ import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
+import CardForm from "@/components/CardForm";
 
 export default function Settings() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [card, setCard] = useState<{ brand: string; last4: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [isProv, setIsProv] = useState(false);
   const [idOk, setIdOk] = useState(false);
@@ -79,9 +81,13 @@ export default function Settings() {
               <p className="mt-2 text-[#5B6B5F]">No card saved yet.</p>
             )}
             <p className="mt-1 text-sm text-[#5B6B5F]">Your card is saved securely by Stripe. You are charged only when a caregiver accepts your request.</p>
-            <button disabled={busy} onClick={openCard} className="mt-4 rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">
-              {busy ? "Opening..." : card ? "Change card" : "Add a card"}
-            </button>
+            {editing ? (
+              <div className="mt-4"><CardForm label={card ? "Save new card" : "Save card"} onSaved={(c) => { setCard(c); setEditing(false); }} onCancel={() => setEditing(false)} /></div>
+            ) : (
+              <button onClick={() => setEditing(true)} className="mt-4 rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white">
+                {card ? "Change card" : "Add a card"}
+              </button>
+            )}
           </div>
         )}
         {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}

@@ -9,6 +9,7 @@ import { supabase, SERVICES, type Service } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 import Scheduler from "./Scheduler";
 import { loginHref } from "@/lib/redirect";
+import CardForm from "@/components/CardForm";
 
 type Provider = {
   id: string;
@@ -43,6 +44,7 @@ function BookInner() {
   const [error, setError] = useState("");
   const [hasCard, setHasCard] = useState(true);
   const [cardBusy, setCardBusy] = useState(false);
+  const [showCard, setShowCard] = useState(false);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [saved, setSaved] = useState<{ startIso: string; hours: number } | null>(null);
 
@@ -252,15 +254,22 @@ function BookInner() {
                   <p className="-mt-2 text-center text-sm text-[#5B6B5F]">You only add a card at the last step, and you are charged only when the caregiver accepts.</p>
                 </>
               ) : startIso && !hasCard ? (
-                <button type="button" disabled={cardBusy} onClick={addCard} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white disabled:opacity-60">
-                  {cardBusy ? "Opening..." : "Add a card to send request"}
-                </button>
+                showCard ? (
+                  <div className="rounded-2xl border border-[#D9DFCB] bg-[#FBF8F2] p-4">
+                    <p className="mb-3 text-lg font-extrabold">Payment</p>
+                    <CardForm label="Save card" onSaved={() => { setHasCard(true); setShowCard(false); }} onCancel={() => setShowCard(false)} />
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setShowCard(true)} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white">
+                    Add a card to send request
+                  </button>
+                )
               ) : (
                 <button disabled={busy || !hasCard || !startIso} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
                   {busy ? "Sending..." : "Send booking request"}
                 </button>
               )}
-              {!guest && startIso && !hasCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
+              {!guest && startIso && !hasCard && !showCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
             </form>
             </div>
             </aside>

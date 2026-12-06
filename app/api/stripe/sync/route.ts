@@ -19,6 +19,16 @@ export async function POST(req: Request) {
       patch.card_last4 = pm.card.last4;
     }
   }
+  if (body.setup_intent && row?.stripe_customer_id) {
+    const si = await stripe.setupIntents.retrieve(String(body.setup_intent), { expand: ["payment_method"] });
+    const cust = typeof si.customer === "string" ? si.customer : si.customer?.id;
+    const pm = si.payment_method && typeof si.payment_method !== "string" ? si.payment_method : null;
+    if (cust === row.stripe_customer_id && si.status === "succeeded" && pm?.card) {
+      patch.default_payment_method_id = pm.id;
+      patch.card_brand = pm.card.brand;
+      patch.card_last4 = pm.card.last4;
+    }
+  }
   // Fallback: if a card was saved on Stripe but we missed the return trip, pick it up from the customer.
   if (!patch.default_payment_method_id && row?.stripe_customer_id && !row.card_last4) {
     const list = await stripe.paymentMethods.list({ customer: row.stripe_customer_id, type: "card", limit: 1 });
