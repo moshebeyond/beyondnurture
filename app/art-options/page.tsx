@@ -30,6 +30,38 @@ export default function ArtOptions() {
           ))}
         </div>
 
+        <h2 className="mt-16 text-2xl font-bold">E. Illustrations inside the cards (not sticking out)</h2>
+        <div className="mt-6 grid grid-cols-2 gap-5 lg:grid-cols-4">
+          {cards.map(([name, key], i) => (
+            <div key={key} className="overflow-hidden rounded-3xl border border-[#D9DFCB] bg-white shadow-sm">
+              <div className="flex h-44 items-end justify-center px-3 pt-4" style={{ background: ["#FBE9DC", "#E3F1EA", "#FFF1CC", "#E6EEF7"][i] }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/photos/art-${key}.webp`} alt="" className="max-h-full max-w-full object-contain" />
+              </div>
+              <div className="flex items-center justify-between px-4 py-3">
+                <p className="text-lg font-bold">{name}</p>
+                <span className="font-semibold text-[#E0662F]">Find →</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <h2 className="mt-16 text-2xl font-bold">F. Same, on plain white with a soft frame</h2>
+        <div className="mt-6 grid grid-cols-2 gap-5 lg:grid-cols-4">
+          {cards.map(([name, key]) => (
+            <div key={key} className="rounded-3xl border border-[#D9DFCB] bg-white p-3 shadow-sm">
+              <div className="flex h-44 items-center justify-center rounded-2xl bg-[#FBF8F2] p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/photos/art-${key}.webp`} alt="" className="max-h-full max-w-full object-contain" />
+              </div>
+              <div className="flex items-center justify-between px-1 pt-3">
+                <p className="text-lg font-bold">{name}</p>
+                <span className="font-semibold text-[#E0662F]">Find →</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
         <h2 className="mt-16 text-2xl font-bold">B. Big illustration banner above the benefits</h2>
         <div className="mt-6 overflow-hidden rounded-3xl bg-[#E3F1EA] px-6 pt-10 text-center">
           <h3 className="text-3xl text-[#107C65] sm:text-4xl" style={serif}>Care from people you can trust</h3>
