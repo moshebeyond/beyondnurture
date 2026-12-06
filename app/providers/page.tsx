@@ -189,10 +189,10 @@ export default function Providers() {
           style={{ ["--pick-cols" as string]: ["senior", "child", "pet", "house"].map((k) => (k === service ? "1fr" : "0fr")).join(" ") }}
         >
           {([
-            ["senior", "Elderly care", "elderly"],
-            ["child", "Child care", "child"],
-            ["pet", "Pet care", "pet"],
-            ["house", "House care", "house"],
+            ["senior", "Senior assistance", "elderly"],
+            ["child", "Babysitting", "child"],
+            ["pet", "Pet sitting", "pet"],
+            ["house", "Housekeeping", "house"],
           ] as const).map(([svc, name, img]) => {
             const on = service === svc;
             const off = picked && !on;

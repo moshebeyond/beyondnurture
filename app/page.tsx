@@ -27,7 +27,7 @@ const SERVICES = [
   {
     key: "elderly",
     service: "senior",
-    name: "Elderly Care",
+    name: "Senior Assistance",
     text: "Compassionate support for seniors, from companionship to daily living assistance.",
     soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
@@ -36,7 +36,7 @@ const SERVICES = [
   {
     key: "child",
     service: "child",
-    name: "Child Care",
+    name: "Babysitting",
     text: "Trusted childcare for infants to school-age, focused on safety and learning.",
     soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
@@ -50,7 +50,7 @@ const SERVICES = [
   {
     key: "pet",
     service: "pet",
-    name: "Pet Care",
+    name: "Pet Sitting",
     text: "Loving care for your pets including walking, feeding and companionship.",
     soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
@@ -67,7 +67,7 @@ const SERVICES = [
   {
     key: "house",
     service: "house",
-    name: "House Care",
+    name: "Housekeeping",
     text: "Reliable cleaning and home upkeep for a tidy, healthy space you can relax in.",
     soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
@@ -116,7 +116,7 @@ export default function Home() {
               <Link
                 key={s.key}
                 href={`/providers?service=${s.service}`}
-                aria-label={`Find ${s.name} caregivers`}
+                aria-label={`Find caregivers for ${s.name}`}
                 className="group block cursor-pointer rounded-3xl border-2 border-[#FF9B6B]/60 bg-white p-3 shadow-[0_16px_30px_-18px_rgba(138,60,20,.55)] transition duration-200 hover:-translate-y-1.5 hover:border-[#E0662F] hover:shadow-[0_26px_40px_-18px_rgba(138,60,20,.7)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#E0662F]"
               >
                 <div className="flex h-[170px] items-center justify-center rounded-2xl bg-[#FBF8F2] p-3">
