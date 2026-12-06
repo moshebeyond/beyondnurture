@@ -189,7 +189,7 @@ export default function Scheduler({
 
       {day && <p className="rounded-xl bg-white px-4 py-3 text-[15px]" aria-live="polite">
         {day && startMin !== null && endMin !== null
-          ? `${DAYS[dow(day.y, day.m, day.d)]}, ${MONTHS[day.m - 1].slice(0, 3)} ${day.d} · from ${t12(startMin)} to ${t12(endMin)} (${lenText(hours)})`
+          ? `Total: ${lenText(hours)}`
           : startMin === null ? "Choose when you need them from." : "Now choose when it ends."}
       </p>}
     </div>
