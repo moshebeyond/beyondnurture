@@ -37,16 +37,19 @@ export default function Scheduler({
   providerId,
   avail,
   onChange,
+  initial,
 }: {
   providerId: string;
   avail: Avail[];
   onChange: (startIso: string | null, hours: number) => void;
+  initial?: { startIso: string; hours: number } | null;
 }) {
   const today = useMemo(() => nyParts(Date.now()), []);
-  const [view, setView] = useState({ y: today.y, m: today.m });
-  const [day, setDay] = useState<{ y: number; m: number; d: number } | null>(null);
-  const [startMin, setStartMin] = useState<number | null>(null);
-  const [endMin, setEndMin] = useState<number | null>(null);
+  const init = useMemo(() => (initial ? { ...nyParts(Date.parse(initial.startIso)), hours: initial.hours } : null), [initial]);
+  const [view, setView] = useState({ y: init?.y ?? today.y, m: init?.m ?? today.m });
+  const [day, setDay] = useState<{ y: number; m: number; d: number } | null>(init ? { y: init.y, m: init.m, d: init.d } : null);
+  const [startMin, setStartMin] = useState<number | null>(init ? init.min : null);
+  const [endMin, setEndMin] = useState<number | null>(init ? init.min + Math.round(init.hours * 60) : null);
   const [busy, setBusy] = useState<[number, number][]>([]);
 
   useEffect(() => {

@@ -40,29 +40,43 @@ function BookInner() {
   const [error, setError] = useState("");
   const [hasCard, setHasCard] = useState(true);
   const [cardBusy, setCardBusy] = useState(false);
+  const [saved, setSaved] = useState<{ startIso: string; hours: number } | null>(null);
 
   useEffect(() => {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
-      if (!user) {
+      if (user) {
+        guestRef.current = false;
+        setGuest(false);
+        setUserId(user.id);
+        setIsCustomer(user.id !== id);
+        const sid = new URLSearchParams(window.location.search).get("session_id");
+        if (sid) {
+          // Back from Stripe after saving a card: confirm it, then clean the address bar.
+          const r = await callApi<{ card: { last4: string } | null }>("/api/stripe/sync", { session_id: sid });
+          setHasCard(!!(r.ok && r.data.card));
+          window.history.replaceState(null, "", window.location.pathname);
+        } else {
+          const { data: sa } = await supabase.from("stripe_accounts").select("card_last4").eq("user_id", user.id).maybeSingle();
+          setHasCard(!!sa?.card_last4);
+        }
+      } else {
         guestRef.current = true;
         setGuest(true);
-        setLoading(false);
-        return;
       }
-      setUserId(user.id);
-      setIsCustomer(user.id !== id);
-      const sid = new URLSearchParams(window.location.search).get("session_id");
-      if (sid) {
-        // Back from Stripe after saving a card: confirm it, then clean the address bar.
-        const r = await callApi<{ card: { last4: string } | null }>("/api/stripe/sync", { session_id: sid });
-        setHasCard(!!(r.ok && r.data.card));
-        window.history.replaceState(null, "", window.location.pathname);
-      } else {
-        const { data: sa } = await supabase.from("stripe_accounts").select("card_last4").eq("user_id", user.id).maybeSingle();
-        setHasCard(!!sa?.card_last4);
-      }
+      // Picked a time before signing up? Put it back.
+      try {
+        const raw = sessionStorage.getItem(`bn:book:${id}`);
+        if (raw && user) {
+          const v = JSON.parse(raw) as { startIso: string; hours: number; notes: string; at: number };
+          if (Date.now() - v.at < 6 * 3600 * 1000 && Date.parse(v.startIso) > Date.now()) {
+            setSaved({ startIso: v.startIso, hours: v.hours });
+            setNotes(v.notes ?? "");
+          }
+          sessionStorage.removeItem(`bn:book:${id}`);
+        }
+      } catch {}
       const { data } = await supabase
         .from("provider_profiles")
         .select("id, display_name, city, cancel_hours")
@@ -108,6 +122,14 @@ function BookInner() {
   const hoursList = avail.map((a) => `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][a.weekday]} ${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)}`);
   const total = chosen && h > 0 ? (chosen.hourly_rate * h).toFixed(2) : null;
 
+  function signUpToBook(mode: "signup" | "login") {
+    try {
+      sessionStorage.setItem(`bn:book:${id}`, JSON.stringify({ startIso, hours: h, notes, at: Date.now() }));
+    } catch {}
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    router.push(`/${mode}?next=${next}`);
+  }
+
   async function addCard() {
     setError("");
     setCardBusy(true);
@@ -151,16 +173,7 @@ function BookInner() {
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-md px-6 py-10">
-        {guest ? (
-          <div className="rounded-2xl border border-[#D9DFCB] bg-white p-6 text-center">
-            <h1 className="text-2xl font-extrabold">Log in or sign up to book</h1>
-            <p className="mt-2 text-[#5B6B5F]">It only takes a minute, and you&apos;ll come right back to this page.</p>
-            <div className="mt-5 grid gap-3">
-              <Link href={`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white">Create an account</Link>
-              <Link href={loginHref()} className="rounded-full border border-[#107C65] py-3 text-lg font-semibold text-[#107C65]">Log in</Link>
-            </div>
-          </div>
-        ) : loading ? (
+        {loading ? (
           <p className="text-[#5B6B5F]">Loading...</p>
         ) : !provider ? (
           <p>
@@ -181,23 +194,36 @@ function BookInner() {
             )}
             <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to {provider.cancel_hours} hour{provider.cancel_hours === 1 ? "" : "s"} before the job starts.</p>
             <form onSubmit={submit} className="mt-6 grid gap-4">
-              <Scheduler key={listingId ?? "none"} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              <Scheduler key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>
               {total && <p className="font-semibold">Estimated total: ${total}</p>}
-              <p className="text-sm text-[#5B6B5F]">This sends a request. Nothing is charged until payments are added, and the provider must confirm.</p>
+              <p className="text-sm text-[#5B6B5F]">This sends a request. The caregiver must accept before you are charged.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
-              {startIso && !hasCard ? (
+              {guest ? (
+                <>
+                  <button type="button" disabled={!startIso} onClick={() => signUpToBook("signup")} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white disabled:opacity-60">
+                    {startIso ? "Sign up to send request" : "Choose a time to continue"}
+                  </button>
+                  {startIso && (
+                    <p className="-mt-2 text-center text-sm text-[#5B6B5F]">
+                      Already have an account?{" "}
+                      <button type="button" onClick={() => signUpToBook("login")} className="font-semibold text-[#107C65] underline">Log in</button>
+                    </p>
+                  )}
+                  <p className="-mt-2 text-center text-sm text-[#5B6B5F]">You only add a card at the last step, and you are charged only when the caregiver accepts.</p>
+                </>
+              ) : startIso && !hasCard ? (
                 <button type="button" disabled={cardBusy} onClick={addCard} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white disabled:opacity-60">
                   {cardBusy ? "Opening..." : "Add a card to send request"}
                 </button>
               ) : (
-              <button disabled={busy || !hasCard || !startIso} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
-                {busy ? "Sending..." : "Send booking request"}
-              </button>
+                <button disabled={busy || !hasCard || !startIso} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
+                  {busy ? "Sending..." : "Send booking request"}
+                </button>
               )}
-              {startIso && !hasCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
+              {!guest && startIso && !hasCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
             </form>
           </>
         )}
