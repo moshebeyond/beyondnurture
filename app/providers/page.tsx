@@ -207,7 +207,10 @@ export default function Providers() {
                 onClick={() => pickService(svc)}
                 className={`svc-card group flex min-w-0 flex-col items-center overflow-hidden rounded-2xl border-2 bg-white p-2 pb-3 text-center ${on ? "svc-on border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"} ${off ? "svc-off" : ""} ${off && gone ? "svc-gone" : ""}`}
               >
-                <div className="svc-img w-full rounded-xl" style={{ background: `url(/photos/${img}.jpg) center/cover` }} />
+                <div className="svc-img flex w-full items-center justify-center rounded-xl bg-[#FBF8F2] p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/photos/art-${img}.webp`} alt="" className="max-h-full max-w-full object-contain" />
+                </div>
                 <span className="svc-name mt-2 font-bold">{name}</span>
               </button>
             );
