@@ -15,7 +15,10 @@ type Provider = {
   display_name: string;
   city: string | null;
   cancel_hours: number;
+  photo_url: string | null;
+  travel_radius_miles: number;
 };
+type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
 type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
@@ -40,6 +43,7 @@ function BookInner() {
   const [error, setError] = useState("");
   const [hasCard, setHasCard] = useState(true);
   const [cardBusy, setCardBusy] = useState(false);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [saved, setSaved] = useState<{ startIso: string; hours: number } | null>(null);
 
   useEffect(() => {
@@ -79,7 +83,7 @@ function BookInner() {
       } catch {}
       const { data } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, cancel_hours")
+        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles")
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
@@ -93,6 +97,8 @@ function BookInner() {
       setListings(lst);
       const want = new URLSearchParams(window.location.search).get("listing");
       setListingId(lst.find((l) => l.id === want)?.id ?? lst[0]?.id ?? null);
+      const { data: rv } = await supabase.rpc("provider_reviews", { p_provider: id });
+      setReviews((rv ?? []) as Review[]);
       const { data: av } = await supabase
         .from("provider_availability")
         .select("weekday, start_time, end_time, listing_id")
@@ -119,7 +125,7 @@ function BookInner() {
   const chosen = listings.find((l) => l.id === listingId) ?? null;
   const own = allAvail.filter((a) => a.listing_id === listingId);
   const avail = own.length ? own : allAvail.filter((a) => !a.listing_id);
-  const hoursList = avail.map((a) => `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][a.weekday]} ${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)}`);
+  const avg = reviews.length ? (reviews.reduce((t, x) => t + x.rating, 0) / reviews.length).toFixed(1) : null;
   const total = chosen && h > 0 ? (chosen.hourly_rate * h).toFixed(2) : null;
 
   function signUpToBook(mode: "signup" | "login") {
@@ -172,7 +178,7 @@ function BookInner() {
   return (
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
-      <section className="mx-auto max-w-md px-6 py-10">
+      <section className="mx-auto max-w-5xl px-6 py-10">
         {loading ? (
           <p className="text-[#5B6B5F]">Loading...</p>
         ) : !provider ? (
@@ -183,16 +189,91 @@ function BookInner() {
           <p>This is your own listing, so you can&apos;t book it. Browse other caregivers to book care.</p>
         ) : (
           <>
-            <h1 className="text-4xl font-extrabold">Book {provider.display_name}</h1>
-            <div className="mt-2"><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
-            <p className="mt-1 text-[#5B6B5F]">
-              {chosen ? `${SERVICES[chosen.service]} · $${chosen.hourly_rate}/hr` : ""}{provider.city ? ` · ${provider.city}` : ""}
-            </p>
-            {chosen?.bio && <p className="mt-2">{chosen.bio}</p>}
-            {hoursList.length > 0 && (
-              <p className="mt-2 text-sm text-[#5B6B5F]">Available: {hoursList.join(" · ")}</p>
-            )}
-            <p className="mt-2 text-sm text-[#5B6B5F]">You&apos;re only charged when the caregiver accepts. You can cancel up to {provider.cancel_hours} hour{provider.cancel_hours === 1 ? "" : "s"} before the job starts.</p>
+            <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
+            <div className="grid content-start gap-6">
+              <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
+                <div className="flex items-center gap-4">
+                  {provider.photo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={provider.photo_url} alt="" className="h-24 w-24 rounded-full object-cover" />
+                  ) : (
+                    <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#E0662F] text-4xl font-semibold text-white">{provider.display_name.charAt(0).toUpperCase()}</div>
+                  )}
+                  <div>
+                    <h1 className="text-3xl font-extrabold">{provider.display_name}</h1>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span>
+                      {avg != null ? <span className="text-sm font-semibold">★ {avg} <span className="font-normal text-[#5B6B5F]">({reviews.length} review{reviews.length === 1 ? "" : "s"})</span></span> : <span className="text-sm text-[#5B6B5F]">New caregiver</span>}
+                    </div>
+                    <p className="mt-1 text-[#5B6B5F]">{provider.city ?? ""}{provider.city ? " · " : ""}travels up to {provider.travel_radius_miles} miles</p>
+                  </div>
+                </div>
+                {chosen && (
+                  <div className="mt-5 flex items-center justify-between rounded-2xl bg-[#F3EFE4] px-5 py-3">
+                    <span className="text-lg font-bold">{SERVICES[chosen.service]}</span>
+                    <span className="text-2xl font-extrabold text-[#107C65]">${chosen.hourly_rate}<span className="text-base font-semibold text-[#5B6B5F]">/hr</span></span>
+                  </div>
+                )}
+                {listings.length > 1 && (
+                  <p className="mt-3 text-sm text-[#5B6B5F]">Also offers:{" "}
+                    {listings.filter((l) => l.id !== listingId).map((l, i) => (
+                      <span key={l.id}>{i > 0 && ", "}<button type="button" onClick={() => { setListingId(l.id); window.history.replaceState(null, "", `?listing=${l.id}`); }} className="font-semibold text-[#107C65] underline">{SERVICES[l.service]} (${l.hourly_rate}/hr)</button></span>
+                    ))}
+                  </p>
+                )}
+              </div>
+              <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
+                <h2 className="text-xl font-extrabold">About {provider.display_name.split(" ")[0]}</h2>
+                <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "This caregiver hasn't added a description yet."}</p>
+                <div className="mt-4 grid gap-2 text-[15px] sm:grid-cols-2">
+                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Identity verified</p>
+                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Free cancellation up to {provider.cancel_hours} hr before</p>
+                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Charged only when they accept</p>
+                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Message before you book</p>
+                </div>
+              </div>
+              <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
+                <h2 className="text-xl font-extrabold">Weekly availability</h2>
+                {avail.length ? (
+                  <div className="mt-3 grid gap-1.5 text-[15px]">
+                    {[1, 2, 3, 4, 5, 6, 0].map((d) => {
+                      const rows = avail.filter((a) => a.weekday === d);
+                      return (
+                        <div key={d} className="flex justify-between border-b border-[#EEF0E6] py-1.5 last:border-0">
+                          <span className="font-semibold">{["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]}</span>
+                          <span className={rows.length ? "" : "text-[#9AA59C]"}>{rows.length ? rows.map((a) => `${a.start_time.slice(0, 5)}–${a.end_time.slice(0, 5)}`).join(", ") : "Not available"}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : <p className="mt-2 text-[#5B6B5F]">No hours set yet.</p>}
+              </div>
+              <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-xl font-extrabold">Reviews</h2>
+                  {avg != null && <span className="text-lg font-bold">★ {avg} · {reviews.length}</span>}
+                </div>
+                {reviews.length === 0 ? (
+                  <p className="mt-2 text-[#5B6B5F]">No reviews yet. Be the first to book.</p>
+                ) : (
+                  <ul className="mt-3 grid gap-4">
+                    {reviews.map((rv, i) => (
+                      <li key={i} className="border-b border-[#EEF0E6] pb-4 last:border-0 last:pb-0">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold">{rv.reviewer}</span>
+                          <span className="text-sm text-[#5B6B5F]">{new Date(rv.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        </div>
+                        <p className="text-[#E0A21F]" aria-label={`${rv.rating} out of 5`}>{"★".repeat(rv.rating)}<span className="text-[#D9DFCB]">{"★".repeat(5 - rv.rating)}</span></p>
+                        {rv.comment && <p className="mt-1">{rv.comment}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+            <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
+            <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <Scheduler key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               <label className="grid gap-1 font-semibold">Details for the provider
@@ -225,6 +306,9 @@ function BookInner() {
               )}
               {!guest && startIso && !hasCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
             </form>
+            </div>
+            </aside>
+            </div>
           </>
         )}
       </section>

@@ -265,7 +265,7 @@ export default function Providers() {
             if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
             return (
-              <article key={p.listing_id} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
+              <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
                 <div className="flex items-center gap-3">
                   {p.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -287,8 +287,8 @@ export default function Providers() {
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <p className="font-semibold">${p.hourly_rate}/hr</p>
                   <div className="flex gap-2">
-                    <button onClick={() => startChat(p.id)} className="rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">Message</button>
-                    <Link href={`/book/${p.id}?listing=${p.listing_id}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>
+                    <button onClick={(e) => { e.stopPropagation(); startChat(p.id); }} className="rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">Message</button>
+                    <Link href={`/book/${p.id}?listing=${p.listing_id}`} onClick={(e) => e.stopPropagation()} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">View &amp; book</Link>
                   </div>
                 </div>
               </article>
