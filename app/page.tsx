@@ -173,7 +173,6 @@ export default function Home() {
             {[
               ["Verified caregivers", "Every caregiver confirms their identity with a photo ID and selfie before their listing goes live.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
               ["Pay only when they accept", "Sending a request costs nothing. Your card is charged only once the caregiver says yes.", "M3 7h18v10H3z M3 11h18 M7 15h3"],
-              ["Free cancellation", "Each caregiver sets a free-cancellation window, and you see it before you book.", "M12 7v5l3 2 M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],
               ["Book the exact time you need", "Pick a day on the calendar, then a start and end time. You only see times the caregiver is really free.", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"],
               ["Paid when the job is done", "Caregivers are paid after you mark the job complete, so everyone knows the work was finished.", "M5 12.5l4.5 4.5L19 7.5"],
               ["Honest ratings and replies", "Real reviews and average reply times on every profile, and you can message a caregiver before you book.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
