@@ -125,7 +125,7 @@ export default function ProfileEditor() {
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-2xl px-6 py-10">
-        <Link href="/dashboard?view=caregiver" className="text-sm font-semibold text-[#107C65] underline">Back to dashboard</Link>
+        <Link href="/dashboard?view=caregiver&tab=settings" className="text-sm font-semibold text-[#107C65] underline">Back to settings</Link>
         <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>

@@ -88,7 +88,7 @@ export default function Affiliate() {
       <style>{`@media print { body * { visibility: hidden } .sticker, .sticker * { visibility: visible } .sticker { position: fixed; left: 0; top: 0; width: 11.5in; height: 3in; border-radius: 0 !important; } @page { size: 11.5in 3in; margin: 0 } }`}</style>
       <div className="print:hidden"><SiteNav /></div>
       <section className="mx-auto max-w-3xl px-6 py-10">
-        <Link href="/dashboard?view=caregiver" className="text-sm font-semibold text-[#107C65] underline print:hidden">Back to dashboard</Link>
+        <Link href="/dashboard?view=caregiver&tab=settings" className="text-sm font-semibold text-[#107C65] underline print:hidden">Back to settings</Link>
         <h1 className="mt-2 text-4xl font-extrabold print:hidden">Referrals and your sticker</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>

@@ -71,6 +71,10 @@ export default function Dashboard() {
   const [idStatus, setIdStatus] = useState<string>("");
   const [error, setError] = useState("");
   const [view, setView] = useState<"seeker" | "caregiver">("seeker");
+  const [tab, setTab] = useState<"overview" | "requests" | "listings" | "settings">("overview");
+  const [menu, setMenu] = useState(false);
+  const [wiz, setWiz] = useState<number | null>(null);
+  const [lmiles, setLmiles] = useState("10");
   const load = useCallback(async (userId: string) => {
     const { data, error: err } = await supabase
       .from("bookings")
@@ -112,7 +116,10 @@ export default function Dashboard() {
     const { error: e } = await supabase.rpc("add_listing", { p_service: lsvc, p_rate: rate, p_bio: lbio.trim() || null });
     setLbusy(false);
     if (e) return setLmsg(e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
-    setLsvc(""); setLrate(""); setLbio("");
+    const m = Number(lmiles);
+    if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m }).eq("provider_id", uid).eq("service", lsvc);
+    setLsvc(""); setLrate(""); setLbio(""); setLmiles("10"); setWiz(null);
+    setLmsg("Your listing is created.");
     await loadListings(uid);
   }
 
@@ -147,7 +154,11 @@ export default function Dashboard() {
         return;
       }
       setUid(user.id);
-      if (new URLSearchParams(window.location.search).get("view") === "caregiver") setView("caregiver");
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("view") === "caregiver") setView("caregiver");
+      const tq = qs.get("tab");
+      if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
+      else if (qs.get("idv") || qs.get("connect")) setTab("settings");
       const { data: p } = await supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle();
       setProfile(p as Profile | null);
       const { data: pp } = await supabase
@@ -226,94 +237,218 @@ export default function Dashboard() {
     if (profile) await load(uid);
   }
 
+  const giver = view === "caregiver" && isProvider && !!provider;
+  const idOk = !!(idStatus === "verified" || provider?.id_verified);
+  const pend = mine.filter((b) => b.status === "requested").length;
+  function go(t: typeof tab) { setTab(t); setWiz(null); setLmsg(""); window.history.replaceState(null, "", `/dashboard?view=caregiver&tab=${t}`); }
+  const nav: [typeof tab, string, string][] = [["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"], ["requests", `Requests${pend ? ` (${pend})` : ""}`, "M4 5h16v12H8l-4 4V5z"], ["listings", "My listings", "M4 6h16M4 12h16M4 18h10"], ["settings", "Settings", "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3"]];
+
   return (
-    <main className={`flex-1 text-[#26332B] ${view === "caregiver" ? "bg-[#E6F0EA]" : "bg-[#FBF8F2]"}`}>
-      <SiteNav variant={view === "caregiver" ? "caregiver" : undefined} />
-      {view === "caregiver" && isProvider && provider && (
+    <main className={`flex-1 text-[#26332B] ${giver ? "bg-[#EEF3EE]" : "bg-[#FBF8F2]"}`}>
+      {giver ? (
         <div className="bg-[#0B4F40] text-white">
-          <div className="mx-auto max-w-3xl px-6 pb-8 pt-4">
-            <p className="text-sm font-semibold uppercase tracking-widest text-[#F2A641]">Caregiver mode</p>
-            <h1 className="font-display mt-1 text-4xl sm:text-5xl">Your caregiver dashboard</h1>
-            <p className="mt-1 text-white/75">Welcome back, {provider.display_name}. Here is how your work is going.</p>
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {([
-                ["New requests", String(mine.filter((b) => b.status === "requested").length)],
-                ["Upcoming jobs", String(mine.filter((b) => b.status === "confirmed").length)],
-                ["Jobs done", String(mine.filter((b) => b.status === "completed").length)],
-                ["Paid out", `$${(earnedCents / 100).toFixed(2)}`],
-              ] as const).map(([label, value]) => (
-                <div key={label} className="rounded-2xl bg-white/10 px-4 py-3">
-                  <div className="font-display text-3xl">{value}</div>
-                  <div className="text-sm text-white/75">{label}</div>
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
+            <Link href="/dashboard?view=caregiver" className="font-display flex items-center gap-2 text-2xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt="" className="h-8 w-8 rounded-lg bg-white p-0.5" />
+              Beyond Nurture <span className="rounded-full bg-[#F2A641] px-2.5 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-wider text-[#412402]">for caregivers</span>
+            </Link>
+            <div className="relative">
+              <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
+                {provider!.photo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={provider!.photo_url} alt="" className="h-9 w-9 rounded-full object-cover" />
+                ) : (
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E0662F] text-lg">{provider!.display_name.charAt(0).toUpperCase()}</span>
+                )}
+                {provider!.display_name.split(" ")[0]} <span aria-hidden="true">▾</span>
+              </button>
+              {menu && (
+                <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl bg-white text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
+                  <Link href="/dashboard/profile" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
+                  <button onClick={() => go("settings")} className="block w-full px-4 py-3 text-left font-semibold hover:bg-[#EEF3EE]">Settings</button>
+                  <Link href="/dashboard/affiliate" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Referrals</Link>
+                  <Link href="/dashboard" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</Link>
+                  <button onClick={async () => { await supabase.auth.signOut(); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
                 </div>
-              ))}
+              )}
             </div>
-            <Link href="/dashboard" className="mt-4 inline-block text-sm font-semibold text-white/80 underline">Switch to booking care</Link>
           </div>
         </div>
+      ) : (
+        <SiteNav />
       )}
-      <section className="mx-auto max-w-3xl px-6 py-10">
+      <section className={`mx-auto px-6 py-10 ${giver ? "max-w-6xl" : "max-w-3xl"}`}>
         {loading ? (
           <p className="text-[#5B6B5F]">Loading your account...</p>
         ) : !profile ? (
           <p>We couldn&apos;t find your profile. Please log out and sign up again.</p>
         ) : (
           <>
+            <div className={giver ? "grid gap-8 md:grid-cols-[220px_1fr]" : ""}>
+            {giver && (
+                <aside className="md:sticky md:top-6 md:self-start">
+                  <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
+                    {nav.map(([k, label, d]) => (
+                      <button key={k} onClick={() => go(k)} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left font-semibold transition ${tab === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}
+                      </button>
+                    ))}
+                    <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages
+                    </Link>
+                  </nav>
+                </aside>
+            )}
+            <div className="min-w-0">
             {view !== "caregiver" && <h1 className="text-4xl font-extrabold">{`Welcome, ${profile.full_name}`}</h1>}
             <p className={`mt-1 text-[#5B6B5F] ${view === "caregiver" ? "hidden" : ""}`}>
               Your account
               {profile.city ? ` · ${profile.city}` : ""}
             </p>
 
-            {view === "caregiver" && isProvider && provider && (
-              <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-                <h2 className="font-display text-3xl">Your listings</h2>
-                <p className="mt-1 text-sm text-[#5B6B5F]">One listing per service, each with its own rate and description. </p>
-                <div className="mt-4 flex flex-wrap items-end gap-2">
-                  <label className="grid gap-1 text-sm font-semibold">Your ZIP code
-                    <input className="w-32 rounded-xl border border-[#D9DFCB] px-3 py-2.5 font-normal" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))} />
-                  </label>
-                  <button type="button" onClick={saveZip} className="rounded-full border border-[#107C65] px-4 py-2.5 text-sm font-semibold text-[#107C65]">Save ZIP</button>
-                  <p className="text-sm text-[#5B6B5F]">Customers are matched by distance from this ZIP. Set the miles for each service below.</p>
+            {giver && tab === "listings" && provider && (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-4xl">My listings</h2>
+                  {wiz === null && LAUNCH_SERVICES.some((x) => !listings.some((l) => l.service === x)) && (
+                    <button onClick={() => { setWiz(0); setLmsg(""); }} className="rounded-full bg-[#E0662F] px-6 py-3 font-semibold text-white">+ Create listing</button>
+                  )}
                 </div>
-                <div className="mt-4 grid gap-3">
-                  {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} />)}
-                </div>
-                {LAUNCH_SERVICES.some((x) => !listings.some((l) => l.service === x)) && (
-                  <div className="mt-4 rounded-xl border border-dashed border-[#107C65] p-4">
-                    <p className="font-semibold">Add another service</p>
-                    <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_8rem]">
-                      <select className="rounded-xl border border-[#D9DFCB] px-3 py-2.5" value={lsvc} onChange={(e) => setLsvc(e.target.value as Service | "")}>
-                        <option value="">Service</option>
-                        {LAUNCH_SERVICES.filter((x) => !listings.some((l) => l.service === x)).map((x) => <option key={x} value={x}>{SERVICES[x]}</option>)}
-                      </select>
-                      <input className="rounded-xl border border-[#D9DFCB] px-3 py-2.5" inputMode="decimal" placeholder="$ per hour" value={lrate} onChange={(e) => setLrate(e.target.value)} />
+                {wiz !== null && (
+                  <div className="mt-5 rounded-3xl border border-[#BFD3C7] bg-white p-6">
+                    <p className="text-sm font-semibold uppercase tracking-widest text-[#107C65]">Step {wiz + 1} of 5</p>
+                    <div className="mt-2 h-1.5 rounded-full bg-[#E3EDE6]"><div className="h-1.5 rounded-full bg-[#107C65] transition-all" style={{ width: `${((wiz + 1) / 5) * 100}%` }} /></div>
+                    {wiz === 0 && (
+                      <>
+                        <h3 className="font-display mt-5 text-3xl">What service will you offer?</h3>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          {LAUNCH_SERVICES.filter((x) => !listings.some((l) => l.service === x)).map((x) => (
+                            <button key={x} onClick={() => setLsvc(x)} className={`rounded-2xl border-2 p-4 text-left text-lg font-bold ${lsvc === x ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}>{SERVICES[x]}</button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {wiz === 1 && (
+                      <>
+                        <h3 className="font-display mt-5 text-3xl">What is your hourly rate?</h3>
+                        <label className="mt-4 flex items-center gap-2 text-2xl font-bold">$
+                          <input autoFocus className="w-32 rounded-xl border border-[#D9DFCB] px-4 py-3 text-2xl" inputMode="decimal" value={lrate} onChange={(e) => setLrate(e.target.value.replace(/[^\d.]/g, ""))} /> / hour
+                        </label>
+                        <p className="mt-2 text-sm text-[#5B6B5F]">Between $5 and $500. Beyond Nurture keeps a 15% fee from each job.</p>
+                      </>
+                    )}
+                    {wiz === 2 && (
+                      <>
+                        <h3 className="font-display mt-5 text-3xl">Tell customers what you offer</h3>
+                        <textarea autoFocus className="mt-4 w-full rounded-xl border border-[#D9DFCB] px-4 py-3" rows={5} placeholder="Your experience, what's included, anything that makes you a great choice" value={lbio} onChange={(e) => setLbio(e.target.value)} />
+                      </>
+                    )}
+                    {wiz === 3 && (
+                      <>
+                        <h3 className="font-display mt-5 text-3xl">How far will you travel?</h3>
+                        <label className="mt-4 flex items-center gap-2 text-xl font-bold">Up to
+                          <input autoFocus className="w-24 rounded-xl border border-[#D9DFCB] px-4 py-3 text-xl" inputMode="numeric" value={lmiles} onChange={(e) => setLmiles(e.target.value.replace(/\D/g, ""))} /> miles
+                        </label>
+                        <p className="mt-2 text-sm text-[#5B6B5F]">Measured from your ZIP code. You can change it any time.</p>
+                      </>
+                    )}
+                    {wiz === 4 && (
+                      <>
+                        <h3 className="font-display mt-5 text-3xl">Looks good?</h3>
+                        <div className="mt-4 rounded-2xl bg-[#F3EFE4] p-4">
+                          <p className="text-lg font-bold">{lsvc ? SERVICES[lsvc] : ""} · ${lrate}/hr · up to {lmiles} miles</p>
+                          <p className="mt-1 whitespace-pre-line">{lbio || "No description yet."}</p>
+                        </div>
+                      </>
+                    )}
+                    {lmsg && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{lmsg}</p>}
+                    <div className="mt-6 flex gap-3">
+                      <button onClick={() => { setLmsg(""); if (wiz === 0) setWiz(null); else setWiz(wiz - 1); }} className="rounded-full border border-[#107C65] px-6 py-3 font-semibold text-[#107C65]">{wiz === 0 ? "Cancel" : "Back"}</button>
+                      {wiz < 4 ? (
+                        <button onClick={() => {
+                          setLmsg("");
+                          if (wiz === 0 && !lsvc) return setLmsg("Choose a service to continue.");
+                          if (wiz === 1 && !(Number(lrate) >= 5 && Number(lrate) <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
+                          if (wiz === 3 && !(Number(lmiles) >= 1 && Number(lmiles) <= 100)) return setLmsg("Enter a distance between 1 and 100 miles.");
+                          setWiz(wiz + 1);
+                        }} className="rounded-full bg-[#107C65] px-8 py-3 font-semibold text-white">Next</button>
+                      ) : (
+                        <button disabled={lbusy} onClick={addListing} className="rounded-full bg-[#E0662F] px-8 py-3 font-semibold text-white disabled:opacity-60">{lbusy ? "Creating..." : "Create listing"}</button>
+                      )}
                     </div>
-                    <textarea className="mt-2 w-full rounded-xl border border-[#D9DFCB] px-3 py-2.5" rows={2} placeholder="Describe this service (optional)" value={lbio} onChange={(e) => setLbio(e.target.value)} />
-                    <button type="button" disabled={lbusy} onClick={addListing} className="mt-2 rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white disabled:opacity-60">{lbusy ? "Adding..." : "Add listing"}</button>
                   </div>
                 )}
-                {lmsg && <p role="status" className="mt-3 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
-                <p className="mt-3 rounded-lg bg-[#F6E3D8] px-3 py-2 text-sm font-semibold">
-                  {provider.status === "approved"
-                    ? "Approved: your listing is visible to customers."
-                    : provider.status === "suspended"
-                    ? "Suspended: please contact support."
-                    : "Pending review: we'll check your details before your listing goes live."}
-                </p>
+                {wiz === null && (
+                  <>
+                    <div className="mt-5 grid gap-3">
+                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} />)}
+                    </div>
+                    {lmsg && <p role="status" className="mt-3 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
+                    <p className="mt-4 rounded-lg bg-[#F6E3D8] px-3 py-2 text-sm font-semibold">
+                      {provider.status === "approved"
+                        ? "Approved: your listings are visible to customers."
+                        : provider.status === "suspended"
+                        ? "Suspended: please contact support."
+                        : "Pending review: we'll check your details before your listings go live."}
+                    </p>
+                  </>
+                )}
               </div>
             )}
 
-            {view === "caregiver" && isProvider && (
-              <Link href="/messages?as=caregiver" className="mt-6 inline-block rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">
-                Customer messages
-              </Link>
+            {giver && tab === "overview" && (
+              <div>
+                <h1 className="font-display text-4xl sm:text-5xl">Welcome back, {provider!.display_name.split(" ")[0]}</h1>
+                <p className="mt-1 text-[#5B6B5F]">Here is how your work is going.</p>
+                <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {([
+                    ["New requests", String(pend)],
+                    ["Upcoming jobs", String(mine.filter((b) => b.status === "confirmed").length)],
+                    ["Jobs done", String(mine.filter((b) => b.status === "completed").length)],
+                    ["Paid out", `$${(earnedCents / 100).toFixed(2)}`],
+                  ] as const).map(([label, value]) => (
+                    <div key={label} className="rounded-2xl border border-[#BFD3C7] bg-white px-5 py-4">
+                      <div className="font-display text-4xl text-[#0B4F40]">{value}</div>
+                      <div className="text-sm text-[#5B6B5F]">{label}</div>
+                    </div>
+                  ))}
+                </div>
+                {pend > 0 && <button onClick={() => go("requests")} className="mt-5 w-full rounded-2xl bg-[#E0662F] px-5 py-4 text-left text-lg font-bold text-white">You have {pend} new request{pend === 1 ? "" : "s"}. Review now →</button>}
+                <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
+                  <h2 className="font-display text-2xl">Getting set up</h2>
+                  <ul className="mt-3 grid gap-2">
+                    {([
+                      [listings.length > 0, "Create a listing", "listings"],
+                      [idOk, "Verify your ID", "settings"],
+                      [!!pay?.payoutsEnabled, "Set up payouts", "settings"],
+                      [provider!.status === "approved", "Approved by Beyond Nurture", "overview"],
+                    ] as [boolean, string, typeof tab][]).map(([done, label, t]) => (
+                      <li key={label}>
+                        <button onClick={() => go(t)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[#F3F7F3]">
+                          <span className={`flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold ${done ? "bg-[#107C65] text-white" : "border-2 border-[#BFD3C7]"}`}>{done ? "✓" : ""}</span>
+                          <span className={done ? "text-[#5B6B5F] line-through" : "font-semibold"}>{label}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             )}
 
-            {view === "caregiver" && isProvider && (
-              <div className="mt-8">
-                <h2 className="font-display text-3xl">Caregiver settings</h2>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {giver && tab === "settings" && (
+              <div>
+                <h2 className="font-display text-4xl">Settings</h2>
+                <div className="mt-5 rounded-2xl border border-[#BFD3C7] bg-white p-5">
+                  <p className="text-lg font-bold">Your ZIP code</p>
+                  <p className="mt-1 text-sm text-[#5B6B5F]">Customers are matched by distance from this ZIP.</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <input className="w-32 rounded-xl border border-[#D9DFCB] px-3 py-2.5" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))} />
+                    <button type="button" onClick={saveZip} className="rounded-full border border-[#107C65] px-4 py-2.5 text-sm font-semibold text-[#107C65]">Save ZIP</button>
+                  </div>
+                  {lmsg && <p role="status" className="mt-2 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Link href="/dashboard/profile" className="rounded-2xl border border-[#BFD3C7] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
                     <p className="text-lg font-bold">Profile and availability</p>
                     <p className="mt-1 text-sm text-[#5B6B5F]">Your photo, name, cancellation window and hours, in general or per service.</p>
@@ -354,7 +489,7 @@ export default function Dashboard() {
             {([
               { asProv: true, title: "Booking requests", empty: "No requests yet. Customers will appear here once your listing is approved." },
               { asProv: false, title: "Your bookings", empty: "No bookings yet. Find a caregiver and send your first request." },
-            ]).filter((sec) => sec.asProv === (view === "caregiver") && (!sec.asProv || isProvider)).map((sec) => {
+            ]).filter((sec) => sec.asProv === (view === "caregiver") && (!sec.asProv || isProvider) && (!sec.asProv || !giver || tab === "requests")).map((sec) => {
               const list = bookings.filter((b) => (b.provider_id === uid) === sec.asProv);
               return (
               <div key={sec.title}>
@@ -453,6 +588,8 @@ export default function Dashboard() {
               </div>
               );
             })}
+            </div>
+            </div>
           </>
         )}
       </section>
