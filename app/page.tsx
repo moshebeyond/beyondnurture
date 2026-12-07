@@ -169,15 +169,15 @@ export default function Home() {
           <p className="mx-auto mt-3 max-w-xl text-center text-[#3E4D43]">
             Care from people in your neighbourhood, with the safeguards that make it easy to say yes.
           </p>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 flex flex-wrap justify-center gap-5">
             {[
               ["Verified caregivers", "Every caregiver confirms their identity with a photo ID and selfie before their listing goes live.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
               ["Pay only when they accept", "Sending a request costs nothing. Your card is charged only once the caregiver says yes.", "M3 7h18v10H3z M3 11h18 M7 15h3"],
-              ["Book the exact time you need", "Pick a day on the calendar, then a start and end time. You only see times the caregiver is really free.", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"],
+              ["Book the time you need", "Pick a day on the calendar, then a start and end time. You only see times the caregiver is really free.", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"],
               ["Paid when the job is done", "Caregivers are paid after you mark the job complete, so everyone knows the work was finished.", "M5 12.5l4.5 4.5L19 7.5"],
               ["Honest ratings and replies", "Real reviews and average reply times on every profile, and you can message a caregiver before you book.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
             ].map(([title, text, d]) => (
-              <div key={title} className="rounded-3xl border border-[#D9DFCB] bg-white p-6 shadow-[0_12px_24px_-18px_rgba(18,65,63,.5)] transition hover:-translate-y-1 hover:border-[#107C65]">
+              <div key={title} className="w-full rounded-3xl border border-[#D9DFCB] bg-white p-6 sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] shadow-[0_12px_24px_-18px_rgba(18,65,63,.5)] transition hover:-translate-y-1 hover:border-[#107C65]">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E3F1EA]">
                   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#107C65" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
                 </span>
