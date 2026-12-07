@@ -393,7 +393,7 @@ export default function Dashboard() {
                 )}
                 {wiz === null && (
                   <>
-                    <div className="mt-5 grid gap-3">
+                    <div className="mt-5 grid gap-5 sm:grid-cols-2">
                       {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} />)}
                     </div>
                     {lmsg && <p role="status" className="mt-3 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
@@ -609,6 +609,8 @@ export default function Dashboard() {
   );
 }
 
+const ART: Record<string, string> = { pet: "pet", house: "house", child: "child", senior: "elderly" };
+
 function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles }: {
   defaultMiles: number;
   l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number };
@@ -616,31 +618,62 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles }: {
   onRemove: (id: string) => void;
   canRemove: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   const [rate, setRate] = useState(String(l.hourly_rate));
   const [bio, setBio] = useState(l.bio ?? "");
   const [miles, setMiles] = useState(String(l.travel_radius_miles ?? defaultMiles));
   const [minh, setMinh] = useState(String(Number(l.min_hours)));
+  const mi = l.travel_radius_miles ?? defaultMiles;
+  const inp = "rounded-xl border border-[#D9DFCB] bg-white px-3 py-2";
   return (
-    <div className="rounded-xl border border-[#D9DFCB] p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-bold">{SERVICES[l.service]}</p>
-        <label className="flex items-center gap-1 text-sm font-semibold">$
-          <input className="w-20 rounded-lg border border-[#D9DFCB] px-2 py-1.5 font-normal" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />/hr
-        </label>
-      </div>
-      <textarea className="mt-2 w-full rounded-xl border border-[#D9DFCB] px-3 py-2" rows={2} placeholder="Describe this service" value={bio} onChange={(e) => setBio(e.target.value)} />
-      <label className="mt-2 flex items-center gap-2 text-sm font-semibold">I travel up to
-        <input className="w-16 rounded-lg border border-[#D9DFCB] px-2 py-1.5 font-normal" inputMode="numeric" value={miles} onChange={(e) => setMiles(e.target.value)} /> miles for this service
-      </label>
-      <label className="mt-2 flex items-center gap-2 text-sm font-semibold">Minimum booking
-        <select className="rounded-lg border border-[#D9DFCB] bg-white px-2 py-1.5 font-normal" value={minh} onChange={(e) => setMinh(e.target.value)}>
-          {[0.5, 1, 1.5, 2, 3, 4, 5, 6, 8].map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
-        </select>
-      </label>
-      <div className="mt-2 flex gap-2">
-        <button type="button" onClick={() => onSave(l.id, Number(rate), bio, Number(miles), Number(minh))} className="rounded-full bg-[#107C65] px-4 py-1.5 text-sm font-semibold text-white">Save</button>
-        {canRemove && <button type="button" onClick={() => onRemove(l.id)} className="rounded-full border border-[#D9DFCB] px-4 py-1.5 text-sm font-semibold">Remove</button>}
-      </div>
-    </div>
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="group overflow-hidden rounded-3xl border border-[#BFD3C7] bg-white text-left transition hover:-translate-y-0.5 hover:shadow-lg">
+        <div className="flex h-40 items-center justify-center bg-[#F3EFE4] p-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/photos/art-${ART[l.service] ?? "group"}.webp`} alt="" className="max-h-full max-w-full object-contain" />
+        </div>
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-display text-2xl">{SERVICES[l.service]}</h3>
+            <span className="whitespace-nowrap rounded-full bg-[#E3F1EA] px-3 py-1 text-lg font-extrabold text-[#107C65]">${l.hourly_rate}<span className="text-sm font-semibold">/hr</span></span>
+          </div>
+          <p className="mt-2 line-clamp-2 min-h-[3rem] text-[#5B6B5F]">{l.bio || "No description yet. Click to add one."}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
+            <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Up to {mi} miles</span>
+            <span className="rounded-full bg-[#F3EFE4] px-3 py-1">{Number(l.min_hours)} hr minimum</span>
+          </div>
+          <p className="mt-3 text-sm font-semibold text-[#107C65] group-hover:underline">Click to edit</p>
+        </div>
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setOpen(false)}>
+          <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-3xl">{SERVICES[l.service]}</h3>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-full bg-[#EEF3EE] px-3 py-1 text-xl font-bold">×</button>
+            </div>
+            <label className="mt-4 grid gap-1 font-semibold">Hourly rate
+              <span className="flex items-center gap-2 font-normal">$<input className={`${inp} w-28`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />/hr</span>
+            </label>
+            <label className="mt-3 grid gap-1 font-semibold">What you offer
+              <textarea className={`${inp} font-normal`} rows={4} placeholder="Describe this service" value={bio} onChange={(e) => setBio(e.target.value)} />
+            </label>
+            <label className="mt-3 grid gap-1 font-semibold">How far you travel
+              <span className="flex items-center gap-2 font-normal">Up to <input className={`${inp} w-20`} inputMode="numeric" value={miles} onChange={(e) => setMiles(e.target.value)} /> miles</span>
+            </label>
+            <label className="mt-3 grid gap-1 font-semibold">Minimum booking
+              <select className={`${inp} w-44 font-normal`} value={minh} onChange={(e) => setMinh(e.target.value)}>
+                {[0.5, 1, 1.5, 2, 3, 4, 5, 6, 8].map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
+              </select>
+            </label>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" onClick={() => { onSave(l.id, Number(rate), bio, Number(miles), Number(minh)); setOpen(false); }} className="rounded-full bg-[#107C65] px-6 py-2.5 font-semibold text-white">Save changes</button>
+              <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-[#BFD3C7] px-6 py-2.5 font-semibold">Cancel</button>
+              {canRemove && <button type="button" onClick={() => { if (confirm("Remove this listing? Customers will no longer see it.")) { onRemove(l.id); setOpen(false); } }} className="ml-auto rounded-full border border-[#E7B4A3] px-5 py-2.5 font-semibold text-[#B4421A]">Remove listing</button>}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
