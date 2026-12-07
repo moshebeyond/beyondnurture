@@ -243,7 +243,7 @@ function BookInner() {
               {guest ? (
                 <>
                   <button type="button" disabled={!startIso} onClick={() => signUpToBook("signup")} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white disabled:opacity-60">
-                    {startIso ? "Sign up to send request" : "Choose a time to continue"}
+                    {startIso ? "Book now" : "Choose a time to continue"}
                   </button>
                   {startIso && (
                     <p className="-mt-2 text-center text-sm text-[#5B6B5F]">
@@ -261,12 +261,12 @@ function BookInner() {
                   </div>
                 ) : (
                   <button type="button" onClick={() => setShowCard(true)} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white">
-                    Add a card to send request
+                    Book now
                   </button>
                 )
               ) : (
                 <button disabled={busy || !hasCard || !startIso} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
-                  {busy ? "Sending..." : "Send booking request"}
+                  {busy ? "Sending..." : "Book now"}
                 </button>
               )}
               {!guest && startIso && !hasCard && !showCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
