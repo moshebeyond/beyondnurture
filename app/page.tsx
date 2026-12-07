@@ -171,7 +171,7 @@ export default function Home() {
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-5">
             {[
-              ["Verified caregivers", "Every caregiver confirms their identity with a photo ID and selfie before their listing goes live.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
+              ["Verified caregivers", "Every caregiver undergoes an in-depth criminal background check and identity verification.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
               ["Pay only when they accept", "Sending a request costs nothing. Your card is charged only once the caregiver says yes.", "M3 7h18v10H3z M3 11h18 M7 15h3"],
               ["Book the time you need", "Pick a day on the calendar, then a start and end time. You only see times the caregiver is really free.", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"],
               ["Paid when the job is done", "Caregivers are paid after you mark the job complete, so everyone knows the work was finished.", "M5 12.5l4.5 4.5L19 7.5"],
