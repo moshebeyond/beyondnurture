@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Btn, Card, Chip, Drawer, KV, Loading, Table, adminApi, cents, day, field, useAdminData, when } from "./ui";
 import { SERVICES, type Service } from "@/lib/supabase";
+import { badgeName } from "@/lib/media";
 
 type Props = { hide: boolean; toast: (m: string) => void; go: (t: string) => void };
 const svc = (s: string) => SERVICES[s as Service] ?? s;
@@ -207,3 +208,46 @@ export function Stickers({ toast }: Props) {
   );
 }
 void field;
+
+type MediaRow = { id: string; kind: "video" | "badge"; badge_type: string | null; label: string | null; status: string; reject_reason: string | null; created_at: string; caregiver: string; provider_id: string; url: string | null; isPdf: boolean };
+
+export function Approvals({ toast }: Pick<Props, "toast">) {
+  const { data, error, loading, reload } = useAdminData<{ rows: MediaRow[] }>("media_queue");
+  const [open, setOpen] = useState<MediaRow | null>(null);
+  const [reason, setReason] = useState("");
+  async function decide(r: MediaRow, decision: "approved" | "rejected") {
+    const res = await adminApi("review_media", { id: r.id, decision, reason });
+    if (!res.ok) return toast(res.data.error ?? "Could not save.");
+    toast(decision === "approved" ? "Approved." : "Rejected."); setOpen(null); setReason(""); reload();
+  }
+  return (
+    <div className="grid gap-4">
+      <Loading error={error} loading={loading && !data} />
+      <h1 className="font-display text-4xl">Approvals</h1>
+      <p className="-mt-2 text-sm text-[#5B6B5F]">Intro videos and badge certificates. Nothing shows on a profile until you approve it.</p>
+      <Table<MediaRow>
+        rows={data?.rows ?? []}
+        onRow={(r) => { setOpen(r); setReason(""); }}
+        filters={[{ label: "Waiting", test: (r) => r.status === "pending" }, { label: "Approved", test: (r) => r.status === "approved" }, { label: "Rejected", test: (r) => r.status === "rejected" }]}
+        searchText={(r) => r.caregiver}
+        cols={[
+          { key: "caregiver", label: "Caregiver" },
+          { key: "kind", label: "What", render: (r) => (r.kind === "video" ? "Intro video" : badgeName(r.badge_type, r.label)) },
+          { key: "status", label: "Status", render: (r) => <Chip>{r.status}</Chip> },
+          { key: "created_at", label: "Sent", render: (r) => day(r.created_at) },
+        ]}
+        empty="Nothing here yet."
+      />
+      {open && (
+        <Drawer title={open.kind === "video" ? "Intro video" : badgeName(open.badge_type, open.label)} onClose={() => setOpen(null)}>
+          <KV rows={[["Caregiver", open.caregiver], ["Status", <Chip key="s">{open.status}</Chip>], ["Sent", when(open.created_at)]]} />
+          <div className="mt-4">
+            {!open.url ? <p className="text-sm text-red-700">File not found.</p> : open.kind === "video" ? <video src={open.url} controls className="w-full rounded-xl bg-black" /> : open.isPdf ? <a href={open.url} target="_blank" rel="noreferrer" className="font-semibold text-[#107C65] underline">Open the PDF</a> : /* eslint-disable-next-line @next/next/no-img-element */ <img src={open.url} alt="Certificate" className="w-full rounded-xl border border-[#D6DED6]" />}
+          </div>
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason, shown to the caregiver if rejected" className="mt-4 w-full rounded-xl border border-[#D6DED6] px-3 py-2" />
+          <div className="mt-3 flex gap-2"><Btn tone="main" onClick={() => decide(open, "approved")}>Approve</Btn><Btn tone="danger" onClick={() => decide(open, "rejected")}>Reject</Btn></div>
+        </Drawer>
+      )}
+    </div>
+  );
+}

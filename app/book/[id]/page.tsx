@@ -10,6 +10,7 @@ import { callApi } from "@/lib/api";
 import Scheduler from "./Scheduler";
 import { loginHref } from "@/lib/redirect";
 import CardForm from "@/components/CardForm";
+import { badgeName } from "@/lib/media";
 
 type Provider = {
   id: string;
@@ -46,6 +47,8 @@ function BookInner() {
   const [cardBusy, setCardBusy] = useState(false);
   const [showCard, setShowCard] = useState(false);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [badges, setBadges] = useState<{ id: string; badge_type: string | null; label: string | null }[]>([]);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ startIso: string; hours: number } | null>(null);
 
   useEffect(() => {
@@ -101,6 +104,12 @@ function BookInner() {
       setListingId(lst.find((l) => l.id === want)?.id ?? lst[0]?.id ?? null);
       const { data: rv } = await supabase.rpc("provider_reviews", { p_provider: id });
       setReviews((rv ?? []) as Review[]);
+      const { data: md } = await supabase.from("provider_media").select("id, kind, badge_type, label").eq("provider_id", id).eq("status", "approved");
+      setBadges((md ?? []).filter((m) => m.kind === "badge"));
+      if ((md ?? []).some((m) => m.kind === "video")) {
+        const vr = await callApi<{ url: string | null }>("/api/provider/media", { action: "public_video", provider_id: id });
+        setVideoUrl(vr.data.url ?? null);
+      }
       const { data: av } = await supabase
         .from("provider_availability")
         .select("weekday, start_time, end_time, listing_id")
@@ -205,6 +214,7 @@ function BookInner() {
                     <h1 className="text-3xl font-extrabold">{provider.display_name}</h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span>
+                      {badges.map((b) => <span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-[#FCEBCB] px-2.5 py-0.5 text-[13px] font-semibold text-[#8A5A00]">★ {badgeName(b.badge_type, b.label)}</span>)}
                       {avg != null ? <span className="text-sm font-semibold">★ {avg} <span className="font-normal text-[#5B6B5F]">({reviews.length} review{reviews.length === 1 ? "" : "s"})</span></span> : <span className="text-sm text-[#5B6B5F]">New caregiver</span>}
                     </div>
                     <p className="mt-1 text-[#5B6B5F]">{provider.city ?? ""}{provider.city ? " · " : ""}travels up to {provider.travel_radius_miles} miles</p>
@@ -219,6 +229,7 @@ function BookInner() {
               </div>
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-extrabold">About {provider.display_name.split(" ")[0]}</h2>
+                {videoUrl && <video src={videoUrl} controls preload="metadata" playsInline className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
                 <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "This caregiver hasn't added a description yet."}</p>
                 <div className="mt-4 grid gap-2 text-[15px] sm:grid-cols-2">
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Identity verified</p>

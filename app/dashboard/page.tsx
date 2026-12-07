@@ -1,5 +1,6 @@
 "use client";
 
+import MediaManager from "@/components/MediaManager";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -469,6 +470,7 @@ export default function Dashboard() {
                     <p className="text-lg font-bold">Referrals and bumper sticker</p>
                     <p className="mt-1 text-sm text-[#5B6B5F]">Your referral link, commissions, and order a printed sticker.</p>
                   </Link>
+                  <MediaManager />
                   <div className="rounded-2xl border border-[#BFD3C7] bg-white p-5">
                     <p className="text-lg font-bold">ID verification</p>
                     {(idStatus === "verified" || provider?.id_verified) ? (

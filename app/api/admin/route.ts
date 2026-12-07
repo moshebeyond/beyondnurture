@@ -368,6 +368,30 @@ export async function POST(req: Request) {
         return ok();
       }
 
+      case "media_queue": {
+        const { data } = await admin.from("provider_media").select("id, provider_id, kind, badge_type, label, file_path, status, reject_reason, created_at, reviewed_at").order("created_at", { ascending: false }).limit(300);
+        const ids = Array.from(new Set((data ?? []).map((m) => m.provider_id)));
+        const { data: ps } = ids.length ? await admin.from("provider_profiles").select("id, display_name").in("id", ids) : { data: [] };
+        const names = new Map((ps ?? []).map((p) => [p.id, p.display_name]));
+        const rows = await Promise.all((data ?? []).map(async ({ file_path, ...m }) => {
+          const { data: u } = await admin.storage.from("caregiver-media").createSignedUrl(file_path, 3600);
+          return { ...m, caregiver: names.get(m.provider_id) ?? "Caregiver", url: u?.signedUrl ?? null, isPdf: file_path.endsWith(".pdf") };
+        }));
+        return ok({ rows });
+      }
+
+      case "review_media": {
+        const id = str(body.id);
+        const decision = str(body.decision);
+        if (decision !== "approved" && decision !== "rejected") return fail("Pick approve or reject.");
+        const { data: m } = await admin.from("provider_media").select("id, kind, badge_type").eq("id", id).maybeSingle();
+        if (!m) return fail("Not found.", 404);
+        const reason = str(body.reason).trim().slice(0, 200);
+        await admin.from("provider_media").update({ status: decision, reject_reason: decision === "rejected" ? reason || "Not approved." : null, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", id);
+        await log(`media_${decision}`, id, { kind: m.kind, badge: m.badge_type });
+        return ok();
+      }
+
       case "audit": {
         const { data } = await admin.from("admin_audit").select("*").order("created_at", { ascending: false }).limit(300);
         return ok({ rows: data ?? [] });
