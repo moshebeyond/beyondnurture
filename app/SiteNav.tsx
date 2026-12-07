@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { safeNext } from "@/lib/redirect";
+import { callApi } from "@/lib/api";
 
 const serif = { fontFamily: "var(--font-display), serif" };
 
@@ -13,6 +14,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   const [loggedIn, setLoggedIn] = useState(false);
   const [me, setMe] = useState<{ name: string; photo: string | null; giver: boolean } | null>(null);
   const [menu, setMenu] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [nextQ, setNextQ] = useState("");
   const [here, setHere] = useState({ path: "", view: "" });
   useEffect(() => {
@@ -25,6 +27,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
       setLoggedIn(!!data.session);
       const u = data.session?.user;
       if (u) {
+        callApi("/api/admin", { action: "whoami" }).then((r) => setIsAdmin(r.ok));
         (async () => {
           const { data: p } = await supabase.from("profiles").select("full_name").eq("id", u.id).maybeSingle();
           const { data: g } = await supabase.from("provider_profiles").select("photo_url").eq("id", u.id).maybeSingle();
@@ -108,6 +111,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
                   <Link href="/settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</Link>
                   <Link href="/dashboard" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">My bookings</Link>
                   <Link href={me?.giver ? "/dashboard?view=caregiver" : "/become-caregiver"} className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">{me?.giver ? "Caregiver dashboard" : "Become a caregiver"}</Link>
+                  {isAdmin && <Link href="/admin" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold text-[#0B4F40] hover:bg-[#EEF3EE]">Admin portal</Link>}
                   <button onClick={signOut} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
                 </div>
               )}

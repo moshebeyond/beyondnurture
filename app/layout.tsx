@@ -42,7 +42,7 @@ export default function RootLayout({
       >
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
         <Suspense fallback={null}><LastPage /></Suspense>
-        <SiteFooter />
+        <Suspense fallback={null}><SiteFooter /></Suspense>
       </body>
     </html>
   );

@@ -1,0 +1,209 @@
+"use client";
+
+import { useState } from "react";
+import { Btn, Card, Chip, Drawer, KV, Loading, Table, adminApi, cents, day, field, useAdminData, when } from "./ui";
+import { SERVICES, type Service } from "@/lib/supabase";
+
+type Props = { hide: boolean; toast: (m: string) => void; go: (t: string) => void };
+const svc = (s: string) => SERVICES[s as Service] ?? s;
+
+type BkRow = { id: string; customer: string; customer_email: string; provider: string; provider_id: string; customer_id: string; starts_at: string; hours: number; status: string; payment_status: string; amount_cents: number | null; fee_cents: number | null; tax_cents: number | null; service: string; hourly_rate: number | null; notes: string | null; created_at: string; payment_intent_id: string | null; transfer_id: string | null; release_after: string | null; paid_at: string | null; cancel_hours: number | null };
+
+export function Bookings({ hide, toast }: Props) {
+  const { data, error, loading, reload } = useAdminData<{ rows: BkRow[] }>("bookings", { hideSamples: hide });
+  const [open, setOpen] = useState<BkRow | null>(null);
+  const act = async (what: string, msg: string) => {
+    if (!open) return;
+    if (["cancel", "refund"].includes(what) && !confirm(what === "refund" ? "Refund the customer in full and cancel this booking?" : "Cancel this booking?")) return;
+    const r = await adminApi<{ result?: string }>("booking_action", { id: open.id, what });
+    toast(r.ok ? (r.data.result ? `${msg}: ${r.data.result}` : msg) : r.data.error ?? "Failed");
+    if (r.ok) { setOpen(null); reload(); }
+  };
+  return (
+    <div>
+      <h1 className="font-display mb-4 text-4xl">Bookings</h1>
+      <Loading error={error} loading={loading && !data} />
+      {data && (
+        <Table<BkRow>
+          rows={data.rows}
+          onRow={setOpen}
+          searchText={(r) => `${r.customer} ${r.customer_email} ${r.provider} ${r.service} ${r.id}`}
+          filters={[
+            { label: "Requested", test: (r) => r.status === "requested" },
+            { label: "Confirmed", test: (r) => r.status === "confirmed" },
+            { label: "Completed", test: (r) => r.status === "completed" },
+            { label: "Cancelled", test: (r) => r.status === "cancelled" },
+            { label: "Awaiting payout", test: (r) => r.status === "completed" && r.payment_status === "paid" },
+            { label: "Refunded", test: (r) => r.payment_status === "refunded" },
+          ]}
+          cols={[
+            { key: "starts_at", label: "When", render: (r) => when(r.starts_at) },
+            { key: "customer", label: "Customer" },
+            { key: "provider", label: "Caregiver" },
+            { key: "service", label: "Service", render: (r) => svc(r.service) },
+            { key: "hours", label: "Hrs" },
+            { key: "amount_cents", label: "Total", render: (r) => cents(r.amount_cents), right: true },
+            { key: "fee_cents", label: "Fee", render: (r) => cents(r.fee_cents), right: true },
+            { key: "status", label: "Status", render: (r) => <Chip>{r.status}</Chip> },
+            { key: "payment_status", label: "Payment", render: (r) => <Chip>{r.payment_status}</Chip> },
+          ]}
+        />
+      )}
+      {open && (
+        <Drawer title={`Booking · ${svc(open.service)}`} onClose={() => setOpen(null)}>
+          <Card>
+            <KV rows={[
+              ["Customer", `${open.customer} (${open.customer_email})`], ["Caregiver", open.provider], ["Starts", when(open.starts_at)], ["Length", `${open.hours} hours at $${open.hourly_rate ?? "?"}/hr`],
+              ["Total charged", cents(open.amount_cents)], ["Platform fee", cents(open.fee_cents)], ["Tax", cents(open.tax_cents)], ["Caregiver gets", cents((open.amount_cents ?? 0) - (open.fee_cents ?? 0))],
+              ["Status", <Chip key="s">{open.status}</Chip>], ["Payment", <Chip key="p">{open.payment_status}</Chip>], ["Notes from customer", open.notes], ["Created", when(open.created_at)], ["Paid", when(open.paid_at)],
+              ["Payout after", when(open.release_after)], ["Stripe payment", open.payment_intent_id], ["Stripe transfer", open.transfer_id], ["Free cancel window", `${open.cancel_hours ?? "—"} hours`], ["Booking ID", open.id],
+            ]} />
+            <div className="mt-4 flex flex-wrap gap-2">
+              {open.status === "confirmed" && <Btn onClick={() => act("complete", "Marked complete")}>Mark complete</Btn>}
+              {open.status === "completed" && open.payment_status === "paid" && <Btn tone="main" onClick={() => act("release", "Payout")}>Pay caregiver now</Btn>}
+              {open.payment_status === "paid" && <Btn tone="danger" onClick={() => act("refund", "Refunded")}>Refund customer</Btn>}
+              {["requested", "confirmed"].includes(open.status) && <Btn tone="danger" onClick={() => act("cancel", "Cancelled")}>Cancel booking</Btn>}
+            </div>
+          </Card>
+        </Drawer>
+      )}
+    </div>
+  );
+}
+
+type RvRow = { id: string; kind: string; customer: string; provider: string; rating: number; comment: string | null; created_at: string };
+export function Reviews({ hide, toast }: Props) {
+  const { data, error, loading, reload } = useAdminData<{ rows: RvRow[] }>("reviews", { hideSamples: hide });
+  return (
+    <div>
+      <h1 className="font-display mb-4 text-4xl">Reviews</h1>
+      <Loading error={error} loading={loading && !data} />
+      {data && (
+        <Table<RvRow>
+          rows={data.rows}
+          searchText={(r) => `${r.customer} ${r.provider} ${r.comment}`}
+          filters={[{ label: "About caregivers", test: (r) => r.kind === "caregiver" }, { label: "About customers", test: (r) => r.kind === "customer" }, { label: "Low (1–2★)", test: (r) => r.rating <= 2 }]}
+          cols={[
+            { key: "created_at", label: "Date", render: (r) => day(r.created_at) },
+            { key: "kind", label: "About", render: (r) => <Chip tone={r.kind === "caregiver" ? "blue" : "amber"}>{r.kind}</Chip> },
+            { key: "customer", label: "Customer" },
+            { key: "provider", label: "Caregiver" },
+            { key: "rating", label: "Rating", render: (r) => <span className="text-[#E0A21F]">{"★".repeat(r.rating)}</span> },
+            { key: "comment", label: "Comment", render: (r) => <span className="line-clamp-2 max-w-md">{r.comment}</span> },
+            { key: "x", label: "", render: (r) => <Btn small tone="danger" onClick={async () => { if (!confirm("Delete this review permanently?")) return; const x = await adminApi("delete_review", { id: r.id, kind: r.kind }); toast(x.ok ? "Deleted." : x.data.error ?? "Failed"); reload(); }}>Delete</Btn> },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+type CvRow = { id: string; customer: string; provider: string; count: number; last: string; last_at: string };
+export function Conversations({ hide }: Props) {
+  const { data, error, loading } = useAdminData<{ rows: CvRow[] }>("conversations", { hideSamples: hide });
+  const [open, setOpen] = useState<CvRow | null>(null);
+  return (
+    <div>
+      <h1 className="font-display mb-4 text-4xl">Conversations</h1>
+      <p className="mb-3 rounded-xl bg-[#FCEBCB] p-3 text-sm text-[#6B4500]">Private messages between customers and caregivers. Opening one is recorded in the audit log. Only read them to handle a complaint or report.</p>
+      <Loading error={error} loading={loading && !data} />
+      {data && (
+        <Table<CvRow>
+          rows={data.rows}
+          onRow={setOpen}
+          searchText={(r) => `${r.customer} ${r.provider}`}
+          cols={[
+            { key: "customer", label: "Customer" }, { key: "provider", label: "Caregiver" }, { key: "count", label: "Messages" },
+            { key: "last", label: "Last message", render: (r) => <span className="line-clamp-1 max-w-sm">{r.last}</span> }, { key: "last_at", label: "When", render: (r) => when(r.last_at) },
+          ]}
+        />
+      )}
+      {open && <Thread c={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+function Thread({ c, onClose }: { c: CvRow; onClose: () => void }) {
+  const { data, error, loading, reload } = useAdminData<{ rows: { id: string; sender_id: string; body: string; created_at: string }[] }>("conversation", { id: c.id });
+  return (
+    <Drawer title={`${c.customer} ↔ ${c.provider}`} onClose={onClose}>
+      <Loading error={error} loading={loading && !data} />
+      <div className="grid gap-2">
+        {data?.rows.map((m) => (
+          <div key={m.id} className="rounded-xl bg-white p-3">
+            <p className="text-xs text-[#5B6B5F]">{when(m.created_at)}</p>
+            <p>{m.body}</p>
+            <button className="mt-1 text-xs font-semibold text-[#B4421A] underline" onClick={async () => { if (!confirm("Delete this message?")) return; await adminApi("delete_message", { id: m.id }); reload(); }}>Delete message</button>
+          </div>
+        ))}
+        {data && data.rows.length === 0 && <p className="text-[#5B6B5F]">No messages.</p>}
+      </div>
+    </Drawer>
+  );
+}
+
+type Inbox = { contact: { id: string; name: string; email: string; topic: string; message: string; created_at: string }[]; waitlist: { id: string; email: string; role: string; created_at: string }[] };
+export function InboxTab({ toast }: Props) {
+  const { data, error, loading, reload } = useAdminData<Inbox>("inbox");
+  const del = async (table: string, id: string) => { if (!confirm("Delete this entry?")) return; const r = await adminApi("delete_inbox", { table, id }); toast(r.ok ? "Deleted." : r.data.error ?? "Failed"); reload(); };
+  return (
+    <div className="grid gap-6">
+      <h1 className="font-display text-4xl">Inbox</h1>
+      <Loading error={error} loading={loading && !data} />
+      {data && (
+        <>
+          <Card title={`Contact form messages (${data.contact.length})`}>
+            <div className="grid gap-3">
+              {data.contact.map((m) => (
+                <div key={m.id} className="rounded-xl border border-[#D5DFD6] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><b>{m.name}</b><span className="text-sm text-[#5B6B5F]">{when(m.created_at)}</span></div>
+                  <p className="text-sm"><a className="text-[#107C65] underline" href={`mailto:${m.email}?subject=Re: ${encodeURIComponent(m.topic ?? "Your message")}`}>{m.email}</a> · <Chip tone="blue">{m.topic}</Chip></p>
+                  <p className="mt-2 whitespace-pre-line">{m.message}</p>
+                  <div className="mt-2 flex gap-2"><a className="rounded-lg bg-[#107C65] px-3 py-1 text-sm font-semibold text-white" href={`mailto:${m.email}?subject=Re: ${encodeURIComponent(m.topic ?? "Your message")}`}>Reply by email</a><Btn small tone="danger" onClick={() => del("contact_messages", m.id)}>Delete</Btn></div>
+                </div>
+              ))}
+              {data.contact.length === 0 && <p className="text-[#5B6B5F]">No messages.</p>}
+            </div>
+          </Card>
+          <Card title={`Waitlist (${data.waitlist.length})`}>
+            <Table
+              rows={data.waitlist}
+              searchText={(r) => `${r.email} ${r.role}`}
+              cols={[{ key: "email", label: "Email" }, { key: "role", label: "Role" }, { key: "created_at", label: "Signed up", render: (r) => day(r.created_at) }, { key: "x", label: "", render: (r) => <Btn small tone="danger" onClick={() => del("waitlist", r.id)}>Delete</Btn> }]}
+            />
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+type StRow = { id: string; name: string | null; quantity: number; ship_name: string; street: string; city: string; state: string; zip: string; status: string; created_at: string };
+export function Stickers({ toast }: Props) {
+  const { data, error, loading, reload } = useAdminData<{ rows: StRow[] }>("stickers");
+  const set = async (id: string, status: string) => { const r = await adminApi("set_sticker", { id, status }); toast(r.ok ? "Updated." : r.data.error ?? "Failed"); reload(); };
+  return (
+    <div>
+      <h1 className="font-display mb-4 text-4xl">Bumper sticker orders</h1>
+      <Loading error={error} loading={loading && !data} />
+      {data && (
+        <Table<StRow>
+          rows={data.rows}
+          searchText={(r) => `${r.name} ${r.ship_name} ${r.city} ${r.zip}`}
+          filters={[{ label: "New", test: (r) => r.status === "new" || r.status === "pending" }, { label: "Printed", test: (r) => r.status === "printed" }, { label: "Shipped", test: (r) => r.status === "shipped" }]}
+          cols={[
+            { key: "created_at", label: "Ordered", render: (r) => day(r.created_at) },
+            { key: "name", label: "Caregiver" },
+            { key: "quantity", label: "Qty" },
+            { key: "ship_name", label: "Ship to", render: (r) => <div>{r.ship_name}<div className="text-xs text-[#5B6B5F]">{r.street}, {r.city}, {r.state} {r.zip}</div></div> },
+            { key: "status", label: "Status", render: (r) => (
+              <select className="rounded-lg border border-[#BFD3C7] bg-white px-2 py-1" value={r.status} onChange={(e) => set(r.id, e.target.value)}>
+                {["new", "pending", "printed", "shipped", "cancelled"].map((s) => <option key={s}>{s}</option>)}
+              </select>
+            ) },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+void field;
