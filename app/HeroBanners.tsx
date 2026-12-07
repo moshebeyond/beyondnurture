@@ -36,39 +36,6 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
       <a href="/providers" className="mt-6 inline-block rounded-full bg-[#E0662F] px-8 py-3 font-semibold text-white">Get started</a>
     </div>,
 
-    // 1. Speed — bold dark type, big number
-    <div key="speed" className={`${shell} grid items-center gap-6 bg-[#107C65] p-7 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]`}>
-      <div>
-        <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#FFB38A]">Beyond Nurture</p>
-        <h1 className="mt-3 text-[40px] font-medium leading-[1.02] tracking-tight sm:text-[64px]" style={serif}>Right when you need it.</h1>
-        <p className="mt-4 max-w-[460px] text-[17px] leading-relaxed text-white/80">Pet sitting, housekeeping, babysitting and senior assistance from trusted people nearby.</p>
-      </div>
-      <div className="flex items-center gap-5 md:justify-center">
-        <div className="text-[88px] font-medium leading-none text-[#FFB38A] sm:text-[120px]" style={serif}>2</div>
-        <div className="text-[22px] font-medium leading-tight sm:text-[26px]">minutes<br />to book a<br />caregiver</div>
-      </div>
-    </div>,
-
-    // 2. Pay only when they say yes — 3 steps
-    <div key="pay" className={`${shell} flex flex-col justify-center bg-[#FCEFD2] p-7 sm:p-12`}>
-      <h2 className="text-[34px] font-medium leading-[1.05] text-[#107C65] sm:text-[54px]" style={serif}>Pay only when they say yes.</h2>
-      <div className="mt-7 grid gap-4 sm:grid-cols-3">
-        {[
-          ["1", "Request", "Pick a caregiver and a time. No charge yet."],
-          ["2", "They accept", "Your card is charged only now."],
-          ["3", "Job done", "Your caregiver is paid after you confirm."],
-        ].map(([n, t, d]) => (
-          <div key={n} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_10px_24px_-16px_rgba(120,60,20,.5)] sm:block sm:p-5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-[18px] font-semibold text-white">{n}</div>
-            <div>
-              <div className="text-[18px] font-semibold text-[#107C65] sm:mt-3 sm:text-[19px]">{t}</div>
-              <p className="mt-0.5 text-[14px] leading-snug text-[#1E5E50] sm:mt-1 sm:text-[15px]">{d}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>,
-
     // 3. Trust — cut-out family on a soft panel
     <div key="trust" className={`${shell} grid items-center gap-4 bg-[#E3F0E8] p-7 sm:p-12 md:grid-cols-2`}>
       <div>
@@ -83,19 +50,6 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
       <img src="/photos/art-group.webp" alt="" className="sticker mx-auto h-[190px] w-auto max-w-full object-contain sm:h-[290px]" />
     </div>,
 
-    // 4. Four services, one account — photo mosaic
-    <div key="mosaic" className={`${shell} grid items-center gap-6 bg-[#DCEBE3] p-6 sm:p-10 md:grid-cols-2`}>
-      <div className="order-2 md:order-1">
-        <h2 className="text-[34px] font-medium leading-[1.05] text-[#107C65] sm:text-[50px]" style={serif}>Four kinds of care. One account.</h2>
-        <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed text-[#1E5E50]">Book care for the people and pets you love, and offer care yourself, all from one profile.</p>
-      </div>
-      <div className="order-1 grid grid-cols-4 items-end gap-2 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-5 md:order-2">
-        {["pet", "house", "child", "elderly"].map((k) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={k} src={`/photos/cut-${k}.webp`} alt="" className="sticker mx-auto h-[130px] w-full object-contain sm:h-[130px]" />
-        ))}
-      </div>
-    </div>,
   ];
 }
 
