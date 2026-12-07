@@ -16,6 +16,26 @@ const Check = ({ c }: { c: string }) => (
 // Each slide is its own small ad with a different layout and a real benefit of the site.
 function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
   return [
+    // New: need help today
+    <div key="today" className={`${shell} grid items-center gap-4 bg-[#FCEFD2] p-7 text-[#107C65] sm:p-12 md:grid-cols-[1.2fr_1fr]`}>
+      <div>
+        <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#E0662F]">Beyond Nurture</p>
+        <h1 className="mt-3 text-[40px] font-medium leading-[1.04] sm:text-[56px]" style={serif}>Need help today? Find it today.</h1>
+        <p className="mt-3 max-w-[460px] text-[17px] leading-relaxed text-[#1E5E50]">See who&apos;s open right now, near you.</p>
+        <a href="/providers" className="mt-5 inline-block rounded-full bg-[#E0662F] px-7 py-3 font-semibold text-white">Find care near you</a>
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/photos/art-kneel.webp" alt="" className="sticker mx-auto h-[210px] w-auto max-w-full object-contain sm:h-[290px]" />
+    </div>,
+
+    // New: three clicks
+    <div key="clicks" className={`${shell} flex flex-col items-center justify-center bg-[#E3F0E8] p-7 text-center text-[#0B4F40] sm:p-12`}>
+      <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#E0662F]">Beyond Nurture</p>
+      <h2 className="mt-3 max-w-3xl text-[38px] font-medium leading-[1.04] sm:text-[58px]" style={serif}>From &ldquo;I need help&rdquo; to &ldquo;booked&rdquo; in three clicks.</h2>
+      <p className="mt-3 max-w-[520px] text-[18px] leading-relaxed text-[#1E5E50]">Choose a service, a time, and a caregiver.</p>
+      <a href="/providers" className="mt-6 inline-block rounded-full bg-[#E0662F] px-8 py-3 font-semibold text-white">Get started</a>
+    </div>,
+
     // 1. Speed — bold dark type, big number
     <div key="speed" className={`${shell} grid items-center gap-6 bg-[#107C65] p-7 text-white sm:p-12 md:grid-cols-[1.3fr_1fr]`}>
       <div>
