@@ -48,49 +48,51 @@ export default function MediaManager() {
   const chip = (i: Item) => <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE[i.status]}`}>{WORD[i.status]}</span>;
 
   return (
-    <div className="grid gap-3 sm:col-span-2">
-      <div className="rounded-2xl border border-[#BFD3C7] bg-white p-5">
-        <div className="flex flex-wrap items-center gap-2"><p className="text-lg font-bold">Intro video</p><span className="text-xs font-semibold text-[#5B6B5F]">Optional</span></div>
-        <p className="mt-1 text-sm text-[#5B6B5F]">A short hello (30 to 60 seconds, under 50 MB) helps families feel comfortable. We review every video before it shows on your profile.</p>
-        {video && (
-          <div className="mt-3">
-            {video.url && <video src={video.url} controls preload="metadata" className="max-h-64 rounded-xl bg-black" />}
-            <div className="mt-2 flex flex-wrap items-center gap-2">{chip(video)}<button onClick={() => remove(video.id)} className="text-sm font-semibold text-red-700 underline">Remove</button></div>
-            {video.status === "rejected" && video.reject_reason && <p className="mt-1 text-sm text-red-700">{video.reject_reason}</p>}
-          </div>
-        )}
-        <label className="mt-3 inline-block cursor-pointer rounded-full border border-[#107C65] px-5 py-2 text-sm font-semibold text-[#107C65]">
-          {busy === "video" ? "Uploading..." : video ? "Replace video" : "Upload a video"}
-          <input type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload("video", f); }} />
-        </label>
-      </div>
-
-      <div className="rounded-2xl border border-[#BFD3C7] bg-white p-5">
-        <div className="flex flex-wrap items-center gap-2"><p className="text-lg font-bold">Badges</p><span className="text-xs font-semibold text-[#5B6B5F]">Optional</span></div>
-        <p className="mt-1 text-sm text-[#5B6B5F]">Upload a photo or PDF of a certificate or license. Only our team sees the file. Once approved, the badge appears on your profile.</p>
-        {badges.length > 0 && (
-          <ul className="mt-3 grid gap-2">
-            {badges.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-[#F3F7F3] px-3 py-2">
-                <span className="font-semibold">{badgeName(b.badge_type, b.label)}</span>{chip(b)}
-                {b.status === "rejected" && b.reject_reason && <span className="text-sm text-red-700">{b.reject_reason}</span>}
-                <button onClick={() => remove(b.id)} className="ml-auto text-sm font-semibold text-red-700 underline">Remove</button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-xl border border-[#D9DFCB] bg-white px-3 py-2.5">
-            {Object.entries(BADGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          {type === "other" && <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Name of certificate" className="rounded-xl border border-[#D9DFCB] px-3 py-2.5" />}
-          <label className="cursor-pointer rounded-full border border-[#107C65] px-5 py-2 text-sm font-semibold text-[#107C65]">
-            {busy === "badge" ? "Uploading..." : "Upload certificate"}
-            <input type="file" accept="image/jpeg,image/png,application/pdf" className="hidden" disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload("badge", f); }} />
+    <div className="mt-2 divide-y divide-[#DCE6DE] border-y border-[#DCE6DE]">
+      <div className="grid gap-3 py-5 sm:grid-cols-[260px_1fr]">
+        <div><p className="font-semibold">Intro video <span className="ml-1 text-xs font-normal text-[#5B6B5F]">Optional</span></p><p className="mt-0.5 text-sm text-[#5B6B5F]">A short hello, 30 to 60 seconds, under 50 MB. We review it before it shows on your profile.</p></div>
+        <div>
+          {video && (
+            <div className="mb-3">
+              {video.url && <video src={video.url} controls preload="metadata" className="max-h-64 rounded-lg bg-black" />}
+              <div className="mt-2 flex flex-wrap items-center gap-2">{chip(video)}<button onClick={() => remove(video.id)} className="text-sm font-semibold text-red-700 underline">Remove</button></div>
+              {video.status === "rejected" && video.reject_reason && <p className="mt-1 text-sm text-red-700">{video.reject_reason}</p>}
+            </div>
+          )}
+          <label className="inline-block cursor-pointer rounded-lg border border-[#107C65] px-4 py-2 text-sm font-semibold text-[#107C65]">
+            {busy === "video" ? "Uploading..." : video ? "Replace video" : "Upload a video"}
+            <input type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload("video", f); }} />
           </label>
         </div>
       </div>
-      {msg && <p role="status" className="text-sm font-semibold text-[#107C65]">{msg}</p>}
+
+      <div className="grid gap-3 py-5 sm:grid-cols-[260px_1fr]">
+        <div><p className="font-semibold">Badges <span className="ml-1 text-xs font-normal text-[#5B6B5F]">Optional</span></p><p className="mt-0.5 text-sm text-[#5B6B5F]">Upload a certificate or license as a photo or PDF. Only our team sees the file. Approved badges show on your profile.</p></div>
+        <div>
+          {badges.length > 0 && (
+            <ul className="mb-3 grid gap-2">
+              {badges.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-2 border-b border-[#EEF3EE] pb-2">
+                  <span className="font-semibold">{badgeName(b.badge_type, b.label)}</span>{chip(b)}
+                  {b.status === "rejected" && b.reject_reason && <span className="text-sm text-red-700">{b.reject_reason}</span>}
+                  <button onClick={() => remove(b.id)} className="ml-auto text-sm font-semibold text-red-700 underline">Remove</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-[#C9D6CC] bg-white px-3 py-2">
+              {Object.entries(BADGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+            {type === "other" && <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Name of certificate" className="rounded-lg border border-[#C9D6CC] px-3 py-2" />}
+            <label className="cursor-pointer rounded-lg border border-[#107C65] px-4 py-2 text-sm font-semibold text-[#107C65]">
+              {busy === "badge" ? "Uploading..." : "Upload certificate"}
+              <input type="file" accept="image/jpeg,image/png,application/pdf" className="hidden" disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload("badge", f); }} />
+            </label>
+          </div>
+        </div>
+      </div>
+      {msg && <p role="status" className="py-3 text-sm font-semibold text-[#107C65]">{msg}</p>}
     </div>
   );
 }

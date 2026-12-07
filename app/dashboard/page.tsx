@@ -452,50 +452,54 @@ export default function Dashboard() {
             {giver && tab === "settings" && (
               <div>
                 <h2 className="font-display text-4xl">Settings</h2>
-                <div className="mt-5 rounded-2xl border border-[#BFD3C7] bg-white p-5">
-                  <p className="text-lg font-bold">Your ZIP code</p>
-                  <p className="mt-1 text-sm text-[#5B6B5F]">Customers are matched by distance from this ZIP.</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <input className="w-32 rounded-xl border border-[#D9DFCB] px-3 py-2.5" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))} />
-                    <button type="button" onClick={saveZip} className="rounded-full border border-[#107C65] px-4 py-2.5 text-sm font-semibold text-[#107C65]">Save ZIP</button>
+                <p className="mt-1 text-[#5B6B5F]">Manage your caregiver account.</p>
+
+                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Account</p>
+                <div className="mt-2 divide-y divide-[#DCE6DE] border-y border-[#DCE6DE]">
+                  <div className="grid gap-3 py-5 sm:grid-cols-[260px_1fr]">
+                    <div><p className="font-semibold">ZIP code</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Customers are matched by distance from this ZIP.</p></div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input className="w-32 rounded-lg border border-[#C9D6CC] bg-white px-3 py-2" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))} />
+                        <button type="button" onClick={saveZip} className="rounded-lg border border-[#107C65] px-4 py-2 text-sm font-semibold text-[#107C65]">Save</button>
+                      </div>
+                      {lmsg && <p role="status" className="mt-2 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
+                    </div>
                   </div>
-                  {lmsg && <p role="status" className="mt-2 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
+                  <Link href="/dashboard/profile" className="group grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
+                    <div><p className="font-semibold">Profile and availability</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Photo, name, cancellation window and hours.</p></div>
+                    <span className="hidden sm:block" /><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Edit →</span>
+                  </Link>
+                  <Link href="/dashboard/affiliate" className="group grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
+                    <div><p className="font-semibold">Referrals and bumper sticker</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Your referral link, commissions and sticker orders.</p></div>
+                    <span className="hidden sm:block" /><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Open →</span>
+                  </Link>
                 </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Link href="/dashboard/profile" className="rounded-2xl border border-[#BFD3C7] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
-                    <p className="text-lg font-bold">Profile and availability</p>
-                    <p className="mt-1 text-sm text-[#5B6B5F]">Your photo, name, cancellation window and hours, in general or per service.</p>
-                  </Link>
-                  <Link href="/dashboard/affiliate" className="rounded-2xl border border-[#BFD3C7] bg-white p-5 transition hover:border-[#107C65] hover:shadow-md">
-                    <p className="text-lg font-bold">Referrals and bumper sticker</p>
-                    <p className="mt-1 text-sm text-[#5B6B5F]">Your referral link, commissions, and order a printed sticker.</p>
-                  </Link>
-                  <MediaManager />
-                  <div className="rounded-2xl border border-[#BFD3C7] bg-white p-5">
-                    <p className="text-lg font-bold">ID verification</p>
+
+                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Verification and payments</p>
+                <div className="mt-2 divide-y divide-[#DCE6DE] border-y border-[#DCE6DE]">
+                  <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
+                    <div><p className="font-semibold">ID verification</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Photo ID and a selfie. About 2 minutes.</p></div>
                     {(idStatus === "verified" || provider?.id_verified) ? (
-                      <p className="mt-1 text-sm font-semibold text-[#107C65]">Your ID is verified. Customers see a verified badge.</p>
+                      <><p className="text-sm font-semibold text-[#107C65]">Verified. Customers see a verified badge.</p><span /></>
                     ) : idStatus === "processing" ? (
-                      <p className="mt-1 text-sm text-[#5B6B5F]">We are checking your ID. This usually takes a few minutes. Refresh to see the result.</p>
+                      <><p className="text-sm text-[#5B6B5F]">We are checking your ID. Refresh in a few minutes.</p><span /></>
                     ) : (
-                      <>
-                        <p className="mt-1 text-sm text-[#5B6B5F]">Scan a photo ID and take a selfie. About 2 minutes.</p>
-                        <button disabled={payBusy} onClick={() => openStripe("/api/stripe/identity")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white disabled:opacity-60">{idStatus === "requires_input" ? "Try again" : "Verify my ID"}</button>
-                      </>
+                      <><span /><button disabled={payBusy} onClick={() => openStripe("/api/stripe/identity")} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{idStatus === "requires_input" ? "Try again" : "Verify my ID"}</button></>
                     )}
                   </div>
-                  <div className="rounded-2xl border border-[#BFD3C7] bg-white p-5">
-                    <p className="text-lg font-bold">Payouts</p>
+                  <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
+                    <div><p className="font-semibold">Payouts</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Where we send your earnings.</p></div>
                     {pay?.payoutsEnabled ? (
-                      <p className="mt-1 text-sm font-semibold text-[#107C65]">Payouts are set up. You are paid after each completed job.</p>
+                      <><p className="text-sm font-semibold text-[#107C65]">Set up. You are paid after each completed job.</p><span /></>
                     ) : (
-                      <>
-                        <p className="mt-1 text-sm text-[#5B6B5F]">{pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account so we can pay you. About 5 minutes."}</p>
-                        <button disabled={payBusy} onClick={() => openStripe("/api/stripe/connect")} className="mt-3 rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white disabled:opacity-60">{pay?.hasConnect ? "Continue payout setup" : "Set up payouts"}</button>
-                      </>
+                      <><p className="text-sm text-[#5B6B5F]">{pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account. About 5 minutes."}</p><button disabled={payBusy} onClick={() => openStripe("/api/stripe/connect")} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{pay?.hasConnect ? "Continue" : "Set up payouts"}</button></>
                     )}
                   </div>
                 </div>
+
+                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Your profile extras</p>
+                <MediaManager />
               </div>
             )}
 
