@@ -252,7 +252,7 @@ export default function Dashboard() {
             <Link href="/dashboard?view=caregiver" className="font-display flex items-center gap-2 text-2xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="" className="h-8 w-8 rounded-lg bg-white p-0.5" />
-              Beyond Nurture <span className="rounded-full bg-[#F2A641] px-2.5 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-wider text-[#412402]">for caregivers</span>
+              Beyond Nurture <span className="text-[#FFB347]">Caregivers</span>
             </Link>
             <div className="relative">
               <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
