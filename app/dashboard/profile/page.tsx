@@ -4,25 +4,18 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../../SiteNav";
-import { supabase, SERVICES, type Service } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { loginHref } from "@/lib/redirect";
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
-
-type Range = { start: string; end: string };
-type Day = { on: boolean; ranges: Range[] };
-const emptyWeek = (): Day[] => DAYS.map(() => ({ on: false, ranges: [{ start: "09:00", end: "17:00" }] }));
 
 export default function ProfileEditor() {
   const router = useRouter();
   const [uid, setUid] = useState("");
   const [status, setStatus] = useState("");
   const [name, setName] = useState("");
-  const [listings, setListings] = useState<{ id: string; service: Service }[]>([]);
-  const [scope, setScope] = useState<string>("general");
-  const [weeks, setWeeks] = useState<Record<string, Day[]>>({ general: emptyWeek() });
-  const [custom, setCustom] = useState<Set<string>>(new Set());
+  const [week, setWeek] = useState<Day[]>(emptyWeek());
   const [cancelHours, setCancelHours] = useState("5");
   const [photo, setPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,24 +39,12 @@ export default function ProfileEditor() {
       setName(pp.display_name);
       setCancelHours(String(pp.cancel_hours ?? 5));
       setPhoto(pp.photo_url);
-      const { data: ls } = await supabase.from("provider_listings").select("id, service").eq("provider_id", user.id).order("created_at");
-      setListings((ls ?? []) as { id: string; service: Service }[]);
       const { data: av } = await supabase
         .from("provider_availability")
-        .select("weekday, start_time, end_time, listing_id")
-        .eq("provider_id", user.id);
-      const all: Record<string, Day[]> = { general: emptyWeek() };
-      const own = new Set<string>();
-      (ls ?? []).forEach((l) => { all[l.id] = emptyWeek(); });
-      (av ?? []).forEach((a) => {
-        const k = a.listing_id ?? "general";
-        if (!all[k]) all[k] = emptyWeek();
-        if (a.listing_id) own.add(a.listing_id);
-        const rg = { start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
-        all[k][a.weekday] = all[k][a.weekday].on ? { on: true, ranges: [...all[k][a.weekday].ranges, rg] } : { on: true, ranges: [rg] };
-      });
-      setWeeks(all);
-      setCustom(own);
+        .select("weekday, start_time, end_time")
+        .eq("provider_id", user.id)
+        .is("listing_id", null);
+      setWeek(weekFromRows(av ?? []));
       setLoading(false);
     })();
   }, [router]);
@@ -94,17 +75,8 @@ export default function ProfileEditor() {
     setError("");
     setMsg("");
     if (!name.trim()) return setError("Please enter the name customers will see.");
-    for (const k of ["general", ...Array.from(custom)]) {
-      for (let i = 0; i < 7; i++) {
-        const d = weeks[k][i];
-        if (!d.on) continue;
-        const rs = [...d.ranges].sort((a, b) => a.start.localeCompare(b.start));
-        for (let j = 0; j < rs.length; j++) {
-          if (!rs[j].start || !rs[j].end || rs[j].end <= rs[j].start) return setError(`${DAYS[i]}: each end time must be after its start time.`);
-          if (j > 0 && rs[j].start < rs[j - 1].end) return setError(`${DAYS[i]}: the time frames overlap.`);
-        }
-      }
-    }
+    const bad = checkWeek(week);
+    if (bad) return setError(bad);
     setBusy(true);
     const { error: e1 } = await supabase
       .from("provider_profiles")
@@ -114,12 +86,8 @@ export default function ProfileEditor() {
       setBusy(false);
       return setError("We couldn't save your profile. Please try again.");
     }
-    const { error: e2 } = await supabase.from("provider_availability").delete().eq("provider_id", uid);
-    const rows = ["general", ...Array.from(custom)].flatMap((k) =>
-      weeks[k].flatMap((d, i) => (d.on ? d.ranges.map((rg) => ({
-        provider_id: uid, weekday: i, start_time: rg.start, end_time: rg.end, listing_id: k === "general" ? null : k,
-      })) : [])),
-    );
+    const { error: e2 } = await supabase.from("provider_availability").delete().eq("provider_id", uid).is("listing_id", null);
+    const rows = weekRows(week, uid, null);
     const { error: e3 } = rows.length ? await supabase.from("provider_availability").insert(rows) : { error: null };
     setBusy(false);
     if (e2 || e3) return setError("Your profile saved, but your availability didn't. Please save again.");
@@ -173,66 +141,9 @@ export default function ProfileEditor() {
             </label>
 
             <div className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
-              <h2 className="text-xl font-bold">When are you available?</h2>
-              <p className="text-sm text-[#5B6B5F]">Set your general hours, or give a service its own hours.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[{ id: "general", label: "General (all services)" }, ...listings.map((l) => ({ id: l.id, label: SERVICES[l.service] }))].map((t) => (
-                  <button key={t.id} type="button" aria-pressed={scope === t.id} onClick={() => setScope(t.id)}
-                    className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${scope === t.id ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#D9DFCB] bg-white"}`}>
-                    {t.label}{t.id !== "general" && custom.has(t.id) ? " ✓" : ""}
-                  </button>
-                ))}
-              </div>
-              {scope !== "general" && (
-                <label className="mt-3 flex items-center gap-2 font-semibold">
-                  <input type="checkbox" checked={custom.has(scope)} onChange={(e) => {
-                    const n = new Set(custom);
-                    if (e.target.checked) { n.add(scope); setWeeks({ ...weeks, [scope]: weeks[scope].some((d) => d.on) ? weeks[scope] : weeks.general.map((d) => ({ ...d })) }); }
-                    else n.delete(scope);
-                    setCustom(n);
-                  }} />
-                  Use different hours for this service
-                </label>
-              )}
-              {scope !== "general" && !custom.has(scope) ? (
-                <p className="mt-3 text-sm text-[#5B6B5F]">This service follows your general hours.</p>
-              ) : (
-                <div className="mt-3 grid gap-2">
-                  {weeks[scope].map((d, i) => {
-                    const set = (patch: Partial<Day>) => setWeeks({ ...weeks, [scope]: weeks[scope].map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-                    return (
-                      <div key={DAYS[i]} className="flex flex-wrap items-start gap-3">
-                        <label className="flex w-32 items-center gap-2 py-1 font-semibold">
-                          <input type="checkbox" checked={d.on} onChange={(e) => set({ on: e.target.checked })} />
-                          {DAYS[i]}
-                        </label>
-                        {d.on ? (
-                          <div className="grid gap-2">
-                            {d.ranges.map((rg, j) => {
-                              const setR = (patch: Partial<Range>) => set({ ranges: d.ranges.map((x, k) => (k === j ? { ...x, ...patch } : x)) });
-                              return (
-                                <div key={j} className="flex flex-wrap items-center gap-2">
-                                  <input type="time" value={rg.start} onChange={(e) => setR({ start: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} start`} />
-                                  <span>to</span>
-                                  <input type="time" value={rg.end} onChange={(e) => setR({ end: e.target.value })} className="rounded-lg border border-[#D9DFCB] px-2 py-1" aria-label={`${DAYS[i]} end`} />
-                                  {d.ranges.length > 1 && <button type="button" onClick={() => set({ ranges: d.ranges.filter((_, k) => k !== j) })} aria-label="Remove this time frame" className="rounded-full px-2 text-lg font-bold text-[#B4421A]">×</button>}
-                                </div>
-                              );
-                            })}
-                            <button type="button" onClick={() => {
-                              const last = d.ranges[d.ranges.length - 1];
-                              const h = Math.min(Number(last.end.slice(0, 2)) + 1, 22);
-                              set({ ranges: [...d.ranges, { start: `${String(h).padStart(2, "0")}:00`, end: `${String(Math.min(h + 2, 23)).padStart(2, "0")}:00` }] });
-                            }} className="w-fit text-sm font-semibold text-[#107C65] underline">+ Add another time frame</button>
-                          </div>
-                        ) : (
-                          <span className="text-sm text-[#5B6B5F]">Not available</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <h2 className="text-xl font-bold">Your default hours</h2>
+              <p className="text-sm text-[#5B6B5F]">These apply to all your services. To give one service different hours, open it under <Link href="/dashboard?view=caregiver&tab=listings" className="font-semibold underline">My listings</Link>.</p>
+              <div className="mt-3"><AvailabilityEditor week={week} onChange={setWeek} /></div>
             </div>
 
             {error && <p role="alert" className="text-red-700">{error}</p>}

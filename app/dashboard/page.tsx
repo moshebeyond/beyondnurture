@@ -1,6 +1,7 @@
 "use client";
 
 import MediaManager from "@/components/MediaManager";
+import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -395,7 +396,7 @@ export default function Dashboard() {
                 {wiz === null && (
                   <>
                     <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} status={provider.status} />)}
+                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} status={provider.status} providerId={uid} />)}
                     </div>
                     {lmsg && <p role="status" className="mt-3 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
                     {provider.status !== "approved" && (
@@ -615,20 +616,46 @@ export default function Dashboard() {
 
 const ART: Record<string, string> = { pet: "pet", house: "house", child: "child", senior: "elderly" };
 
-function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status }: {
+function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, providerId }: {
   defaultMiles: number;
   l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number };
   onSave: (id: string, rate: number, bio: string, miles: number, minh: number) => void;
   onRemove: (id: string) => void;
   canRemove: boolean;
   status?: string;
+  providerId: string;
 }) {
   const [open, setOpen] = useState(false);
   const [rate, setRate] = useState(String(l.hourly_rate));
   const [bio, setBio] = useState(l.bio ?? "");
   const [miles, setMiles] = useState(String(l.travel_radius_miles ?? defaultMiles));
   const [minh, setMinh] = useState(String(Number(l.min_hours)));
+  const [own, setOwn] = useState(false);
+  const [week, setWeek] = useState<Day[]>(emptyWeek());
+  const [avErr, setAvErr] = useState("");
   const mi = l.travel_radius_miles ?? defaultMiles;
+  // Load this service's own hours (or the general hours to start from) when the editor opens.
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const { data } = await supabase.from("provider_availability").select("weekday, start_time, end_time, listing_id").eq("provider_id", providerId);
+      const mine = (data ?? []).filter((a) => a.listing_id === l.id);
+      if (mine.length) { setOwn(true); setWeek(weekFromRows(mine)); }
+      else { setOwn(false); setWeek(weekFromRows((data ?? []).filter((a) => a.listing_id === null))); }
+    })();
+  }, [open, providerId, l.id]);
+  async function saveAll() {
+    setAvErr("");
+    if (own) {
+      const bad = checkWeek(week);
+      if (bad) return setAvErr(bad);
+    }
+    await supabase.from("provider_availability").delete().eq("provider_id", providerId).eq("listing_id", l.id);
+    const rows = own ? weekRows(week, providerId, l.id) : [];
+    if (rows.length) await supabase.from("provider_availability").insert(rows);
+    onSave(l.id, Number(rate), bio, Number(miles), Number(minh));
+    setOpen(false);
+  }
   const inp = "rounded-xl border border-[#D9DFCB] bg-white px-3 py-2";
   return (
     <>
@@ -674,8 +701,17 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status }: {
                 {[0.5, 1, 1.5, 2, 3, 4, 5, 6, 8].map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
               </select>
             </label>
+            <div className="mt-4 rounded-2xl border border-[#D9DFCB] p-4">
+              <p className="font-semibold">When are you available for this service?</p>
+              <label className="mt-2 flex items-center gap-2 text-[15px]">
+                <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
+                Use different hours for {SERVICES[l.service]}
+              </label>
+              {own ? <div className="mt-3"><AvailabilityEditor week={week} onChange={setWeek} /></div> : <p className="mt-2 text-sm text-[#5B6B5F]">Following your default hours. Change those under <Link href="/dashboard/profile" className="font-semibold underline">Profile and availability</Link>.</p>}
+              {avErr && <p role="alert" className="mt-2 text-sm text-red-700">{avErr}</p>}
+            </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" onClick={() => { onSave(l.id, Number(rate), bio, Number(miles), Number(minh)); setOpen(false); }} className="rounded-full bg-[#107C65] px-6 py-2.5 font-semibold text-white">Save changes</button>
+              <button type="button" onClick={saveAll} className="rounded-full bg-[#107C65] px-6 py-2.5 font-semibold text-white">Save changes</button>
               <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-[#BFD3C7] px-6 py-2.5 font-semibold">Cancel</button>
               {canRemove && <button type="button" onClick={() => { if (confirm("Remove this listing? Customers will no longer see it.")) { onRemove(l.id); setOpen(false); } }} className="ml-auto rounded-full border border-[#E7B4A3] px-5 py-2.5 font-semibold text-[#B4421A]">Remove listing</button>}
             </div>
