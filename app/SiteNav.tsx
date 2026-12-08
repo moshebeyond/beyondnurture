@@ -71,7 +71,6 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
       {lk("/providers", "Find care")}
       {lk("/dashboard", "My bookings")}
       {lk("/messages", "Messages")}
-      {me?.giver && <a href="/dashboard?view=caregiver" className={linkCls("/dashboard?view=caregiver")}>Caregiver dashboard</a>}
     </>
   ) : (
     <>
