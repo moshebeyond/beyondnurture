@@ -206,12 +206,12 @@ function BookInner() {
                 <div className="flex items-center gap-4">
                   {provider.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={provider.photo_url} alt="" className="h-24 w-24 rounded-full object-cover" />
+                    <img src={provider.photo_url} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-24 sm:w-24" />
                   ) : (
-                    <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#E0662F] text-4xl font-semibold text-white">{provider.display_name.charAt(0).toUpperCase()}</div>
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-3xl font-semibold text-white sm:h-24 sm:w-24 sm:text-4xl">{provider.display_name.charAt(0).toUpperCase()}</div>
                   )}
-                  <div>
-                    <h1 className="text-3xl font-extrabold">{provider.display_name}</h1>
+                  <div className="min-w-0">
+                    <h1 className="text-2xl font-extrabold sm:text-3xl">{provider.display_name}</h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span>
                       {badges.map((b) => <span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-[#FCEBCB] px-2.5 py-0.5 text-[13px] font-semibold text-[#8A5A00]">★ {badgeName(b.badge_type, b.label)}</span>)}

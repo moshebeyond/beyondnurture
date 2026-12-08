@@ -275,29 +275,29 @@ export default function Providers() {
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
             return (
               <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-3">
                   {p.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.photo_url} alt="" className="h-14 w-14 rounded-full object-cover" />
+                    <img src={p.photo_url} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E0662F] text-xl font-semibold text-white">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-xl font-semibold text-white">
                       {p.display_name.charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-bold">{p.display_name}</h2><span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span></div>
-                    <p className="text-sm text-[#5B6B5F]">
-                      {SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""} · travels up to {p.travel_radius_miles} mi · free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-xl font-bold leading-tight">{p.display_name}</h2>
+                    <p className="mt-0.5 text-[15px] font-semibold text-[#26332B]">{SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""}</p>
+                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span>
                   </div>
                 </div>
-                <p className="mt-2 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>
-                {p.bio && <p className="mt-2">{p.bio}</p>}
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <p className="font-semibold">${p.hourly_rate}/hr</p>
-                  <div className="flex gap-2">
-                    <button onClick={(e) => { e.stopPropagation(); startChat(p.id); }} className="rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">Message</button>
-                    <Link href={`/book/${p.id}?listing=${p.listing_id}`} onClick={(e) => e.stopPropagation()} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">View &amp; book</Link>
+                <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>
+                <p className="mt-1 text-sm text-[#5B6B5F]">Travels up to {p.travel_radius_miles} mi · Free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}</p>
+                {p.bio && <p className="mt-2 line-clamp-3">{p.bio}</p>}
+                <div className="mt-4 flex flex-col gap-3 border-t border-[#EEF0E6] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-xl font-extrabold">${p.hourly_rate}<span className="text-base font-semibold text-[#5B6B5F]">/hr</span></p>
+                  <div className="grid grid-cols-2 gap-2 sm:flex">
+                    <button onClick={(e) => { e.stopPropagation(); startChat(p.id); }} className="whitespace-nowrap rounded-full border border-[#107C65] px-5 py-2.5 text-center font-semibold text-[#107C65]">Message</button>
+                    <Link href={`/book/${p.id}?listing=${p.listing_id}`} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap rounded-full bg-[#107C65] px-5 py-2.5 text-center font-semibold text-white">View &amp; book</Link>
                   </div>
                 </div>
               </article>
