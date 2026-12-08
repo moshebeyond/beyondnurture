@@ -79,32 +79,31 @@ export default function Scheduler({
   };
 
   const minMin = Math.max(MIN_MIN, Math.round(minHours * 60));
-  // "From" choices: any 15-minute start with at least a short job free after it.
-  function startSlots(d: { y: number; m: number; d: number }) {
-    const out: number[] = [];
+  // "From" choices: every 15-minute start inside open hours. Taken or too-soon times stay listed but greyed out.
+  type Slot = { t: number; ok: boolean };
+  function startAll(d: { y: number; m: number; d: number }): Slot[] {
+    const out: Slot[] = [];
     for (const [ws, we] of windows(dow(d.y, d.m, d.d))) {
       for (let t = ws; t + minMin <= we; t += 15) {
-        if (nyToMs(d.y, d.m, d.d, t) < Date.now() + LEAD_MS) continue;
-        if (clash(d, t, t + minMin)) continue;
-        out.push(t);
+        out.push({ t, ok: nyToMs(d.y, d.m, d.d, t) >= Date.now() + LEAD_MS && !clash(d, t, t + minMin) });
       }
     }
     return out;
   }
-  // "To" choices: every 15 minutes after the start, up to closing time or the next booking.
-  function endSlots(d: { y: number; m: number; d: number }, from: number) {
+  const startSlots = (d: { y: number; m: number; d: number }) => startAll(d).filter((x) => x.ok).map((x) => x.t);
+  // "To" choices: every 15 minutes after the start, up to closing time. Past the next booking or day off they are greyed out.
+  function endAll(d: { y: number; m: number; d: number }, from: number): Slot[] {
     const win = windows(dow(d.y, d.m, d.d)).find(([ws, we]) => from >= ws && from < we);
-    const out: number[] = [];
+    const out: Slot[] = [];
     if (!win) return out;
-    for (let t = from + minMin; t <= win[1] && t - from <= MAX_MIN; t += 15) {
-      if (clash(d, from, t)) break;
-      out.push(t);
-    }
+    for (let t = from + minMin; t <= win[1] && t - from <= MAX_MIN; t += 15) out.push({ t, ok: !clash(d, from, t) });
     return out;
   }
 
-  const slots = day ? startSlots(day) : [];
-  const ends = day && startMin !== null ? endSlots(day, startMin) : [];
+  const startList = day ? startAll(day) : [];
+  const endList = day && startMin !== null ? endAll(day, startMin) : [];
+  const slots = startList.filter((x) => x.ok).map((x) => x.t);
+  const ends = endList.filter((x) => x.ok).map((x) => x.t);
   const hours = startMin !== null && endMin !== null ? (endMin - startMin) / 60 : 0;
 
   useEffect(() => {
@@ -174,7 +173,7 @@ export default function Scheduler({
                 onChange={(e) => { setStartMin(e.target.value === "" ? null : Number(e.target.value)); setEndMin(null); }}
               >
                 <option value="">Choose</option>
-                {slots.map((t) => <option key={t} value={t}>{t12(t)}</option>)}
+                {startList.map((x) => <option key={x.t} value={x.t} disabled={!x.ok} style={x.ok ? undefined : { color: "#9AA59C" }}>{t12(x.t)}{x.ok ? "" : " · unavailable"}</option>)}
               </select>
             </label>
             <label className="grid gap-1 font-semibold">To
@@ -185,7 +184,7 @@ export default function Scheduler({
                 onChange={(e) => setEndMin(e.target.value === "" ? null : Number(e.target.value))}
               >
                 <option value="">{startMin === null ? "Pick From first" : "Choose"}</option>
-                {ends.map((t) => <option key={t} value={t}>{t12(t)}</option>)}
+                {endList.map((x) => <option key={x.t} value={x.t} disabled={!x.ok} style={x.ok ? undefined : { color: "#9AA59C" }}>{t12(x.t)}{x.ok ? "" : " · unavailable"}</option>)}
               </select>
             </label>
           </div>
