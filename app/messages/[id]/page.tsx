@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../../SiteNav";
+import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 
@@ -89,10 +90,9 @@ function Thread() {
     setText("");
   }
 
-  return (
-    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
-      <SiteNav />
-      <section className="mx-auto max-w-2xl px-6 py-8">
+  const cg = !loading && !isCustomer;
+  const content = (
+    <section className={cg ? "max-w-2xl" : "mx-auto max-w-2xl px-6 py-8"}>
         <Link href={isCustomer ? "/messages" : "/messages?as=caregiver"} className="text-sm font-semibold text-[#107C65] underline">{isCustomer ? "All messages" : "All customer messages"}</Link>
         <div className="mt-2 flex items-center justify-between gap-3">
           <h1 className="text-3xl font-extrabold">{other || "Conversation"}</h1>
@@ -131,7 +131,13 @@ function Thread() {
             </form>
           </>
         )}
-      </section>
+    </section>
+  );
+  if (cg) return <CaregiverShell active="messages">{content}</CaregiverShell>;
+  return (
+    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
+      {!loading && <SiteNav />}
+      {content}
     </main>
   );
 }

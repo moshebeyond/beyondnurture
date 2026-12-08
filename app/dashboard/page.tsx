@@ -395,16 +395,14 @@ export default function Dashboard() {
                 {wiz === null && (
                   <>
                     <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} />)}
+                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} status={provider.status} />)}
                     </div>
                     {lmsg && <p role="status" className="mt-3 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
-                    <p className="mt-4 rounded-lg bg-[#F6E3D8] px-3 py-2 text-sm font-semibold">
-                      {provider.status === "approved"
-                        ? "Approved: your listings are visible to customers."
-                        : provider.status === "suspended"
-                        ? "Suspended: please contact support."
-                        : "Pending review: we'll check your details before your listings go live."}
-                    </p>
+                    {provider.status !== "approved" && (
+                      <p className="mt-4 rounded-lg bg-[#F6E3D8] px-3 py-2 text-sm font-semibold">
+                        {provider.status === "suspended" ? "Suspended: please contact support." : "Pending review: we'll check your details before your listings go live."}
+                      </p>
+                    )}
                   </>
                 )}
               </div>
@@ -617,12 +615,13 @@ export default function Dashboard() {
 
 const ART: Record<string, string> = { pet: "pet", house: "house", child: "child", senior: "elderly" };
 
-function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles }: {
+function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status }: {
   defaultMiles: number;
   l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number };
   onSave: (id: string, rate: number, bio: string, miles: number, minh: number) => void;
   onRemove: (id: string) => void;
   canRemove: boolean;
+  status?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [rate, setRate] = useState(String(l.hourly_rate));
@@ -648,7 +647,10 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles }: {
             <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Up to {mi} miles</span>
             <span className="rounded-full bg-[#F3EFE4] px-3 py-1">{Number(l.min_hours)} hr minimum</span>
           </div>
-          <p className="mt-3 text-sm font-semibold text-[#107C65] group-hover:underline">Click to edit</p>
+          <div className="mt-3 flex items-center justify-between">
+            {status === "approved" ? <span className="rounded-full bg-[#DDF1E6] px-3 py-1 text-sm font-semibold text-[#0B5F4D]">● Active</span> : <span className="rounded-full bg-[#FCEBCB] px-3 py-1 text-sm font-semibold text-[#8A5A00]">{status === "suspended" ? "Suspended" : "Pending review"}</span>}
+            <span className="text-sm font-semibold text-[#107C65] group-hover:underline">Click to edit</span>
+          </div>
         </div>
       </button>
       {open && (
