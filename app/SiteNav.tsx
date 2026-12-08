@@ -110,7 +110,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
                 <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-2xl bg-white text-[15px] text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
                   <Link href="/settings#account" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
                   <Link href="/settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</Link>
-                  <Link href="/dashboard" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">My bookings</Link>
+                  <Link href="/settings#bookings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">My bookings</Link>
                   {!me?.giver && <a href="/become-caregiver" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Become a caregiver</a>}
                   {isAdmin && <Link href="/admin" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold text-[#0B4F40] hover:bg-[#EEF3EE]">Admin portal</Link>}
                   <button onClick={signOut} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>

@@ -8,11 +8,13 @@ import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
 import CardForm from "@/components/CardForm";
+import SeekerBookings from "@/components/SeekerBookings";
 
 const input = "h-12 w-full rounded-[10px] border border-[#C9D6CC] bg-white px-3.5 text-base text-[#26332B]";
 const btn = "h-12 rounded-full border border-[#107C65] px-6 text-base font-bold text-[#107C65] disabled:opacity-60";
 const SECTIONS = [
   ["account", "Account", "M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 4-6 8-6s8 2 8 6"],
+  ["bookings", "My bookings", "M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM4 10h16M9 3v4M15 3v4"],
   ["payment", "Payment", "M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM3 10h18"],
   ["security", "Security", "M7 11V8a5 5 0 0110 0v3M6 11h12a1 1 0 011 1v8a1 1 0 01-1 1H6a1 1 0 01-1-1v-8a1 1 0 011-1z"],
 ] as const;
@@ -97,6 +99,11 @@ export default function Settings() {
                 </div>
               </section>
 
+              <section id="bookings" className={`${cardCls} grid gap-5`}>
+                <div><h2 className="text-2xl font-bold">My bookings</h2><p className="mt-1.5 text-[#5B6B5F]">Requests you have sent, upcoming care and past bookings.</p></div>
+                <SeekerBookings uid={uid} />
+              </section>
+
               <section id="payment" className={`${cardCls} grid gap-6`}>
                 <div><h2 className="text-2xl font-bold">Payment</h2><p className="mt-1.5 text-[#5B6B5F]">Saved securely by Stripe. You are charged only when a caregiver accepts your request.</p></div>
                 <div className="flex items-center gap-4 rounded-2xl border border-[#E3E8D8] p-5">
@@ -118,7 +125,6 @@ export default function Settings() {
               </section>
 
               <section id="more" className={`${cardCls} grid gap-1 !py-3 sm:!py-4`}>
-                <Link href="/dashboard" className="group flex items-center justify-between gap-4 border-b border-[#EEF0E6] py-4"><span><span className="block font-semibold">Your bookings</span><span className="mt-0.5 block text-[15px] text-[#5B6B5F]">Requests, upcoming care and past bookings.</span></span><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Open →</span></Link>
                 {isProv && <a href="/dashboard?view=caregiver" className="group flex items-center justify-between gap-4 border-b border-[#EEF0E6] py-4"><span><span className="block font-semibold">Caregiver dashboard</span><span className="mt-0.5 block text-[15px] text-[#5B6B5F]">Listings, availability, payouts and verification.</span></span><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Open →</span></a>}
                 <div className="flex items-center justify-between gap-4 py-4"><span><span className="block font-semibold">Log out</span><span className="mt-0.5 block text-[15px] text-[#5B6B5F]">Sign out on this device.</span></span><button onClick={signOut} className={btn}>Log out</button></div>
               </section>
