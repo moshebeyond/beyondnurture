@@ -1,6 +1,7 @@
 "use client";
 
 import MediaManager from "@/components/MediaManager";
+import { cgCache } from "@/lib/cgCache";
 import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { useCallback, useEffect, useState } from "react";
@@ -74,6 +75,15 @@ export default function Dashboard() {
   const [idStatus, setIdStatus] = useState<string>("");
   const [error, setError] = useState("");
   const [view, setView] = useState<"seeker" | "caregiver">("seeker");
+  const [ready, setReady] = useState(false);
+  // Read the address right away so the right header shows from the first paint.
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("view") === "caregiver") setView("caregiver");
+    const tq = qs.get("tab");
+    if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
+    setReady(true);
+  }, []);
   const [tab, setTab] = useState<"overview" | "requests" | "listings" | "settings">("overview");
   const [menu, setMenu] = useState(false);
   const [wiz, setWiz] = useState<number | null>(null);
@@ -242,14 +252,19 @@ export default function Dashboard() {
   }
 
   const giver = view === "caregiver" && isProvider && !!provider;
+  const cgFrame = view === "caregiver" && (loading || giver);
+  if (provider) cgCache.me = { name: provider.display_name, photo: provider.photo_url ?? null };
+  const meName = provider?.display_name ?? cgCache.me?.name ?? "";
+  const mePhoto = provider ? provider.photo_url : cgCache.me?.photo ?? null;
   const idOk = !!(idStatus === "verified" || provider?.id_verified);
   const pend = mine.filter((b) => b.status === "requested").length;
   function go(t: typeof tab) { setTab(t); setWiz(null); setLmsg(""); window.history.replaceState(null, "", `/dashboard?view=caregiver&tab=${t}`); }
   const nav: [typeof tab, string, string][] = [["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"], ["requests", `Requests${pend ? ` (${pend})` : ""}`, "M4 5h16v12H8l-4 4V5z"], ["listings", "My listings", "M4 6h16M4 12h16M4 18h10"], ["settings", "Settings", "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3"]];
 
+  if (!ready) return <main className="flex-1 bg-[#EEF3EE]" />;
   return (
-    <main className={`flex-1 text-[#26332B] ${giver ? "bg-[#EEF3EE]" : "bg-[#FBF8F2]"}`}>
-      {giver ? (
+    <main className={`flex-1 text-[#26332B] ${cgFrame ? "bg-[#EEF3EE]" : "bg-[#FBF8F2]"}`}>
+      {cgFrame ? (
         <div className="bg-[#0B4F40] text-white">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
             <Link href="/dashboard?view=caregiver" className="font-display flex items-center gap-2 text-2xl">
@@ -259,13 +274,13 @@ export default function Dashboard() {
             </Link>
             <div className="relative">
               <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
-                {provider!.photo_url ? (
+                {mePhoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={provider!.photo_url} alt="" className="h-9 w-9 rounded-full object-cover" />
+                  <img src={mePhoto} alt="" className="h-9 w-9 rounded-full object-cover" />
                 ) : (
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E0662F] text-lg">{provider!.display_name.charAt(0).toUpperCase()}</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E0662F] text-lg">{(meName || "?").charAt(0).toUpperCase()}</span>
                 )}
-                {provider!.display_name.split(" ")[0]} <span aria-hidden="true">▾</span>
+                {meName.split(" ")[0]} <span aria-hidden="true">▾</span>
               </button>
               {menu && (
                 <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl bg-white text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
@@ -282,9 +297,25 @@ export default function Dashboard() {
       ) : (
         <SiteNav />
       )}
-      <section className={`mx-auto px-6 py-10 ${giver ? "max-w-6xl" : "max-w-3xl"}`}>
+      <section className={`mx-auto px-6 py-10 ${cgFrame ? "max-w-6xl" : "max-w-3xl"}`}>
         {loading ? (
-          <p className="text-[#5B6B5F]">Loading your account...</p>
+          cgFrame ? (
+            <div className="grid gap-8 md:grid-cols-[220px_1fr]">
+              <aside className="md:sticky md:top-6 md:self-start">
+                <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
+                  {nav.map(([k, label, d]) => (
+                    <button key={k} onClick={() => go(k)} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left font-semibold transition ${tab === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}
+                    </button>
+                  ))}
+                  <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages
+                  </Link>
+                </nav>
+              </aside>
+              <p className="text-[#5B6B5F]">Loading...</p>
+            </div>
+          ) : <p className="text-[#5B6B5F]">Loading your account...</p>
         ) : !profile ? (
           <p>We couldn&apos;t find your profile. Please log out and sign up again.</p>
         ) : (

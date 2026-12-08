@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { cgCache } from "@/lib/cgCache";
 
 const NAV: [string, string, string][] = [
   ["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"],
@@ -15,14 +16,14 @@ const NAV: [string, string, string][] = [
 // Caregiver-side page frame (green header and sidebar) for pages outside the dashboard, like Messages.
 export default function CaregiverShell({ active, children }: { active: string; children: React.ReactNode }) {
   const router = useRouter();
-  const [me, setMe] = useState<{ name: string; photo: string | null } | null>(null);
+  const [me, setMe] = useState<{ name: string; photo: string | null } | null>(cgCache.me);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       if (!s.session) return;
       const { data } = await supabase.from("provider_profiles").select("display_name, photo_url").eq("id", s.session.user.id).maybeSingle();
-      if (data) setMe({ name: data.display_name, photo: data.photo_url });
+      if (data) { cgCache.me = { name: data.display_name, photo: data.photo_url }; setMe(cgCache.me); }
     })();
   }, []);
   const icon = (d: string) => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
@@ -48,7 +49,7 @@ export default function CaregiverShell({ active, children }: { active: string; c
             {menu && (
               <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl bg-white text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
                 <Link href="/dashboard/profile" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
-                <a href="/dashboard?view=caregiver&tab=settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</a>
+                <Link href="/dashboard?view=caregiver&tab=settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</Link>
                 <Link href="/dashboard/affiliate" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Referrals</Link>
                 <a href="/dashboard" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</a>
                 <button onClick={async () => { await supabase.auth.signOut(); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
@@ -62,7 +63,7 @@ export default function CaregiverShell({ active, children }: { active: string; c
           <aside className="md:sticky md:top-6 md:self-start">
             <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
               {NAV.map(([k, label, d]) => (
-                <a key={k} href={`/dashboard?view=caregiver&tab=${k}`} className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold text-[#26332B] hover:bg-white">{icon(d)}{label}</a>
+                <Link key={k} href={`/dashboard?view=caregiver&tab=${k}`} className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold text-[#26332B] hover:bg-white">{icon(d)}{label}</Link>
               ))}
               <Link href="/messages?as=caregiver" className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold ${active === "messages" ? "bg-[#0B4F40] text-white" : "hover:bg-white"}`}>{icon("M4 5h16v11H9l-5 4V5z")}Messages</Link>
             </nav>

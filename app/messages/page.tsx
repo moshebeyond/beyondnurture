@@ -16,6 +16,11 @@ export default function Messages() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [asCaregiver, setAsCaregiver] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setAsCaregiver(new URLSearchParams(window.location.search).get("as") === "caregiver");
+    setReady(true);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -87,6 +92,7 @@ export default function Messages() {
         </div>
     </section>
   );
+  if (!ready) return <main className="flex-1 bg-[#EEF3EE]" />;
   if (asCaregiver) return <CaregiverShell active="messages">{content}</CaregiverShell>;
   return (
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
