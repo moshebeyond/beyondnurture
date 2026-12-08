@@ -71,6 +71,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
       {lk("/providers", "Find care")}
       {lk("/dashboard", "My bookings")}
       {lk("/messages", "Messages")}
+      {me?.giver && <a href="/dashboard?view=caregiver" className={linkCls("/dashboard?view=caregiver")}>Caregiver dashboard</a>}
     </>
   ) : (
     <>
@@ -110,7 +111,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
                   <Link href="/settings#account" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
                   <Link href="/settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</Link>
                   <Link href="/dashboard" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">My bookings</Link>
-                  <a href={me?.giver ? "/dashboard?view=caregiver" : "/become-caregiver"} className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">{me?.giver ? "Caregiver dashboard" : "Become a caregiver"}</a>
+                  {!me?.giver && <a href="/become-caregiver" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Become a caregiver</a>}
                   {isAdmin && <Link href="/admin" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold text-[#0B4F40] hover:bg-[#EEF3EE]">Admin portal</Link>}
                   <button onClick={signOut} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
                 </div>
