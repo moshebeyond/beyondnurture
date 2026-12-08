@@ -29,18 +29,18 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
     </div>,
 
     // New: three clicks
-    <div key="clicks" className={`${shell} flex flex-col items-center justify-center bg-[#E3F0E8] p-7 text-center text-[#0B4F40] sm:p-12`}>
-      <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#E0662F]">Beyond Nurture</p>
+    <div key="clicks" className={`${shell} flex flex-col items-center justify-center bg-[#107C65] p-7 text-center text-white sm:p-12`}>
+      <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#FFB38A]">Beyond Nurture</p>
       <h2 className="mt-3 max-w-3xl text-[38px] font-medium leading-[1.04] sm:text-[58px]" style={serif}>From &ldquo;I need help&rdquo; to &ldquo;booked&rdquo; in three clicks.</h2>
-      <p className="mt-3 max-w-[520px] text-[18px] leading-relaxed text-[#1E5E50]">Choose a service, a time, and a caregiver.</p>
+      <p className="mt-3 max-w-[520px] text-[18px] leading-relaxed text-white/90">Choose a service, a time, and a caregiver.</p>
       <a href="/providers" className="mt-6 inline-block rounded-full bg-[#E0662F] px-8 py-3 font-semibold text-white">Get started</a>
     </div>,
 
     // 3. Trust — cut-out family on a soft panel
-    <div key="trust" className={`${shell} grid items-center gap-4 bg-[#E3F0E8] p-7 sm:p-12 md:grid-cols-2`}>
+    <div key="trust" className={`${shell} grid items-center gap-4 bg-[#F6E3D8] p-7 sm:p-12 md:grid-cols-2`}>
       <div>
-        <h2 className="max-w-[460px] text-[34px] font-medium leading-[1.05] text-[#107C65] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
-        <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium text-[#107C65]">
+        <h2 className="max-w-[460px] text-[34px] font-medium leading-[1.05] text-[#8A3A12] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
+        <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium text-[#8A3A12]">
           {["ID-verified caregivers", "Honest ratings and reviews", "Message before you book"].map((t) => (
             <li key={t} className="flex items-center gap-2"><Check c="#E0662F" />{t}</li>
           ))}
