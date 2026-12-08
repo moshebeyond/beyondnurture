@@ -39,12 +39,14 @@ export default function Scheduler({
   onChange,
   initial,
   minHours = 1,
+  listingId = null,
 }: {
   providerId: string;
   avail: Avail[];
   onChange: (startIso: string | null, hours: number) => void;
   initial?: { startIso: string; hours: number } | null;
   minHours?: number;
+  listingId?: string | null;
 }) {
   const today = useMemo(() => nyParts(Date.now()), []);
   const init = useMemo(() => (initial ? { ...nyParts(Date.parse(initial.startIso)), hours: initial.hours } : null), [initial]);
@@ -58,10 +60,10 @@ export default function Scheduler({
     (async () => {
       const from = new Date();
       const to = new Date(Date.now() + 100 * 86400000);
-      const { data } = await supabase.rpc("provider_busy", { p_provider: providerId, p_from: from.toISOString(), p_to: to.toISOString() });
+      const { data } = await supabase.rpc("provider_busy", { p_provider: providerId, p_from: from.toISOString(), p_to: to.toISOString(), p_listing: listingId });
       setBusy(((data ?? []) as { starts_at: string; ends_at: string }[]).map((r) => [Date.parse(r.starts_at), Date.parse(r.ends_at)]));
     })();
-  }, [providerId]);
+  }, [providerId, listingId]);
 
   // Open windows for a weekday, in minutes. No hours set = open 8am to 8pm every day.
   function windows(w: number): [number, number][] {
@@ -142,7 +144,7 @@ export default function Scheduler({
           {Array.from({ length: count }).map((_, i) => {
             const d = i + 1;
             const isPast = view.y === today.y && view.m === today.m && d < today.d;
-            const open = !isPast && windows(dow(view.y, view.m, d)).length > 0;
+            const open = !isPast && windows(dow(view.y, view.m, d)).length > 0 && startSlots({ y: view.y, m: view.m, d }).length > 0;
             const sel = !!day && day.y === view.y && day.m === view.m && day.d === d;
             return (
               <button

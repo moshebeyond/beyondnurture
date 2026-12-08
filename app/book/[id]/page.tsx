@@ -243,7 +243,7 @@ function BookInner() {
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
             <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
-              <Scheduler minHours={Number(chosen?.min_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
               </label>

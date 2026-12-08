@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../../SiteNav";
 import { supabase } from "@/lib/supabase";
+import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { loginHref } from "@/lib/redirect";
 
@@ -144,6 +145,12 @@ export default function ProfileEditor() {
               <h2 className="text-xl font-bold">Your default hours</h2>
               <p className="text-sm text-[#5B6B5F]">These apply to all your services. To give one service different hours, open it under <Link href="/dashboard?view=caregiver&tab=listings" className="font-semibold underline">My listings</Link>.</p>
               <div className="mt-3"><AvailabilityEditor week={week} onChange={setWeek} /></div>
+            </div>
+
+            <div className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
+              <h2 className="text-xl font-bold">Days off</h2>
+              <p className="mb-3 text-sm text-[#5B6B5F]">Block a whole day, or just some hours of a day. This applies to all your services, and saves right away.</p>
+              <TimeOffEditor providerId={uid} listingId={null} />
             </div>
 
             {error && <p role="alert" className="text-red-700">{error}</p>}

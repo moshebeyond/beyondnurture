@@ -1,6 +1,7 @@
 "use client";
 
 import MediaManager from "@/components/MediaManager";
+import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -709,6 +710,11 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
               </label>
               {own ? <div className="mt-3"><AvailabilityEditor week={week} onChange={setWeek} /></div> : <p className="mt-2 text-sm text-[#5B6B5F]">Following your default hours. Change those under <Link href="/dashboard/profile" className="font-semibold underline">Profile and availability</Link>.</p>}
               {avErr && <p role="alert" className="mt-2 text-sm text-red-700">{avErr}</p>}
+            </div>
+            <div className="mt-4 rounded-2xl border border-[#D9DFCB] p-4">
+              <p className="font-semibold">Days off for {SERVICES[l.service]} only</p>
+              <p className="mb-3 mt-0.5 text-sm text-[#5B6B5F]">Block specific dates or hours for this service. Your default hours stay as they are. Saves right away.</p>
+              <TimeOffEditor providerId={providerId} listingId={l.id} />
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" onClick={saveAll} className="rounded-full bg-[#107C65] px-6 py-2.5 font-semibold text-white">Save changes</button>
