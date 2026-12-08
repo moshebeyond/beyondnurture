@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import QRCode from "qrcode";
-import SiteNav from "../../SiteNav";
+import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 
@@ -84,10 +84,9 @@ export default function Affiliate() {
   }
 
   return (
-    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
+    <CaregiverShell active="settings">
       <style>{`@media print { body * { visibility: hidden } .sticker, .sticker * { visibility: visible } .sticker { position: fixed; left: 0; top: 0; width: 11.5in; height: 3in; border-radius: 0 !important; } @page { size: 11.5in 3in; margin: 0 } }`}</style>
-      <div className="print:hidden"><SiteNav /></div>
-      <section className="mx-auto max-w-3xl px-6 py-10">
+      <section className="max-w-3xl">
         <Link href="/dashboard?view=caregiver&tab=settings" className="text-sm font-semibold text-[#107C65] underline print:hidden">Back to settings</Link>
         <h1 className="mt-2 text-4xl font-extrabold print:hidden">Referrals and your sticker</h1>
         {loading ? (
@@ -171,6 +170,6 @@ export default function Affiliate() {
           </>
         )}
       </section>
-    </main>
+    </CaregiverShell>
   );
 }

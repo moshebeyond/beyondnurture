@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import SiteNav from "../../SiteNav";
+import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
 import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
@@ -98,9 +98,8 @@ export default function ProfileEditor() {
   const approved = status === "approved";
 
   return (
-    <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
-      <SiteNav />
-      <section className="mx-auto max-w-2xl px-6 py-10">
+    <CaregiverShell active="settings">
+      <section className="max-w-2xl">
         <Link href="/dashboard?view=caregiver&tab=settings" className="text-sm font-semibold text-[#107C65] underline">Back to settings</Link>
         <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
         {loading ? (
@@ -161,6 +160,6 @@ export default function ProfileEditor() {
           </form>
         )}
       </section>
-    </main>
+    </CaregiverShell>
   );
 }

@@ -29,7 +29,7 @@ export default function CaregiverShell({ active, children }: { active: string; c
   const icon = (d: string) => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
   return (
     <main className="flex-1 bg-[#EEF3EE] text-[#26332B]">
-      <div className="bg-[#0B4F40] text-white">
+      <div className="bg-[#0B4F40] text-white print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
           <Link href="/dashboard?view=caregiver" className="font-display flex items-center gap-2 text-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -59,11 +59,11 @@ export default function CaregiverShell({ active, children }: { active: string; c
         </div>
       </div>
       <section className="mx-auto max-w-6xl px-6 py-10">
-        <div className="grid gap-8 md:grid-cols-[220px_1fr]">
-          <aside className="md:sticky md:top-6 md:self-start">
+        <div className="grid gap-8 md:grid-cols-[220px_1fr] print:block">
+          <aside className="md:sticky md:top-6 md:self-start print:hidden">
             <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
               {NAV.map(([k, label, d]) => (
-                <Link key={k} href={`/dashboard?view=caregiver&tab=${k}`} className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold text-[#26332B] hover:bg-white">{icon(d)}{label}</Link>
+                <Link key={k} href={`/dashboard?view=caregiver&tab=${k}`} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold ${active === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>{icon(d)}{label}</Link>
               ))}
               <Link href="/messages?as=caregiver" className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold ${active === "messages" ? "bg-[#0B4F40] text-white" : "hover:bg-white"}`}>{icon("M4 5h16v11H9l-5 4V5z")}Messages</Link>
             </nav>
