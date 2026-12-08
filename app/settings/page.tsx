@@ -9,9 +9,14 @@ import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
 import CardForm from "@/components/CardForm";
 
-const input = "w-full max-w-sm rounded-lg border border-[#C9D6CC] bg-white px-3 py-2";
-const row = "grid gap-3 py-5 sm:grid-cols-[240px_1fr]";
-const btn = "rounded-lg border border-[#107C65] px-4 py-2 text-sm font-semibold text-[#107C65] disabled:opacity-60";
+const input = "h-12 w-full rounded-[10px] border border-[#C9D6CC] bg-white px-3.5 text-base text-[#26332B]";
+const btn = "h-12 rounded-full border border-[#107C65] px-6 text-base font-bold text-[#107C65] disabled:opacity-60";
+const SECTIONS = [
+  ["account", "Account", "M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 4-6 8-6s8 2 8 6"],
+  ["payment", "Payment", "M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM3 10h18"],
+  ["security", "Security", "M7 11V8a5 5 0 0110 0v3M6 11h12a1 1 0 011 1v8a1 1 0 01-1 1H6a1 1 0 01-1-1v-8a1 1 0 011-1z"],
+] as const;
+const Ico = ({ d }: { d: string }) => <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
 export default function Settings() {
   const router = useRouter();
@@ -23,8 +28,19 @@ export default function Settings() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [uid, setUid] = useState("");
+  const [section, setSection] = useState("account");
   const [msg, setMsg] = useState<Record<string, string>>({});
   const say = (k: string, m: string) => setMsg((x) => ({ ...x, [k]: m }));
+
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    if (SECTIONS.some(([k]) => k === h)) setSection(h);
+    else if (new URLSearchParams(window.location.search).get("session_id")) setSection("payment");
+  }, []);
+  function pick(k: string) {
+    setSection(k);
+    window.history.replaceState(null, "", `/settings#${k}`);
+  }
 
   useEffect(() => {
     (async () => {
@@ -59,69 +75,69 @@ export default function Settings() {
     router.replace("/");
   }
 
+  const navItem = "flex items-center gap-3 whitespace-nowrap rounded-[10px] px-3.5 py-3 text-base font-semibold";
   return (
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
-      <section className="mx-auto max-w-4xl px-6 py-10">
-        <h1 className="text-4xl font-extrabold">Settings</h1>
+      <section className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
+        <h1 className="font-display text-4xl sm:text-[44px] sm:leading-none">Settings</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>
         ) : (
-          <div className="mt-8 grid gap-8 md:grid-cols-[180px_1fr]">
-            <nav className="hidden text-[15px] font-semibold md:block">
-              <ul className="sticky top-6 grid gap-1">
-                {[["account", "Account"], ["payment", "Payment"], ["security", "Security"], ["more", "More"]].map(([id, label]) => (
-                  <li key={id}><a href={`#${id}`} className="block rounded-lg px-3 py-2 text-[#5B6B5F] hover:bg-[#EEF3EE] hover:text-[#26332B]">{label}</a></li>
-                ))}
-              </ul>
+          <div className="mt-8 grid gap-6 md:grid-cols-[230px_1fr] md:gap-14">
+            <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto md:grid md:content-start">
+              {SECTIONS.map(([k, label, d]) => (
+                <button key={k} type="button" onClick={() => pick(k)} aria-current={section === k ? "page" : undefined}
+                  className={`${navItem} ${section === k ? "bg-[#E3F1EA] font-bold text-[#0B4F40]" : "hover:bg-[#EEF3EE]"}`}><Ico d={d} />{label}</button>
+              ))}
+              <Link href="/dashboard" className={`${navItem} hover:bg-[#EEF3EE]`}><Ico d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM4 10h16M9 3v4M15 3v4" />Your bookings</Link>
+              {isProv && <a href="/dashboard?view=caregiver" className={`${navItem} hover:bg-[#EEF3EE]`}><Ico d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z" />Caregiver dashboard</a>}
+              <div className="my-3 hidden h-px bg-[#E3E8D8] md:block" />
+              <button type="button" onClick={signOut} className={`${navItem} text-[#B4421A] hover:bg-[#FBEDE6] md:mt-0`}><Ico d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9" />Log out</button>
             </nav>
 
-            <div className="grid gap-10">
-              <section id="account" className="scroll-mt-6">
-                <h2 className="text-xl font-extrabold">Account</h2>
-                <div className="mt-2 divide-y divide-[#E3E8D8] border-y border-[#E3E8D8]">
-                  <div className={row}><div><p className="font-semibold">Name</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Shown to caregivers you message or book.</p></div><input className={input} value={name} onChange={(e) => setName(e.target.value)} /></div>
-                  <div className={row}><div><p className="font-semibold">Phone</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Optional.</p></div><input className={input} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-                  <div className={row}><div><p className="font-semibold">Email</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Used to log in.</p></div><p className="py-2">{email}</p></div>
-                  <div className="flex items-center gap-3 py-4"><button onClick={saveProfile} className="rounded-lg bg-[#107C65] px-5 py-2 text-sm font-semibold text-white">Save changes</button>{msg.profile && <span role="status" className="text-sm font-semibold text-[#107C65]">{msg.profile}</span>}</div>
-                </div>
-              </section>
-
-              <section id="payment" className="scroll-mt-6">
-                <h2 className="text-xl font-extrabold">Payment</h2>
-                <div className="mt-2 divide-y divide-[#E3E8D8] border-y border-[#E3E8D8]">
-                  <div className={row}>
-                    <div><p className="font-semibold">Payment card</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when a caregiver accepts your request.</p></div>
-                    <div>
-                      {card ? <p className="py-2 font-semibold">{card.brand} ending {card.last4}</p> : <p className="py-2 text-[#5B6B5F]">No card saved yet.</p>}
-                      {editing ? (
-                        <div className="mt-2 max-w-md"><CardForm label={card ? "Save new card" : "Save card"} onSaved={(c) => { setCard(c); setEditing(false); }} onCancel={() => setEditing(false)} /></div>
-                      ) : (
-                        <button onClick={() => setEditing(true)} className={btn}>{card ? "Change card" : "Add a card"}</button>
-                      )}
-                    </div>
+            <div className="max-w-[620px] rounded-2xl border border-[#E3E8D8] bg-white p-6 sm:p-9">
+              {section === "account" && (
+                <div className="grid gap-6">
+                  <div><h2 className="text-2xl font-bold">Account</h2><p className="mt-1.5 text-[#5B6B5F]">How you appear to caregivers you message or book.</p></div>
+                  <label className="grid gap-2 text-[15px] font-semibold">Name<input className={input} value={name} onChange={(e) => setName(e.target.value)} /></label>
+                  <label className="grid gap-2 text-[15px] font-semibold"><span>Phone <span className="font-normal text-[#5B6B5F]">Optional</span></span><input className={input} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+                  <div className="grid gap-2 text-[15px] font-semibold">Email
+                    <div className="flex h-12 items-center rounded-[10px] bg-[#F3F1EA] px-3.5 text-base font-normal text-[#5B6B5F]">{email}</div>
+                    <span className="text-sm font-normal text-[#5B6B5F]">This is how you log in.</span>
+                  </div>
+                  <div className="flex items-center gap-4 border-t border-[#EEF0E6] pt-5">
+                    <button onClick={saveProfile} className="h-12 rounded-full bg-[#107C65] px-7 text-base font-bold text-white">Save changes</button>
+                    {msg.profile && <span role="status" className="text-[15px] font-semibold text-[#107C65]">{msg.profile}</span>}
                   </div>
                 </div>
-              </section>
+              )}
 
-              <section id="security" className="scroll-mt-6">
-                <h2 className="text-xl font-extrabold">Security</h2>
-                <div className="mt-2 divide-y divide-[#E3E8D8] border-y border-[#E3E8D8]">
-                  <div className={row}>
-                    <div><p className="font-semibold">Password</p><p className="mt-0.5 text-sm text-[#5B6B5F]">We email you a link to choose a new one.</p></div>
-                    <div><button onClick={resetPassword} className={btn}>Email me a reset link</button>{msg.pw && <p role="status" className="mt-2 text-sm font-semibold text-[#107C65]">{msg.pw}</p>}</div>
+              {section === "payment" && (
+                <div className="grid gap-6">
+                  <div><h2 className="text-2xl font-bold">Payment</h2><p className="mt-1.5 text-[#5B6B5F]">Saved securely by Stripe. You are charged only when a caregiver accepts your request.</p></div>
+                  <div className="flex items-center gap-4 rounded-2xl border border-[#E3E8D8] p-5">
+                    <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg bg-[#0B4F40] text-[13px] font-bold tracking-wider text-white">{card ? card.brand.slice(0, 4).toUpperCase() : "CARD"}</div>
+                    <div className="min-w-0 flex-1">{card ? (<><p className="text-lg font-bold">{card.brand} ending {card.last4}</p><p className="text-[15px] text-[#5B6B5F]">Used for your bookings</p></>) : <p className="text-[#5B6B5F]">No card saved yet.</p>}</div>
+                  </div>
+                  {editing ? (
+                    <div className="max-w-md"><CardForm label={card ? "Save new card" : "Save card"} onSaved={(c) => { setCard(c); setEditing(false); }} onCancel={() => setEditing(false)} /></div>
+                  ) : (
+                    <div><button onClick={() => setEditing(true)} className={btn}>{card ? "Change card" : "Add a card"}</button></div>
+                  )}
+                </div>
+              )}
+
+              {section === "security" && (
+                <div className="grid gap-6">
+                  <div><h2 className="text-2xl font-bold">Security</h2><p className="mt-1.5 text-[#5B6B5F]">Keep your account safe.</p></div>
+                  <div className="grid gap-3">
+                    <div><p className="font-semibold">Password</p><p className="mt-0.5 text-[15px] text-[#5B6B5F]">We email you a link to choose a new one.</p></div>
+                    <div><button onClick={resetPassword} className={btn}>Email me a reset link</button></div>
+                    {msg.pw && <p role="status" className="text-[15px] font-semibold text-[#107C65]">{msg.pw}</p>}
                   </div>
                 </div>
-              </section>
-
-              <section id="more" className="scroll-mt-6">
-                <h2 className="text-xl font-extrabold">More</h2>
-                <div className="mt-2 divide-y divide-[#E3E8D8] border-y border-[#E3E8D8]">
-                  <Link href="/dashboard" className="group flex items-center justify-between py-5"><span><span className="block font-semibold">Your bookings</span><span className="mt-0.5 block text-sm text-[#5B6B5F]">Requests, upcoming care and past bookings.</span></span><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Open →</span></Link>
-                  {isProv && <a href="/dashboard?view=caregiver&tab=settings" className="group flex items-center justify-between py-5"><span><span className="block font-semibold">Caregiver settings</span><span className="mt-0.5 block text-sm text-[#5B6B5F]">Listings, availability, payouts and verification.</span></span><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Open →</span></a>}
-                  <div className="flex items-center justify-between py-5"><span><span className="block font-semibold">Log out</span><span className="mt-0.5 block text-sm text-[#5B6B5F]">Sign out on this device.</span></span><button onClick={signOut} className={btn}>Log out</button></div>
-                </div>
-              </section>
+              )}
             </div>
           </div>
         )}
