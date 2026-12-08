@@ -107,7 +107,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
               </button>
               {menu && (
                 <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-2xl bg-white text-[15px] text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
-                  <Link href={me?.giver ? "/dashboard/profile" : "/settings"} className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
+                  <Link href="/settings#account" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
                   <Link href="/settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</Link>
                   <Link href="/dashboard" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">My bookings</Link>
                   <a href={me?.giver ? "/dashboard?view=caregiver" : "/become-caregiver"} className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">{me?.giver ? "Caregiver dashboard" : "Become a caregiver"}</a>
