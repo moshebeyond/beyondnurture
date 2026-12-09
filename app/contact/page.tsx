@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import PageShell from "../PageShell";
-import { supabase } from "@/lib/supabase";
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
@@ -24,11 +23,13 @@ export default function Contact() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Please enter a valid email address.");
     if (!message.trim()) return setError("Please write a message.");
     setBusy(true);
-    const { error: err } = await supabase
-      .from("contact_messages")
-      .insert({ name: name.trim(), email: email.trim(), topic, message: message.trim() });
+    const res = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.trim(), email: email.trim(), topic, message: message.trim() }),
+    });
     setBusy(false);
-    if (err) return setError("Your message didn't send. Please try again.");
+    if (!res.ok) return setError("Your message didn't send. Please try again.");
     setDone(true);
   }
 

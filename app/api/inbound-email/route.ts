@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { admin } from "@/lib/server";
-import { fetchReceived, htmlToText } from "@/lib/mail";
+import { fetchReceived, htmlToText, notifyAdmins } from "@/lib/mail";
 
 // Resend signs webhooks with Svix: HMAC-SHA256 over `${id}.${timestamp}.${body}`.
 function verify(req: Request, body: string) {
@@ -28,19 +28,20 @@ export async function POST(req: Request) {
   const d = evt.data;
   const full = await fetchReceived(d.email_id!);
   const text = (full?.text ?? "").trim() || (full?.html ? htmlToText(full.html) : "(no content)");
-  const { error } = await admin.from("mailbox").upsert(
-    {
-      direction: "in",
-      external_id: d.email_id,
-      message_id: d.message_id ?? full?.message_id ?? null,
-      from_addr: d.from ?? full?.from ?? "",
-      to_addr: (d.to ?? full?.to ?? []).join(", "),
-      subject: d.subject ?? full?.subject ?? "",
-      body_text: text.slice(0, 50000),
-      created_at: d.created_at ?? new Date().toISOString(),
-    },
-    { onConflict: "external_id", ignoreDuplicates: true },
-  );
+  const row = {
+    direction: "in",
+    external_id: d.email_id,
+    message_id: d.message_id ?? full?.message_id ?? null,
+    from_addr: d.from ?? full?.from ?? "",
+    to_addr: (d.to ?? full?.to ?? []).join(", "),
+    subject: d.subject ?? full?.subject ?? "",
+    body_text: text.slice(0, 50000),
+    created_at: d.created_at ?? new Date().toISOString(),
+  };
+  const { data: inserted, error } = await admin.from("mailbox").upsert(row, { onConflict: "external_id", ignoreDuplicates: true }).select("id");
   if (error) return Response.json({ error: "Could not save." }, { status: 500 });
+  if (inserted && inserted.length > 0) {
+    await notifyAdmins(`New email: ${row.subject || "(no subject)"}`, `From: ${row.from_addr}\n\n${row.body_text.slice(0, 500)}\n\nRead and reply: https://beyondnurture.com/admin?tab=mailbox`);
+  }
   return Response.json({ ok: true });
 }
