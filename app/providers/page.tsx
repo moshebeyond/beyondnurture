@@ -61,9 +61,21 @@ export default function Providers() {
     const q = new URLSearchParams(window.location.search);
     const sv = q.get("service");
     if (sv && (LAUNCH_SERVICES as string[]).includes(sv)) { setService(sv as Service); setGone(true); }
-    setWhere(q.get("where") ?? "");
+    const fromUrl = q.get("where") ?? "";
+    setWhere(fromUrl);
     setDate(q.get("date") ?? "");
     setTime(q.get("time") ?? "");
+    // Logged-in seekers: prefill their saved ZIP (they can still change it)
+    if (!fromUrl) {
+      (async () => {
+        const { data: s } = await supabase.auth.getSession();
+        const uid = s.session?.user.id;
+        if (!uid) return;
+        const { data: up } = await supabase.from("user_private").select("zip").eq("id", uid).maybeSingle();
+        const z = (up?.zip ?? "").trim();
+        if (/^\d{5}$/.test(z)) setWhere((cur) => cur || z);
+      })();
+    }
   }, []);
 
   useEffect(() => {
