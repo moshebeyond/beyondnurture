@@ -1,3 +1,4 @@
+import { sendMail } from "@/lib/mail";
 import { admin, getUser, getBooking, releaseBooking, stripe, settings } from "@/lib/server";
 
 type P = Record<string, unknown>;
@@ -279,6 +280,31 @@ export async function POST(req: Request) {
       case "delete_message": {
         await admin.from("messages").delete().eq("id", str(body.id));
         await log("delete_message", str(body.id));
+        return ok();
+      }
+
+      case "mailbox": {
+        const { data } = await admin.from("mailbox").select("*").order("created_at", { ascending: false }).limit(300);
+        return ok({ mail: data ?? [], sendReady: !!process.env.RESEND_API_KEY, receiveReady: !!process.env.RESEND_WEBHOOK_SECRET });
+      }
+      case "mailbox_read": {
+        await admin.from("mailbox").update({ is_read: body.read !== false }).eq("id", str(body.id));
+        return ok();
+      }
+      case "mailbox_send": {
+        const to = str(body.to).trim(), subject = str(body.subject).trim(), text = str(body.text).trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return fail("Enter a valid email address.");
+        if (!subject || !text) return fail("Add a subject and a message.");
+        const inReplyTo = str(body.in_reply_to) || null;
+        const r = await sendMail({ to, subject, text, inReplyTo });
+        if (!r.ok) return fail(r.error);
+        await admin.from("mailbox").insert({ direction: "out", external_id: r.id || null, in_reply_to: inReplyTo, from_addr: "hello@beyondnurture.com", to_addr: to, subject, body_text: text, is_read: true });
+        await log("mailbox_send", to, { subject });
+        return ok();
+      }
+      case "mailbox_delete": {
+        await admin.from("mailbox").delete().eq("id", str(body.id));
+        await log("mailbox_delete", str(body.id));
         return ok();
       }
 

@@ -251,3 +251,96 @@ export function Approvals({ toast }: Pick<Props, "toast">) {
     </div>
   );
 }
+
+// ---------- Email (hello@ mailbox) ----------
+type MailRow = { id: string; direction: "in" | "out"; message_id: string | null; from_addr: string; to_addr: string; subject: string; body_text: string | null; is_read: boolean; created_at: string };
+type MailData = { mail: MailRow[]; sendReady: boolean; receiveReady: boolean };
+const addrOf = (s: string) => (s.match(/<([^>]+)>/)?.[1] ?? s).trim();
+
+export function Mailbox({ toast }: Pick<Props, "toast">) {
+  const { data, error, loading, reload } = useAdminData<MailData>("mailbox");
+  const [open, setOpen] = useState<MailRow | null>(null);
+  const [compose, setCompose] = useState<{ to: string; subject: string; inReplyTo: string | null } | null>(null);
+  const [view, setView] = useState<"in" | "out">("in");
+
+  const show = async (m: MailRow) => {
+    setOpen(m);
+    if (m.direction === "in" && !m.is_read) { await adminApi("mailbox_read", { id: m.id }); reload(); }
+  };
+  const del = async (m: MailRow) => {
+    if (!confirm("Delete this email?")) return;
+    const r = await adminApi("mailbox_delete", { id: m.id });
+    toast(r.ok ? "Deleted." : r.data.error ?? "Failed");
+    setOpen(null); reload();
+  };
+  const rows = (data?.mail ?? []).filter((m) => m.direction === view);
+  const unread = (data?.mail ?? []).filter((m) => m.direction === "in" && !m.is_read).length;
+
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-4xl">Email <span className="text-xl text-[#5B6B5F]">hello@beyondnurture.com</span></h1>
+        <Btn tone="main" onClick={() => setCompose({ to: "", subject: "", inReplyTo: null })}>New email</Btn>
+      </div>
+      <Loading error={error} loading={loading && !data} />
+      {data && (!data.receiveReady || !data.sendReady) && (
+        <div className="rounded-2xl border border-[#F0C98A] bg-[#FFF6E3] p-4 text-sm">
+          <b>Setup not finished.</b> {!data.receiveReady && "Receiving is waiting on RESEND_WEBHOOK_SECRET. "}{!data.sendReady && "Sending is waiting on RESEND_API_KEY. "}Add them in Vercel, then redeploy.
+        </div>
+      )}
+      {data && (
+        <Card
+          title={view === "in" ? `Inbox${unread ? ` (${unread} unread)` : ""}` : "Sent"}
+          right={<div className="flex gap-2"><Btn small tone={view === "in" ? "main" : "line"} onClick={() => setView("in")}>Inbox</Btn><Btn small tone={view === "out" ? "main" : "line"} onClick={() => setView("out")}>Sent</Btn></div>}
+        >
+          <div className="grid gap-1">
+            {rows.map((m) => (
+              <button key={m.id} onClick={() => show(m)} className={`grid gap-0.5 rounded-xl border border-[#D5DFD6] px-4 py-3 text-left hover:bg-[#EEF3EE] ${m.direction === "in" && !m.is_read ? "bg-white font-semibold" : "bg-[#F8FAF8]"}`}>
+                <span className="flex flex-wrap items-center justify-between gap-2"><span>{m.direction === "in" ? addrOf(m.from_addr) : `To: ${m.to_addr}`}</span><span className="text-sm font-normal text-[#5B6B5F]">{when(m.created_at)}</span></span>
+                <span>{m.subject || "(no subject)"}</span>
+                <span className="line-clamp-1 text-sm font-normal text-[#5B6B5F]">{(m.body_text ?? "").replace(/\s+/g, " ")}</span>
+              </button>
+            ))}
+            {rows.length === 0 && <p className="text-[#5B6B5F]">{view === "in" ? "No emails yet." : "Nothing sent yet."}</p>}
+          </div>
+        </Card>
+      )}
+      {open && (
+        <Drawer title={open.subject || "(no subject)"} onClose={() => setOpen(null)}>
+          <KV rows={[["From", open.from_addr], ["To", open.to_addr], ["Date", when(open.created_at)]]} />
+          <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-white p-4">{open.body_text}</div>
+          <div className="mt-4 flex gap-2">
+            {open.direction === "in" && <Btn tone="main" onClick={() => { setCompose({ to: addrOf(open.from_addr), subject: /^re:/i.test(open.subject) ? open.subject : `Re: ${open.subject}`, inReplyTo: open.message_id }); setOpen(null); }}>Reply</Btn>}
+            <Btn tone="danger" onClick={() => del(open)}>Delete</Btn>
+          </div>
+        </Drawer>
+      )}
+      {compose && <Compose init={compose} onClose={() => setCompose(null)} onSent={() => { setCompose(null); toast("Sent."); reload(); }} />}
+    </div>
+  );
+}
+
+function Compose({ init, onClose, onSent }: { init: { to: string; subject: string; inReplyTo: string | null }; onClose: () => void; onSent: () => void }) {
+  const [to, setTo] = useState(init.to);
+  const [subject, setSubject] = useState(init.subject);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const send = async () => {
+    setBusy(true); setErr("");
+    const r = await adminApi("mailbox_send", { to, subject, text, in_reply_to: init.inReplyTo });
+    setBusy(false);
+    if (r.ok) onSent(); else setErr(r.data.error ?? "Couldn't send.");
+  };
+  return (
+    <Drawer title={init.inReplyTo ? "Reply" : "New email"} onClose={onClose}>
+      <div className="grid gap-3">
+        <label className="grid gap-1 text-sm font-semibold">To<input className={field} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-semibold">Subject<input className={field} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-semibold">Message<textarea className={field} rows={10} value={text} onChange={(e) => setText(e.target.value)} /></label>
+        {err && <p role="alert" className="text-red-700">{err}</p>}
+        <div className="flex gap-2"><Btn tone="main" disabled={busy} onClick={send}>{busy ? "Sending..." : "Send"}</Btn><Btn onClick={onClose}>Cancel</Btn></div>
+      </div>
+    </Drawer>
+  );
+}

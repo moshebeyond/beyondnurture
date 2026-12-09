@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 import { adminApi, useToast } from "./ui";
 import { Caregivers, Customers } from "./People";
-import { Approvals, Bookings, Conversations, InboxTab, Reviews, Stickers } from "./Ops";
+import { Approvals, Bookings, Conversations, InboxTab, Mailbox, Reviews, Stickers } from "./Ops";
 import { Affiliates, AdminsTab, AuditTab, Overview, SettingsTab, ToolsTab } from "./System";
 
 const TABS: { id: string; label: string; group: string; d: string }[] = [
@@ -20,7 +20,8 @@ const TABS: { id: string; label: string; group: string; d: string }[] = [
   { id: "conversations", label: "Conversations", group: "Marketplace", d: "M4 5h16v11H9l-5 4V5z" },
   { id: "affiliates", label: "Affiliates", group: "Growth", d: "M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1" },
   { id: "stickers", label: "Sticker orders", group: "Growth", d: "M4 4h16v12l-4 4H4z" },
-  { id: "inbox", label: "Inbox & waitlist", group: "Growth", d: "M3 6h18v12H3zM3 7l9 7 9-7" },
+  { id: "mailbox", label: "Email", group: "Growth", d: "M3 6h18v12H3zM3 7l9 7 9-7" },
+  { id: "inbox", label: "Contact form & waitlist", group: "Growth", d: "M3 6h18v12H3zM3 7l9 7 9-7" },
   { id: "settings", label: "Platform settings", group: "System", d: "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3" },
   { id: "admins", label: "Admins", group: "System", d: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" },
   { id: "audit", label: "Audit log", group: "System", d: "M6 3h9l4 4v14H6zM9 12h7M9 16h7" },
@@ -106,6 +107,7 @@ export default function Admin() {
           {tab === "conversations" && <Conversations {...props} />}
           {tab === "affiliates" && <Affiliates {...props} />}
           {tab === "stickers" && <Stickers {...props} />}
+          {tab === "mailbox" && <Mailbox {...props} />}
           {tab === "inbox" && <InboxTab {...props} />}
           {tab === "settings" && <SettingsTab {...props} />}
           {tab === "admins" && <AdminsTab {...props} />}

@@ -1,0 +1,39 @@
+// Resend helpers (receiving + sending). Keys come from env, never from code.
+export const MAIL_FROM = process.env.MAIL_FROM ?? "Beyond Nurture <hello@beyondnurture.com>";
+
+export function htmlToText(html: string) {
+  return html
+    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export async function fetchReceived(id: string) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return null;
+  const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${key}` } });
+  if (!r.ok) return null;
+  return (await r.json()) as { html?: string | null; text?: string | null; from?: string; to?: string[]; subject?: string; message_id?: string };
+}
+
+export async function sendMail(p: { to: string; subject: string; text: string; inReplyTo?: string | null }) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return { ok: false as const, error: "RESEND_API_KEY isn't set yet." };
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to: [p.to],
+      subject: p.subject,
+      text: p.text,
+      ...(p.inReplyTo ? { headers: { "In-Reply-To": p.inReplyTo, References: p.inReplyTo } } : {}),
+    }),
+  });
+  const j = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
+  if (!r.ok) return { ok: false as const, error: j.message ?? "Couldn't send the email." };
+  return { ok: true as const, id: j.id ?? "" };
+}
