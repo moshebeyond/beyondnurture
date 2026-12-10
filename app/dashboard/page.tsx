@@ -229,11 +229,19 @@ export default function Dashboard() {
   const net = (b: Booking) => Math.max(0, (b.amount_cents ?? 0) - (b.fee_cents ?? 0));
   const sumNet = (list: Booking[]) => list.reduce((t, b) => t + net(b), 0);
   const usd = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const heldList = mine.filter((b) => b.status === "completed" && b.payment_status === "paid");
-  const upcomingPaid = mine.filter((b) => b.status === "confirmed" && b.payment_status === "paid");
-  const releasedList = mine.filter((b) => b.status === "completed" && b.payment_status === "released");
-  const nextRelease = heldList.map((b) => b.release_after).filter((d): d is string => !!d).sort()[0] ?? null;
-  const heldNeedsSetup = heldList.length > 0 && !pay?.payoutsEnabled && !payChecking;
+  const [moneyOpen, setMoneyOpen] = useState<string | null>(null);
+  // Sorted into the stage each job is at. Called only after the page has loaded (uses the current time).
+  const moneyBuckets = () => {
+    const now = Date.now();
+    const paidJobs = mine.filter((b) => b.payment_status === "paid");
+    const upcoming = paidJobs.filter((b) => b.status === "confirmed" && new Date(b.starts_at).getTime() > now);
+    const started = paidJobs.filter((b) => b.status === "confirmed" && new Date(b.starts_at).getTime() <= now);
+    const done = paidJobs.filter((b) => b.status === "completed");
+    const onHold = done.filter((b) => b.release_after && new Date(b.release_after).getTime() > now);
+    const available = done.filter((b) => !b.release_after || new Date(b.release_after).getTime() <= now);
+    const paidOut = mine.filter((b) => b.status === "completed" && b.payment_status === "released");
+    return { upcoming, started, onHold, available, paidOut };
+  };
 
   async function setStatus(id: string, status: Booking["status"]) {
     setError("");
@@ -481,33 +489,54 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
-                  <h2 className="font-display text-2xl">Your money</h2>
-                  <p className="mt-1 text-sm text-[#5B6B5F]">Amounts are what you keep, after our service fee.</p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl bg-[#E8F3EC] px-4 py-3">
-                      <div className="text-sm font-semibold text-[#0B4F40]">Available</div>
-                      <div className="font-display text-3xl text-[#0B4F40]">{usd(sumNet(releasedList))}</div>
-                      <div className="mt-1 text-xs text-[#5B6B5F]">Sent to your payout account from {releasedList.length} finished job{releasedList.length === 1 ? "" : "s"}.</div>
-                    </div>
-                    <div className="rounded-xl bg-[#FFF3E6] px-4 py-3">
-                      <div className="text-sm font-semibold text-[#8A3A12]">On hold</div>
-                      <div className="font-display text-3xl text-[#8A3A12]">{usd(sumNet(heldList))}</div>
-                      <div className="mt-1 text-xs text-[#5B6B5F]">
-                        {heldList.length === 0 ? "Nothing waiting right now." : heldNeedsSetup ? "Finish payout setup to receive this." : nextRelease ? `Next release ${new Date(nextRelease).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. New customers have a short safety hold.` : "Releasing soon."}
+                {(() => {
+                  const m = moneyBuckets();
+                  const needsSetup = m.available.length > 0 && !pay?.payoutsEnabled && !payChecking;
+                  const nextRelease = m.onHold.map((b) => b.release_after).filter((d): d is string => !!d).sort()[0] ?? null;
+                  const tiles: { key: string; title: string; list: Booking[]; tone: string; note: string }[] = [
+                    { key: "upcoming", title: "Upcoming", list: m.upcoming, tone: "bg-[#EEF3F8] text-[#1F4E79]", note: "Booked and paid by the customer. The job has not started yet." },
+                    { key: "started", title: "Pending", list: m.started, tone: "bg-[#F3EEF8] text-[#4B2E83]", note: "The job has started but is not marked complete yet." },
+                    { key: "onHold", title: "On hold", list: m.onHold, tone: "bg-[#FFF3E6] text-[#8A3A12]", note: nextRelease ? `Job is complete. Ready ${new Date(nextRelease).toLocaleDateString("en-US", { month: "short", day: "numeric" })} (safety hold).` : "Job is complete. Waiting out the safety hold." },
+                    { key: "available", title: "Available", list: m.available, tone: "bg-[#E8F3EC] text-[#0B4F40]", note: needsSetup ? "Ready to send, but you need to set up payouts first." : "Ready to be sent to your payout account." },
+                    { key: "paidOut", title: "Paid out", list: m.paidOut, tone: "bg-[#F1F1EC] text-[#3F4A43]", note: "Already sent to your payout account." },
+                  ];
+                  const open = tiles.find((t) => t.key === moneyOpen) ?? null;
+                  return (
+                    <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
+                      <h2 className="font-display text-2xl">Your money</h2>
+                      <p className="mt-1 text-sm text-[#5B6B5F]">What you keep after our service fee, by stage. Tap a box to see the jobs.</p>
+                      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+                        {tiles.map((t) => (
+                          <button key={t.key} onClick={() => setMoneyOpen(moneyOpen === t.key ? null : t.key)} aria-pressed={moneyOpen === t.key} className={`rounded-xl px-4 py-3 text-left ${t.tone} ${moneyOpen === t.key ? "ring-2 ring-[#107C65]" : ""}`}>
+                            <div className="text-sm font-semibold">{t.title}</div>
+                            <div className="font-display text-3xl">{usd(sumNet(t.list))}</div>
+                            <div className="text-xs opacity-80">{t.list.length} job{t.list.length === 1 ? "" : "s"}</div>
+                          </button>
+                        ))}
                       </div>
+                      {open && (
+                        <div className="mt-4 rounded-xl border border-[#DCE6DE] p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="font-bold">{open.title}</h3>
+                            {open.key === "available" && needsSetup && <button onClick={() => go("settings")} className="text-sm font-semibold text-[#107C65] underline">Set up payouts</button>}
+                          </div>
+                          <p className="text-sm text-[#5B6B5F]">{open.note}</p>
+                          {open.list.length === 0 ? <p className="mt-3 text-[#5B6B5F]">No jobs here right now.</p> : (
+                            <ul className="mt-3 divide-y divide-[#EEF0E6]">
+                              {[...open.list].sort((x, y) => (open.key === "upcoming" ? x.starts_at.localeCompare(y.starts_at) : y.starts_at.localeCompare(x.starts_at))).slice(0, 50).map((b) => (
+                                <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                                  <span><b>{b.customer?.full_name ?? "Customer"}</b><span className="block text-sm text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {b.hours} hour{b.hours === 1 ? "" : "s"}</span></span>
+                                  <span className="font-semibold">{usd(net(b))}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                      <p className="mt-3 text-sm text-[#5B6B5F]">Total earned so far: <b className="text-[#26332B]">{usd(sumNet(m.onHold) + sumNet(m.available) + sumNet(m.paidOut))}</b></p>
                     </div>
-                    <div className="rounded-xl bg-[#EEF3F8] px-4 py-3">
-                      <div className="text-sm font-semibold text-[#1F4E79]">Pending</div>
-                      <div className="font-display text-3xl text-[#1F4E79]">{usd(sumNet(upcomingPaid))}</div>
-                      <div className="mt-1 text-xs text-[#5B6B5F]">{upcomingPaid.length} paid upcoming job{upcomingPaid.length === 1 ? "" : "s"}. Yours once the job is done.</div>
-                    </div>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[#5B6B5F]">
-                    <span>Total earned so far: <b className="text-[#26332B]">{usd(sumNet(releasedList) + sumNet(heldList))}</b></span>
-                    {heldNeedsSetup && <button onClick={() => go("settings")} className="font-semibold text-[#107C65] underline">Set up payouts</button>}
-                  </div>
-                </div>
+                  );
+                })()}
                 {pend > 0 && <button onClick={() => go("requests")} className="mt-5 w-full rounded-2xl bg-[#E0662F] px-5 py-4 text-left text-lg font-bold text-white">You have {pend} new request{pend === 1 ? "" : "s"}. Review now →</button>}
                 <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
                   <h2 className="font-display text-2xl">Getting set up</h2>
