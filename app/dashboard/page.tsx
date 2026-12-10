@@ -221,10 +221,6 @@ export default function Dashboard() {
 
   const isProvider = !!provider;
   const mine = bookings.filter((b) => b.provider_id === uid);
-  const earnedCents = mine
-    .filter((b) => b.status === "completed" && b.payment_status === "released")
-    .reduce((sum, b) => sum + Math.max(0, (b.amount_cents ?? 0) - (b.fee_cents ?? 0)), 0);
-
   // Money, from the caregiver's side (what they keep after our fee).
   const net = (b: Booking) => Math.max(0, (b.amount_cents ?? 0) - (b.fee_cents ?? 0));
   const sumNet = (list: Booking[]) => list.reduce((t, b) => t + net(b), 0);
@@ -476,12 +472,11 @@ export default function Dashboard() {
               <div>
                 <h1 className="font-display text-4xl sm:text-5xl">Welcome back, {provider!.display_name.split(" ")[0]}</h1>
                 <p className="mt-1 text-[#5B6B5F]">Here is how your work is going.</p>
-                <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="mt-6 grid grid-cols-3 gap-3">
                   {([
                     ["New requests", String(pend)],
                     ["Upcoming jobs", String(mine.filter((b) => b.status === "confirmed").length)],
                     ["Jobs done", String(mine.filter((b) => b.status === "completed").length)],
-                    ["Paid out", `$${(earnedCents / 100).toFixed(2)}`],
                   ] as const).map(([label, value]) => (
                     <div key={label} className="rounded-2xl border border-[#BFD3C7] bg-white px-5 py-4">
                       <div className="font-display text-4xl text-[#0B4F40]">{value}</div>
