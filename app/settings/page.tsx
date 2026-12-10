@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSettings } from "./ctx";
 
@@ -16,16 +16,19 @@ export default function Account() {
   const [zip, setZip] = useState("");
   const [msg, setMsg] = useState("");
   const [ready, setReady] = useState(false);
+  const [editing, setEditing] = useState(false);
 
-  useEffect(() => {
-    (async () => {
+  const load = useCallback(async () => {
+    {
       const { data: p } = await supabase.from("profiles").select("full_name, phone").eq("id", uid).maybeSingle();
       setName(p?.full_name ?? ""); setPhone(p?.phone ?? "");
       const { data: a } = await supabase.from("user_private").select("street, city, state, zip").eq("id", uid).maybeSingle();
       setStreet(a?.street ?? ""); setCity(a?.city ?? ""); setStateCode(a?.state ?? ""); setZip(a?.zip ?? "");
       setReady(true);
-    })();
+    }
   }, [uid]);
+
+  useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
   async function save() {
     setMsg("");
@@ -34,14 +37,28 @@ export default function Account() {
     const { error: e2 } = await supabase.from("user_private").update({ street: street.trim(), city: city.trim(), state: stateCode.trim().toUpperCase(), zip: zip.trim() }).eq("id", uid);
     const { error: e1 } = await supabase.from("profiles").update({ full_name: name.trim(), phone: phone.trim() || null }).eq("id", uid);
     const error = e1 || e2;
-    setMsg(error ? "Could not save. Please try again." : "Saved.");
+    if (error) return setMsg("Could not save. Please try again.");
+    await load();
+    setEditing(false);
+    setMsg("Saved.");
   }
 
   return (
     <div className="rounded-2xl border border-[#E3E8D8] bg-white p-6 sm:p-9">
       <h1 className="text-2xl font-bold">Account</h1>
       <p className="mt-1.5 text-[#5B6B5F]">How you appear to caregivers you message or book.</p>
-      {!ready ? <p className="mt-6 text-[#5B6B5F]">Loading...</p> : (
+      {!ready ? <p className="mt-6 text-[#5B6B5F]">Loading...</p> : !editing ? (
+        <div className="mt-6 grid gap-5">
+          <Row label="Name" value={name} />
+          <Row label="Phone" value={phone} />
+          <Row label="Address" value={[street, [city, [stateCode, zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean).join("\n")} />
+          <Row label="Email" value={email} note="This is how you log in." />
+          <div className="flex flex-wrap items-center gap-4 border-t border-[#EEF0E6] pt-5">
+            <button onClick={() => { setMsg(""); setEditing(true); }} className="h-12 rounded-full bg-[#107C65] px-7 text-base font-bold text-white">Edit</button>
+            {msg && <span role="status" className="text-[15px] font-semibold text-[#107C65]">{msg}</span>}
+          </div>
+        </div>
+      ) : (
         <div className="mt-6 grid gap-6">
           <label className="grid gap-2 text-[15px] font-semibold">Name<input className={input} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="grid gap-2 text-[15px] font-semibold"><span>Phone <span className="font-normal text-[#5B6B5F]">Optional</span></span><input className={input} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
@@ -58,12 +75,23 @@ export default function Account() {
             <div className="flex h-12 items-center rounded-[10px] bg-[#F3F1EA] px-3.5 text-base font-normal text-[#5B6B5F]">{email}</div>
             <span className="text-sm font-normal text-[#5B6B5F]">This is how you log in.</span>
           </div>
-          <div className="flex items-center gap-4 border-t border-[#EEF0E6] pt-5">
+          <div className="flex flex-wrap items-center gap-4 border-t border-[#EEF0E6] pt-5">
             <button onClick={save} className="h-12 rounded-full bg-[#107C65] px-7 text-base font-bold text-white">Save changes</button>
+            <button onClick={() => { setEditing(false); setMsg(""); load(); }} className="h-12 rounded-full border border-[#C9D6CC] px-7 text-base font-bold text-[#26332B]">Cancel</button>
             {msg && <span role="status" className="text-[15px] font-semibold text-[#107C65]">{msg}</span>}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function Row({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="grid gap-1">
+      <span className="text-sm font-semibold text-[#5B6B5F]">{label}</span>
+      <span className="whitespace-pre-line break-words text-base">{value || <span className="text-[#8A968C]">Not added</span>}</span>
+      {note && <span className="text-sm text-[#5B6B5F]">{note}</span>}
     </div>
   );
 }
