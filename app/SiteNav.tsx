@@ -69,7 +69,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   const links = loggedIn ? (
     <>
       {lk("/providers", "Find care")}
-      {lk("/dashboard", "My bookings")}
+      {lk("/settings/bookings", "My bookings")}
       {lk("/messages", "Messages")}
     </>
   ) : (

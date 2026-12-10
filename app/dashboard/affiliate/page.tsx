@@ -35,7 +35,7 @@ export default function Affiliate() {
       const user = s.session?.user;
       if (!user) return router.replace(loginHref());
       const { data: aff } = await supabase.from("affiliates").select("code").eq("provider_id", user.id).maybeSingle();
-      if (!aff) return router.replace("/dashboard");
+      if (!aff) return router.replace("/");
       setCode(aff.code);
       setUid(user.id);
       const { data: pr } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();

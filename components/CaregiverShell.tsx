@@ -51,7 +51,7 @@ export default function CaregiverShell({ active, children }: { active: string; c
                 <Link href="/dashboard/profile" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
                 <Link href="/dashboard?view=caregiver&tab=settings" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Settings</Link>
                 <Link href="/dashboard/affiliate" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Referrals</Link>
-                <a href="/dashboard" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</a>
+                <a href="/" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</a>
                 <button onClick={async () => { await supabase.auth.signOut(); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
               </div>
             )}

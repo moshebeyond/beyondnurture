@@ -183,7 +183,7 @@ function BookInner() {
           : "We couldn't send your request. Please try again.",
       );
     }
-    router.push("/dashboard");
+    router.push("/settings/bookings");
   }
 
   return (

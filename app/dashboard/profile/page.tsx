@@ -35,7 +35,7 @@ export default function ProfileEditor() {
         .select("display_name, status, photo_url, cancel_hours")
         .eq("id", user.id)
         .maybeSingle();
-      if (!pp) return router.replace("/dashboard");
+      if (!pp) return router.replace("/");
       setStatus(pp.status);
       setName(pp.display_name);
       setCancelHours(String(pp.cancel_hours ?? 5));

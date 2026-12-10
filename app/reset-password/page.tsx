@@ -32,7 +32,7 @@ export default function ResetPassword() {
     const { error: err } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (err) return setError("We couldn't save your new password. The link may have expired. Please request a new one.");
-    router.push("/dashboard");
+    router.push("/");
   }
 
   return (

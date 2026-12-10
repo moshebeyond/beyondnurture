@@ -172,7 +172,13 @@ export default function Dashboard() {
       }
       setUid(user.id);
       const qs = new URLSearchParams(window.location.search);
-      if (qs.get("view") === "caregiver") setView("caregiver");
+      if (qs.get("view") !== "caregiver") {
+        // Seekers' bookings live in Settings. Keep a Stripe return id so the card still saves.
+        const sid0 = qs.get("session_id");
+        router.replace(sid0 ? `/settings/payment?session_id=${encodeURIComponent(sid0)}` : "/settings/bookings");
+        return;
+      }
+      setView("caregiver");
       const tq = qs.get("tab");
       if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
       else if (qs.get("idv") || qs.get("connect")) setTab("settings");
@@ -205,7 +211,7 @@ export default function Dashboard() {
       const sid = new URLSearchParams(window.location.search).get("session_id");
       callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay(r.data as NonNullable<typeof pay>); }).finally(() => setPayChecking(false));
       if (pp) callApi<{ status: string }>("/api/stripe/identity/sync", {}).then((idr) => { if (idr.ok) setIdStatus(idr.data.status); });
-      if (window.location.search) window.history.replaceState(null, "", "/dashboard");
+      if (window.location.search) window.history.replaceState(null, "", `/dashboard?view=caregiver${tq === "requests" || tq === "listings" || tq === "settings" ? `&tab=${tq}` : qs.get("idv") || qs.get("connect") ? "&tab=settings" : ""}`);
       setLoading(false);
     })();
   }, [router, load, loadListings]);
@@ -301,7 +307,7 @@ export default function Dashboard() {
                   <Link href="/dashboard/profile" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
                   <button onClick={() => go("settings")} className="block w-full px-4 py-3 text-left font-semibold hover:bg-[#EEF3EE]">Settings</button>
                   <Link href="/dashboard/affiliate" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Referrals</Link>
-                  <a href="/dashboard" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</a>
+                  <a href="/" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</a>
                   <button onClick={async () => { await supabase.auth.signOut(); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
                 </div>
               )}

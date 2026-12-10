@@ -28,7 +28,7 @@ async function handle(req: Request) {
   const origin = siteOrigin(req);
   // Where to come back to after saving the card (e.g. the booking page), default: dashboard.
   const body = await req.json().catch(() => ({}));
-  const back = safeNext(typeof body.return_to === "string" ? body.return_to : null) ?? "/dashboard";
+  const back = safeNext(typeof body.return_to === "string" ? body.return_to : null) ?? "/settings/payment";
   const sep = back.includes("?") ? "&" : "?";
   const session = await stripe.checkout.sessions.create({
     mode: "setup",
