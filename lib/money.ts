@@ -18,7 +18,7 @@ export const STAGES: { key: MoneyStage; title: string; note: string; dot: string
   { key: "onHold", title: "On hold", note: "Job complete. Waiting out the safety hold for new customers.", dot: "bg-[#E0A23A]" },
   { key: "started", title: "Pending", note: "The job has started but is not marked complete yet.", dot: "bg-[#8A63D2]" },
   { key: "upcoming", title: "Upcoming", note: "Booked and paid by the customer. Not started yet.", dot: "bg-[#4A90C8]" },
-  { key: "paidOut", title: "Paid out", note: "Already sent to your payout account.", dot: "bg-[#9AA59E]" },
+  { key: "paidOut", title: "Sent to your account", note: "Transferred to your payout account. Stripe then pays it out to your bank.", dot: "bg-[#9AA59E]" },
 ];
 
 // Money you can still earn (not done yet) and money that is yours.
