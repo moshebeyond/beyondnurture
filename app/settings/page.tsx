@@ -27,10 +27,10 @@ function Details() {
   const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
-    const { data: p } = await supabase.from("profiles").select("full_name, phone").eq("id", uid).maybeSingle();
+    const { data: p } = await supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle();
     const { data: a } = await supabase.from("user_private").select("phone").eq("id", uid).maybeSingle();
     setName(p?.full_name ?? "");
-    setPhone(p?.phone || a?.phone || "");
+    setPhone(a?.phone ?? "");
     setReady(true);
   }, [uid]);
 
