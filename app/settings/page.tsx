@@ -10,6 +10,10 @@ export default function Account() {
   const { uid, email } = useSettings();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [street, setStreet] = useState("");
+  const [city, setCity] = useState("");
+  const [stateCode, setStateCode] = useState("");
+  const [zip, setZip] = useState("");
   const [msg, setMsg] = useState("");
   const [ready, setReady] = useState(false);
 
@@ -17,6 +21,8 @@ export default function Account() {
     (async () => {
       const { data: p } = await supabase.from("profiles").select("full_name, phone").eq("id", uid).maybeSingle();
       setName(p?.full_name ?? ""); setPhone(p?.phone ?? "");
+      const { data: a } = await supabase.from("user_private").select("street, city, state, zip").eq("id", uid).maybeSingle();
+      setStreet(a?.street ?? ""); setCity(a?.city ?? ""); setStateCode(a?.state ?? ""); setZip(a?.zip ?? "");
       setReady(true);
     })();
   }, [uid]);
@@ -24,7 +30,10 @@ export default function Account() {
   async function save() {
     setMsg("");
     if (!name.trim()) return setMsg("Please enter your name.");
-    const { error } = await supabase.from("profiles").update({ full_name: name.trim(), phone: phone.trim() || null }).eq("id", uid);
+    if (zip.trim() && !/^\d{5}$/.test(zip.trim())) return setMsg("Please enter a 5-digit ZIP code.");
+    const { error: e2 } = await supabase.from("user_private").update({ street: street.trim(), city: city.trim(), state: stateCode.trim().toUpperCase(), zip: zip.trim() }).eq("id", uid);
+    const { error: e1 } = await supabase.from("profiles").update({ full_name: name.trim(), phone: phone.trim() || null }).eq("id", uid);
+    const error = e1 || e2;
     setMsg(error ? "Could not save. Please try again." : "Saved.");
   }
 
@@ -36,6 +45,15 @@ export default function Account() {
         <div className="mt-6 grid gap-6">
           <label className="grid gap-2 text-[15px] font-semibold">Name<input className={input} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="grid gap-2 text-[15px] font-semibold"><span>Phone <span className="font-normal text-[#5B6B5F]">Optional</span></span><input className={input} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+          <div className="grid gap-4">
+            <label className="grid gap-2 text-[15px] font-semibold">Street address<input className={input} autoComplete="street-address" value={street} onChange={(e) => setStreet(e.target.value)} /></label>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+              <label className="grid gap-2 text-[15px] font-semibold">City<input className={input} autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} /></label>
+              <label className="grid gap-2 text-[15px] font-semibold">State<input className={input} maxLength={2} autoComplete="address-level1" value={stateCode} onChange={(e) => setStateCode(e.target.value)} /></label>
+              <label className="grid gap-2 text-[15px] font-semibold">ZIP<input className={input} maxLength={5} inputMode="numeric" autoComplete="postal-code" value={zip} onChange={(e) => setZip(e.target.value)} /></label>
+            </div>
+            <span className="text-sm font-normal text-[#5B6B5F]">Private. Never shown on your profile. Your ZIP pre-fills Find care.</span>
+          </div>
           <div className="grid gap-2 text-[15px] font-semibold">Email
             <div className="flex h-12 items-center rounded-[10px] bg-[#F3F1EA] px-3.5 text-base font-normal text-[#5B6B5F]">{email}</div>
             <span className="text-sm font-normal text-[#5B6B5F]">This is how you log in.</span>

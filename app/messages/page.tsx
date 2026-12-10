@@ -82,10 +82,10 @@ export default function Messages() {
         )}
         <div className="mt-6 grid gap-3">
           {rows.map((r) => (
-            <Link key={r.id} href={`/messages/${r.id}`} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-lg font-bold">{r.other}</span>
-                {r.at && <span className="text-sm text-[#5B6B5F]">{new Date(r.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
+            <Link key={r.id} href={`/messages/${r.id}`} className="min-w-0 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                <span className="min-w-0 truncate text-lg font-bold">{r.other}</span>
+                {r.at && <span className="shrink-0 text-sm text-[#5B6B5F]">{new Date(r.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
               </div>
               <p className="mt-1 truncate text-[#5B6B5F]">{r.last ?? "No messages yet"}</p>
             </Link>

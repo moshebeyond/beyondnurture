@@ -113,18 +113,18 @@ export default function ProfileEditor() {
           </div>
         ) : (
           <form onSubmit={save} className="mt-6 grid gap-5">
-            <div className="flex items-center gap-4 rounded-2xl border border-[#D9DFCB] bg-white p-5">
+            <div className="flex min-w-0 items-center gap-4 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:p-5">
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo} alt="Your profile" className="h-20 w-20 rounded-full object-cover" />
+                <img src={photo} alt="Your profile" className="h-20 w-20 shrink-0 rounded-full object-cover" />
               ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#E0662F] text-3xl font-semibold text-white">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-3xl font-semibold text-white">
                   {name.trim().charAt(0).toUpperCase() || "?"}
                 </div>
               )}
-              <label className="grid gap-1 font-semibold">Profile photo
-                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])} className="text-sm font-normal" />
-                <span className="text-xs font-normal text-[#5B6B5F]">JPG, PNG or WebP, up to 2 MB. A clear face photo works best.</span>
+              <label className="grid min-w-0 flex-1 gap-1 font-semibold">Profile photo
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])} className="w-full min-w-0 text-sm font-normal" />
+                <span className="break-words text-xs font-normal text-[#5B6B5F]">JPG, PNG or WebP, up to 2 MB. A clear face photo works best.</span>
               </label>
             </div>
 

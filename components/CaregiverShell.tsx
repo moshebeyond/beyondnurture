@@ -33,11 +33,11 @@ export default function CaregiverShell({ active, children }: { active: string; c
   return (
     <main className="flex-1 bg-[#EEF3EE] text-[#26332B]">
       <div className="bg-[#0B4F40] text-white print:hidden">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
-          <Link href="/dashboard?view=caregiver" className="font-display flex items-center gap-2 text-2xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-5">
+          <Link href="/dashboard?view=caregiver" className="font-display flex min-w-0 items-center gap-2 text-lg sm:text-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" className="h-8 w-8 rounded-lg bg-white p-0.5" />
-            Beyond Nurture <span className="text-[#FFB347]">Caregivers</span>
+            <img src="/logo.png" alt="" className="h-8 w-8 shrink-0 rounded-lg bg-white p-0.5" />
+            <span className="truncate">Beyond Nurture <span className="text-[#FFB347]">Caregivers</span></span>
           </Link>
           <div className="relative" data-profile-menu>
             <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
@@ -47,7 +47,7 @@ export default function CaregiverShell({ active, children }: { active: string; c
               ) : (
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E0662F] text-lg">{(me?.name ?? "?").charAt(0).toUpperCase()}</span>
               )}
-              {(me?.name ?? "").split(" ")[0]} <span aria-hidden="true">▾</span>
+              <span className="hidden sm:inline">{(me?.name ?? "").split(" ")[0]}</span> <span aria-hidden="true">▾</span>
             </button>
             {menu && (
               <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl bg-white text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
@@ -61,9 +61,9 @@ export default function CaregiverShell({ active, children }: { active: string; c
           </div>
         </div>
       </div>
-      <section className="mx-auto max-w-6xl px-6 py-10">
-        <div className="grid gap-8 md:grid-cols-[220px_1fr] print:block">
-          <aside className="md:sticky md:top-6 md:self-start print:hidden">
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8 print:block">
+          <aside className="min-w-0 md:sticky md:top-6 md:self-start print:hidden">
             <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
               {NAV.map(([k, label, d]) => (
                 <Link key={k} href={`/dashboard?view=caregiver&tab=${k}`} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold ${active === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>{icon(d)}{label}</Link>

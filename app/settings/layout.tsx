@@ -41,8 +41,8 @@ function Frame({ children }: { children: React.ReactNode }) {
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
       <section className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-        <div className="grid gap-6 md:grid-cols-[230px_1fr] md:gap-14">
-          <aside className="md:sticky md:top-6 md:self-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[230px_minmax(0,1fr)] md:gap-14">
+          <aside className="min-w-0 md:sticky md:top-6 md:self-start">
             <p className="mb-3 hidden px-3.5 font-display text-3xl md:block">Settings</p>
             <nav aria-label="Settings" className="flex gap-1 overflow-x-auto md:grid">
               {ITEMS.map(([href, label, d]) => {
