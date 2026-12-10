@@ -1,5 +1,6 @@
 "use client";
 
+import { SocialLogin } from "@/components/SocialLogin";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -93,6 +94,8 @@ export default function SignUp() {
             </p>
           </div>
         ) : (
+          <>
+          <SocialLogin next={next} />
           <form onSubmit={submit} className="mt-6 grid gap-4">
             <p className="text-sm text-[#5B6B5F]">One account for everything. Book care any time, and become a caregiver later from the menu if you want to give care too.</p>
             {ref && (
@@ -131,6 +134,7 @@ export default function SignUp() {
             </button>
             <p className="text-center text-[#5B6B5F]">Already a member? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-[#107C65] underline">Log in</Link></p>
           </form>
+          </>
         )}
       </section>
     </main>

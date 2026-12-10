@@ -1,5 +1,6 @@
 "use client";
 
+import { SocialLogin } from "@/components/SocialLogin";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -48,6 +49,7 @@ export default function Login() {
           <Link href="#" aria-current="page" className="rounded-full bg-[#107C65] py-2.5 text-white">Log in</Link>
         </div>
         <h1 className="text-4xl font-extrabold">Log in</h1>
+        <SocialLogin next={typeof window === "undefined" ? null : safeNext(new URLSearchParams(window.location.search).get("next"))} />
         <form onSubmit={submit} className="mt-6 grid gap-4">
           <label className="grid gap-1 font-semibold">Email
             <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
