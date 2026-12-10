@@ -124,7 +124,7 @@ export default function SignUp() {
                 <input className={field} value={zip} maxLength={5} inputMode="numeric" onChange={(e) => setZip(e.target.value)} autoComplete="postal-code" />
               </label>
             </div>
-            <p className="text-sm text-[#5B6B5F]">Your address and phone are private. They are never shown on your public profile.</p>
+            <p className="text-sm text-[#5B6B5F]">Your address and phone are private. A caregiver only sees them once they confirm your booking.</p>
             {error && <p role="alert" className="text-red-700">{error}</p>}
             <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Creating account..." : "Create account"}

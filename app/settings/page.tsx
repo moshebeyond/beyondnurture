@@ -22,8 +22,8 @@ export default function Account() {
     {
       const { data: p } = await supabase.from("profiles").select("full_name, phone").eq("id", uid).maybeSingle();
       setName(p?.full_name ?? ""); setPhone(p?.phone ?? "");
-      const { data: a } = await supabase.from("user_private").select("street, city, state, zip").eq("id", uid).maybeSingle();
-      setStreet(a?.street ?? ""); setCity(a?.city ?? ""); setStateCode(a?.state ?? ""); setZip(a?.zip ?? "");
+      const { data: a } = await supabase.from("user_private").select("phone, street, city, state, zip").eq("id", uid).maybeSingle();
+      setPhone(p?.phone || a?.phone || ""); setStreet(a?.street ?? ""); setCity(a?.city ?? ""); setStateCode(a?.state ?? ""); setZip(a?.zip ?? "");
       setReady(true);
     }
   }, [uid]);
@@ -34,10 +34,12 @@ export default function Account() {
     setMsg("");
     if (!name.trim()) return setMsg("Please enter your name.");
     if (zip.trim() && !/^\d{5}$/.test(zip.trim())) return setMsg("Please enter a 5-digit ZIP code.");
-    const { error: e2 } = await supabase.from("user_private").update({ street: street.trim(), city: city.trim(), state: stateCode.trim().toUpperCase(), zip: zip.trim() }).eq("id", uid);
-    const { error: e1 } = await supabase.from("profiles").update({ full_name: name.trim(), phone: phone.trim() || null }).eq("id", uid);
-    const error = e1 || e2;
-    if (error) return setMsg("Could not save. Please try again.");
+    const ph = phone.trim() || null;
+    const { error: e2 } = await supabase.from("user_private").upsert({ id: uid, phone: ph, street: street.trim(), city: city.trim(), state: stateCode.trim().toUpperCase(), zip: zip.trim() }, { onConflict: "id" });
+    const { data: done, error: e1 } = await supabase.from("profiles").update({ full_name: name.trim(), phone: ph }).eq("id", uid).select("id");
+    const error = e1 || e2 || (done && done.length === 0 ? { message: "no row" } : null);
+    if (error) console.error("account save", error);
+    if (error) return setMsg("Could not save: " + (error.message ?? "please try again") + ".");
     await load();
     setEditing(false);
     setMsg("Saved.");
@@ -46,7 +48,7 @@ export default function Account() {
   return (
     <div className="rounded-2xl border border-[#E3E8D8] bg-white p-6 sm:p-9">
       <h1 className="text-2xl font-bold">Account</h1>
-      <p className="mt-1.5 text-[#5B6B5F]">How you appear to caregivers you message or book.</p>
+      <p className="mt-1.5 text-[#5B6B5F]">Caregivers see your name. Your phone and address stay private and are only shared with a caregiver once they confirm your booking.</p>
       {!ready ? <p className="mt-6 text-[#5B6B5F]">Loading...</p> : !editing ? (
         <div className="mt-6 grid gap-5">
           <Row label="Name" value={name} />
@@ -69,7 +71,7 @@ export default function Account() {
               <label className="grid gap-2 text-[15px] font-semibold">State<input className={input} maxLength={2} autoComplete="address-level1" value={stateCode} onChange={(e) => setStateCode(e.target.value)} /></label>
               <label className="grid gap-2 text-[15px] font-semibold">ZIP<input className={input} maxLength={5} inputMode="numeric" autoComplete="postal-code" value={zip} onChange={(e) => setZip(e.target.value)} /></label>
             </div>
-            <span className="text-sm font-normal text-[#5B6B5F]">Private. Never shown on your profile. Your ZIP pre-fills Find care.</span>
+            <span className="text-sm font-normal text-[#5B6B5F]">Private until a caregiver confirms your booking. Your ZIP pre-fills Find care.</span>
           </div>
           <div className="grid gap-2 text-[15px] font-semibold">Email
             <div className="flex h-12 items-center rounded-[10px] bg-[#F3F1EA] px-3.5 text-base font-normal text-[#5B6B5F]">{email}</div>
