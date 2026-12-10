@@ -6,6 +6,7 @@ import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { useCallback, useEffect, useState } from "react";
 import { useDismiss } from "@/lib/useDismiss";
+import { NOT_EARNED_YET, STAGES, net, stageOf, sumNet, usd } from "@/lib/money";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
@@ -221,24 +222,6 @@ export default function Dashboard() {
 
   const isProvider = !!provider;
   const mine = bookings.filter((b) => b.provider_id === uid);
-  // Money, from the caregiver's side (what they keep after our fee).
-  const net = (b: Booking) => Math.max(0, (b.amount_cents ?? 0) - (b.fee_cents ?? 0));
-  const sumNet = (list: Booking[]) => list.reduce((t, b) => t + net(b), 0);
-  const usd = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const [moneyOpen, setMoneyOpen] = useState<string | null>(null);
-  // Sorted into the stage each job is at. Called only after the page has loaded (uses the current time).
-  const moneyBuckets = () => {
-    const now = Date.now();
-    const paidJobs = mine.filter((b) => b.payment_status === "paid");
-    const upcoming = paidJobs.filter((b) => b.status === "confirmed" && new Date(b.starts_at).getTime() > now);
-    const started = paidJobs.filter((b) => b.status === "confirmed" && new Date(b.starts_at).getTime() <= now);
-    const done = paidJobs.filter((b) => b.status === "completed");
-    const onHold = done.filter((b) => b.release_after && new Date(b.release_after).getTime() > now);
-    const available = done.filter((b) => !b.release_after || new Date(b.release_after).getTime() <= now);
-    const paidOut = mine.filter((b) => b.status === "completed" && b.payment_status === "released");
-    return { upcoming, started, onHold, available, paidOut };
-  };
-
   async function setStatus(id: string, status: Booking["status"]) {
     setError("");
     const { error: err } = await supabase.from("bookings").update({ status }).eq("id", id);
@@ -485,50 +468,37 @@ export default function Dashboard() {
                   ))}
                 </div>
                 {(() => {
-                  const m = moneyBuckets();
-                  const needsSetup = m.available.length > 0 && !pay?.payoutsEnabled && !payChecking;
-                  const nextRelease = m.onHold.map((b) => b.release_after).filter((d): d is string => !!d).sort()[0] ?? null;
-                  const tiles: { key: string; title: string; list: Booking[]; tone: string; note: string }[] = [
-                    { key: "upcoming", title: "Upcoming", list: m.upcoming, tone: "bg-[#EEF3F8] text-[#1F4E79]", note: "Booked and paid by the customer. The job has not started yet." },
-                    { key: "started", title: "Pending", list: m.started, tone: "bg-[#F3EEF8] text-[#4B2E83]", note: "The job has started but is not marked complete yet." },
-                    { key: "onHold", title: "On hold", list: m.onHold, tone: "bg-[#FFF3E6] text-[#8A3A12]", note: nextRelease ? `Job is complete. Ready ${new Date(nextRelease).toLocaleDateString("en-US", { month: "short", day: "numeric" })} (safety hold).` : "Job is complete. Waiting out the safety hold." },
-                    { key: "available", title: "Available", list: m.available, tone: "bg-[#E8F3EC] text-[#0B4F40]", note: needsSetup ? "Ready to send, but you need to set up payouts first." : "Ready to be sent to your payout account." },
-                    { key: "paidOut", title: "Paid out", list: m.paidOut, tone: "bg-[#F1F1EC] text-[#3F4A43]", note: "Already sent to your payout account." },
-                  ];
-                  const open = tiles.find((t) => t.key === moneyOpen) ?? null;
+                  const now = Date.now();
+                  const by = (k: string) => mine.filter((b) => stageOf(b, now) === k);
+                  const needsSetup = by("available").length > 0 && !pay?.payoutsEnabled && !payChecking;
+                  const row = (k: (typeof STAGES)[number]) => {
+                    const list = by(k.key);
+                    return (
+                      <Link key={k.key} href={`/dashboard/money?stage=${k.key}`} className="flex items-center gap-3 px-5 py-4 hover:bg-[#F3F7F3]">
+                        <span className={`h-3 w-3 shrink-0 rounded-full ${k.dot}`} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">{k.title}</span>
+                          <span className="block text-sm text-[#5B6B5F]">{k.key === "available" && needsSetup ? "Set up payouts to receive this." : k.note}</span>
+                        </span>
+                        <span className="text-right"><span className="block font-display text-2xl">{usd(sumNet(list))}</span><span className="block text-xs text-[#5B6B5F]">{list.length} job{list.length === 1 ? "" : "s"}</span></span>
+                        <span aria-hidden="true" className="text-xl text-[#9AA59E]">›</span>
+                      </Link>
+                    );
+                  };
+                  const soon = STAGES.filter((k) => NOT_EARNED_YET.includes(k.key));
+                  const earned = STAGES.filter((k) => !NOT_EARNED_YET.includes(k.key));
+                  const total = mine.filter((b) => ["onHold", "available", "paidOut"].includes(stageOf(b, now) ?? "")).reduce((t, b) => t + net(b), 0);
                   return (
-                    <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
-                      <h2 className="font-display text-2xl">Your money</h2>
-                      <p className="mt-1 text-sm text-[#5B6B5F]">What you keep after our service fee, by stage. Tap a box to see the jobs.</p>
-                      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-                        {tiles.map((t) => (
-                          <button key={t.key} onClick={() => setMoneyOpen(moneyOpen === t.key ? null : t.key)} aria-pressed={moneyOpen === t.key} className={`rounded-xl px-4 py-3 text-left ${t.tone} ${moneyOpen === t.key ? "ring-2 ring-[#107C65]" : ""}`}>
-                            <div className="text-sm font-semibold">{t.title}</div>
-                            <div className="font-display text-3xl">{usd(sumNet(t.list))}</div>
-                            <div className="text-xs opacity-80">{t.list.length} job{t.list.length === 1 ? "" : "s"}</div>
-                          </button>
-                        ))}
+                    <div className="mt-6 overflow-hidden rounded-2xl border border-[#BFD3C7] bg-white">
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+                        <div><h2 className="font-display text-2xl">Your money</h2><p className="text-sm text-[#5B6B5F]">What you keep after our service fee.</p></div>
+                        <Link href="/dashboard/money" className="rounded-full border border-[#107C65] px-4 py-2 text-sm font-bold text-[#107C65] hover:bg-[#E3F1EA]">All transactions</Link>
                       </div>
-                      {open && (
-                        <div className="mt-4 rounded-xl border border-[#DCE6DE] p-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="font-bold">{open.title}</h3>
-                            {open.key === "available" && needsSetup && <button onClick={() => go("settings")} className="text-sm font-semibold text-[#107C65] underline">Set up payouts</button>}
-                          </div>
-                          <p className="text-sm text-[#5B6B5F]">{open.note}</p>
-                          {open.list.length === 0 ? <p className="mt-3 text-[#5B6B5F]">No jobs here right now.</p> : (
-                            <ul className="mt-3 divide-y divide-[#EEF0E6]">
-                              {[...open.list].sort((x, y) => (open.key === "upcoming" ? x.starts_at.localeCompare(y.starts_at) : y.starts_at.localeCompare(x.starts_at))).slice(0, 50).map((b) => (
-                                <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                                  <span><b>{b.customer?.full_name ?? "Customer"}</b><span className="block text-sm text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {b.hours} hour{b.hours === 1 ? "" : "s"}</span></span>
-                                  <span className="font-semibold">{usd(net(b))}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      )}
-                      <p className="mt-3 text-sm text-[#5B6B5F]">Total earned so far: <b className="text-[#26332B]">{usd(sumNet(m.onHold) + sumNet(m.available) + sumNet(m.paidOut))}</b></p>
+                      <p className="border-t border-[#DCE6DE] bg-[#F3F7F3] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Earned</p>
+                      <div className="divide-y divide-[#EEF0E6]">{earned.map(row)}</div>
+                      <p className="border-t border-[#DCE6DE] bg-[#F3F7F3] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Coming up</p>
+                      <div className="divide-y divide-[#EEF0E6]">{soon.map(row)}</div>
+                      <p className="border-t border-[#DCE6DE] px-5 py-3 text-sm text-[#5B6B5F]">Total earned so far: <b className="text-[#26332B]">{usd(total)}</b></p>
                     </div>
                   );
                 })()}
