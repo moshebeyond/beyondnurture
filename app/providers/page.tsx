@@ -71,8 +71,15 @@ export default function Providers() {
         const { data: s } = await supabase.auth.getSession();
         const uid = s.session?.user.id;
         if (!uid) return;
-        const { data: up } = await supabase.from("user_private").select("zip").eq("id", uid).maybeSingle();
-        const z = (up?.zip ?? "").trim();
+        // The default saved address is the source of truth; fall back to the first address,
+        // then to the older single-address record.
+        const [{ data: addrs }, { data: up }] = await Promise.all([
+          supabase.from("seeker_addresses").select("zip, is_default").eq("user_id", uid).order("created_at"),
+          supabase.from("user_private").select("zip").eq("id", uid).maybeSingle(),
+        ]);
+        const list = (addrs ?? []) as { zip: string | null; is_default: boolean }[];
+        const pick = list.find((a) => a.is_default) ?? list[0];
+        const z = String(pick?.zip ?? up?.zip ?? "").trim().slice(0, 5);
         if (/^\d{5}$/.test(z)) setWhere((cur) => cur || z);
       })();
     }

@@ -93,7 +93,17 @@ function Addresses() {
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("seeker_addresses").select("id, label, street, city, state, zip, is_default").eq("user_id", uid).order("created_at");
-    setList((data as Addr[]) ?? []);
+    let rows = (data as Addr[]) ?? [];
+    // There should always be exactly one default once an address exists. Repair older or half-saved data.
+    if (rows.length && !rows.some((a) => a.is_default)) {
+      const { error } = await supabase.from("seeker_addresses").update({ is_default: true }).eq("id", rows[0].id).eq("user_id", uid);
+      if (!error) {
+        rows = rows.map((a, i) => ({ ...a, is_default: i === 0 }));
+        const d = rows[0];
+        await supabase.from("user_private").upsert({ id: uid, street: d.street, city: d.city, state: d.state, zip: d.zip }, { onConflict: "id" });
+      }
+    }
+    setList(rows);
     setReady(true);
   }, [uid]);
 
