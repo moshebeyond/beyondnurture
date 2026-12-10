@@ -17,7 +17,7 @@ const PAYOUT_LABEL: Record<string, string> = { paid: "Paid to your bank", in_tra
 export default function Money() {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);
-  const [filter, setFilter] = useState<"all" | MoneyStage | "payouts">("all");
+  const [filter, setFilter] = useState<string>("all"); // "all", "payouts", or one or more stages joined by commas
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [balance, setBalance] = useState<Balance>(null);
   const [payoutsDown, setPayoutsDown] = useState(false);
@@ -26,7 +26,8 @@ export default function Money() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("stage");
-    if (q === "payouts" || (q && STAGES.some((s) => s.key === q))) setFilter(q as MoneyStage | "payouts");
+    if (q === "payouts") setFilter("payouts");
+    else if (q && q !== "all" && q.split(",").every((k) => STAGES.some((s) => s.key === k))) setFilter(q);
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       const user = s.session?.user;
@@ -50,7 +51,8 @@ export default function Money() {
     })();
   }, [router]);
 
-  const jobsShown = filter === "payouts" ? [] : rows.filter((r) => filter === "all" || r.stage === filter);
+  const picked = filter.split(",");
+  const jobsShown = filter === "payouts" ? [] : rows.filter((r) => filter === "all" || picked.includes(r.stage));
   const payoutsShown = filter === "all" || filter === "payouts" ? payouts : [];
   const gross = jobsShown.reduce((t, r) => t + (r.amount_cents ?? 0), 0);
   const fees = jobsShown.reduce((t, r) => t + (r.fee_cents ?? 0), 0);
@@ -64,6 +66,7 @@ export default function Money() {
     ...payoutsShown.map((p) => ({ at: p.created * 1000, payout: p })),
   ].sort((x, y) => y.at - x.at);
   const stage = (k: MoneyStage) => STAGES.find((s) => s.key === k)!;
+  const pick = (f: string) => { setFilter(f); window.history.replaceState(null, "", `/dashboard/money?stage=${f}`); };
   const chip = (on: boolean) => `whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-[#0B4F40] bg-[#0B4F40] text-white" : "border-[#BFD3C7] bg-white hover:bg-[#EEF3EE]"}`;
 
   return (
@@ -74,11 +77,11 @@ export default function Money() {
         <p className="mt-1 text-[#5B6B5F]">Money in, money out and what you keep, job by job.</p>
 
         <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-          <button onClick={() => setFilter("all")} className={chip(filter === "all")}>All</button>
-          {STAGES.map((s) => <button key={s.key} onClick={() => setFilter(s.key)} className={chip(filter === s.key)}>{s.title}</button>)}
-          <button onClick={() => setFilter("payouts")} className={chip(filter === "payouts")}>Bank payouts</button>
+          <button onClick={() => pick("all")} className={chip(filter === "all")}>All</button>
+          {STAGES.map((s) => <button key={s.key} onClick={() => pick(s.key)} className={chip(filter !== "all" && filter !== "payouts" && picked.includes(s.key))}>{s.title}</button>)}
+          <button onClick={() => pick("payouts")} className={chip(filter === "payouts")}>Bank payouts</button>
         </div>
-        {filter !== "all" && filter !== "payouts" && <p className="mt-3 text-sm text-[#5B6B5F]">{stage(filter).note}</p>}
+        {filter !== "all" && filter !== "payouts" && <p className="mt-3 text-sm text-[#5B6B5F]">{picked.map((k) => stage(k as MoneyStage).note).join(" ")}</p>}
         {filter === "payouts" && <p className="mt-3 text-sm text-[#5B6B5F]">Transfers from your payout account to your bank, made automatically by Stripe.</p>}
 
         {filter === "payouts" ? (

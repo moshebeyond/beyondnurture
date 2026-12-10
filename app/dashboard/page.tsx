@@ -6,7 +6,7 @@ import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { useCallback, useEffect, useState } from "react";
 import { useDismiss } from "@/lib/useDismiss";
-import { NOT_EARNED_YET, STAGES, net, stageOf, sumNet, usd } from "@/lib/money";
+import { STAGES, net, stageOf, sumNet, usd } from "@/lib/money";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
@@ -471,33 +471,31 @@ export default function Dashboard() {
                   const now = Date.now();
                   const by = (k: string) => mine.filter((b) => stageOf(b, now) === k);
                   const needsSetup = by("available").length > 0 && !pay?.payoutsEnabled && !payChecking;
-                  const row = (k: (typeof STAGES)[number]) => {
-                    const list = by(k.key);
-                    return (
-                      <Link key={k.key} href={`/dashboard/money?stage=${k.key}`} className="flex items-center gap-3 px-5 py-4 hover:bg-[#F3F7F3]">
-                        <span className={`h-3 w-3 shrink-0 rounded-full ${k.dot}`} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">{k.title}</span>
-                          <span className="block text-sm text-[#5B6B5F]">{k.key === "available" && needsSetup ? "Set up payouts to receive this." : k.note}</span>
-                        </span>
-                        <span className="text-right"><span className="block font-display text-2xl">{usd(sumNet(list))}</span><span className="block text-xs text-[#5B6B5F]">{list.length} job{list.length === 1 ? "" : "s"}</span></span>
-                        <span aria-hidden="true" className="text-xl text-[#9AA59E]">›</span>
-                      </Link>
-                    );
-                  };
-                  const soon = STAGES.filter((k) => NOT_EARNED_YET.includes(k.key));
-                  const earned = STAGES.filter((k) => !NOT_EARNED_YET.includes(k.key));
+                  const tiles = [
+                    { key: "available", title: "Available", dot: STAGES.find((x) => x.key === "available")!.dot, list: by("available"), href: "available", note: needsSetup ? "Set up payouts to receive this." : "Job complete. Ready to be sent to your payout account." },
+                    { key: "onHold", title: "On hold", dot: STAGES.find((x) => x.key === "onHold")!.dot, list: by("onHold"), href: "onHold", note: "Job complete. Waiting out the safety hold for new customers." },
+                    { key: "upcoming", title: "Upcoming", dot: STAGES.find((x) => x.key === "upcoming")!.dot, list: [...by("upcoming"), ...by("started")], href: "upcoming,started", note: "Booked and paid, but the job isn't marked complete yet." },
+                  ];
                   const total = mine.filter((b) => ["onHold", "available", "paidOut"].includes(stageOf(b, now) ?? "")).reduce((t, b) => t + net(b), 0);
                   return (
                     <div className="mt-6 overflow-hidden rounded-2xl border border-[#BFD3C7] bg-white">
                       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
                         <div><h2 className="font-display text-2xl">Your money</h2><p className="text-sm text-[#5B6B5F]">What you keep after our service fee.</p></div>
-                        <Link href="/dashboard/money" className="rounded-full border border-[#107C65] px-4 py-2 text-sm font-bold text-[#107C65] hover:bg-[#E3F1EA]">All transactions</Link>
+                        <Link href="/dashboard/money?stage=all" className="rounded-full border border-[#107C65] px-4 py-2 text-sm font-bold text-[#107C65] hover:bg-[#E3F1EA]">All transactions</Link>
                       </div>
-                      <p className="border-t border-[#DCE6DE] bg-[#F3F7F3] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Earned</p>
-                      <div className="divide-y divide-[#EEF0E6]">{earned.map(row)}</div>
-                      <p className="border-t border-[#DCE6DE] bg-[#F3F7F3] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Coming up</p>
-                      <div className="divide-y divide-[#EEF0E6]">{soon.map(row)}</div>
+                      <div className="divide-y divide-[#EEF0E6] border-t border-[#DCE6DE]">
+                        {tiles.map((k) => (
+                          <Link key={k.key} href={`/dashboard/money?stage=${k.href}`} className="flex items-center gap-3 px-5 py-4 hover:bg-[#F3F7F3]">
+                            <span className={`h-3 w-3 shrink-0 rounded-full ${k.dot}`} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-semibold">{k.title}</span>
+                              <span className="block text-sm text-[#5B6B5F]">{k.note}</span>
+                            </span>
+                            <span className="text-right"><span className="block font-display text-2xl">{usd(sumNet(k.list))}</span><span className="block text-xs text-[#5B6B5F]">{k.list.length} job{k.list.length === 1 ? "" : "s"}</span></span>
+                            <span aria-hidden="true" className="text-xl text-[#9AA59E]">›</span>
+                          </Link>
+                        ))}
+                      </div>
                       <p className="border-t border-[#DCE6DE] px-5 py-3 text-sm text-[#5B6B5F]">Total earned so far: <b className="text-[#26332B]">{usd(total)}</b></p>
                     </div>
                   );
