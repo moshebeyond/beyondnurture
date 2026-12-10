@@ -65,6 +65,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
+  const [payChecking, setPayChecking] = useState(true);
   const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number }[]>([]);
   const [lsvc, setLsvc] = useState<Service | "">("");
   const [lrate, setLrate] = useState("");
@@ -90,17 +91,19 @@ export default function Dashboard() {
   const [lmiles, setLmiles] = useState("10");
   const [lmin, setLmin] = useState("1");
   const load = useCallback(async (userId: string) => {
-    const { data, error: err } = await supabase
+    const bookingsQ = supabase
       .from("bookings")
       .select(
         "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, hourly_rate, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
+    const srQ = supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
+    const rvQ = supabase.from("reviews").select("booking_id").eq("customer_id", userId);
+    const [{ data, error: err }, { data: sr }, { data: rv }] = await Promise.all([bookingsQ, srQ, rvQ]);
     if (err) setError("We couldn't load your bookings.");
     else setBookings((data ?? []) as unknown as Booking[]);
 
     const done = new Set<string>();
-    const { data: sr } = await supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
     const agg: Record<string, { sum: number; count: number }> = {};
     (sr ?? []).forEach((r) => {
       if (r.provider_id === userId) done.add(r.booking_id);
@@ -111,7 +114,6 @@ export default function Dashboard() {
     const out: Record<string, { avg: number; count: number }> = {};
     Object.entries(agg).forEach(([k, v]) => { out[k] = { avg: Math.round((v.sum / v.count) * 10) / 10, count: v.count }; });
     setSeekerStats(out);
-    const { data: rv } = await supabase.from("reviews").select("booking_id").eq("customer_id", userId);
     (rv ?? []).forEach((r) => done.add(r.booking_id));
     setReviewed(done);
   }, []);
@@ -173,34 +175,35 @@ export default function Dashboard() {
       const tq = qs.get("tab");
       if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
       else if (qs.get("idv") || qs.get("connect")) setTab("settings");
-      const { data: p } = await supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle();
+      const [{ data: p }, { data: pp }] = await Promise.all([
+        supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle(),
+        supabase
+          .from("provider_profiles")
+          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat")
+          .eq("id", user.id)
+          .maybeSingle(),
+      ]);
       setProfile(p as Profile | null);
-      const { data: pp } = await supabase
-        .from("provider_profiles")
-        .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat")
-        .eq("id", user.id)
-        .maybeSingle();
       setProvider(pp as Provider | null);
-      if (pp) await loadListings(user.id);
-      if (pp && pp.lat == null) {
-        const zr = await callApi<{ zip: string }>("/api/provider/zip", {});
-        if (zr.ok) setZip(zr.data.zip);
-      } else if (pp) {
-        const { data: up } = await supabase.from("user_private").select("zip").eq("id", user.id).maybeSingle();
-        setZip(String(up?.zip ?? "").slice(0, 5));
-      }
       if (!pp && new URLSearchParams(window.location.search).get("view") === "caregiver") {
         router.replace("/become-caregiver");
         return;
       }
-      if (p) await load(user.id);
+      const loadZip = async () => {
+        if (!pp) return;
+        if (pp.lat == null) {
+          const zr = await callApi<{ zip: string }>("/api/provider/zip", {});
+          if (zr.ok) setZip(zr.data.zip);
+        } else {
+          const { data: up } = await supabase.from("user_private").select("zip").eq("id", user.id).maybeSingle();
+          setZip(String(up?.zip ?? "").slice(0, 5));
+        }
+      };
+      await Promise.all([pp ? loadListings(user.id) : null, loadZip(), p ? load(user.id) : null]);
+      // Stripe checks are slow: run them in the background instead of holding the page back.
       const sid = new URLSearchParams(window.location.search).get("session_id");
-      const r = await callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {});
-      if (r.ok) setPay(r.data as NonNullable<typeof pay>);
-      if (pp) {
-        const idr = await callApi<{ status: string }>("/api/stripe/identity/sync", {});
-        if (idr.ok) setIdStatus(idr.data.status);
-      }
+      callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay(r.data as NonNullable<typeof pay>); }).finally(() => setPayChecking(false));
+      if (pp) callApi<{ status: string }>("/api/stripe/identity/sync", {}).then((idr) => { if (idr.ok) setIdStatus(idr.data.status); });
       if (window.location.search) window.history.replaceState(null, "", "/dashboard");
       setLoading(false);
     })();
@@ -521,7 +524,9 @@ export default function Dashboard() {
                   </div>
                   <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
                     <div><p className="font-semibold">Payouts</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Where we send your earnings.</p></div>
-                    {pay?.payoutsEnabled ? (
+                    {payChecking ? (
+                      <><p className="text-sm text-[#5B6B5F]">Checking...</p><span /></>
+                    ) : pay?.payoutsEnabled ? (
                       <><p className="text-sm font-semibold text-[#107C65]">Set up. You are paid after each completed job.</p><span /></>
                     ) : (
                       <><p className="text-sm text-[#5B6B5F]">{pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account. About 5 minutes."}</p><button disabled={payBusy} onClick={() => openStripe("/api/stripe/connect")} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{pay?.hasConnect ? "Continue" : "Set up payouts"}</button></>
