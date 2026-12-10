@@ -73,7 +73,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
     <>
       {lk("/providers", "Find care")}
       {lk("/settings/bookings", "My bookings")}
-      {lk("/messages", "Messages")}
+      {lk("/settings/messages", "Messages")}
     </>
   ) : (
     <>

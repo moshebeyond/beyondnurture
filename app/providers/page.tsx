@@ -136,7 +136,7 @@ export default function Providers() {
       if (err || !created) return setError("Only customer accounts can message caregivers.");
       id = created.id;
     }
-    router.push(`/messages/${id}`);
+    router.push(`/settings/messages/${id}`);
   }
 
   const picked = service !== "all";

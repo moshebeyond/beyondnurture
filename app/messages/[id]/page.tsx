@@ -42,6 +42,7 @@ function Thread() {
         return;
       }
       const mineIsCustomer = conv.customer_id === user.id;
+      if (mineIsCustomer) return router.replace(`/settings/messages/${id}`);
       setIsCustomer(mineIsCustomer);
       setProviderId(conv.provider_id);
       const otherId = mineIsCustomer ? conv.provider_id : conv.customer_id;

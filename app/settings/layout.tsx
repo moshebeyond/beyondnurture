@@ -11,6 +11,7 @@ import { SettingsContext, type SettingsCtx } from "./ctx";
 const ITEMS: [string, string, string][] = [
   ["/settings", "Account", "M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 4-6 8-6s8 2 8 6"],
   ["/settings/bookings", "My bookings", "M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM4 10h16M9 3v4M15 3v4"],
+  ["/settings/messages", "Messages", "M4 5h16v11H9l-5 4V5z"],
   ["/settings/payment", "Payment", "M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM3 10h18"],
   ["/settings/security", "Security", "M7 11V8a5 5 0 0110 0v3M6 11h12a1 1 0 011 1v8a1 1 0 01-1 1H6a1 1 0 01-1-1v-8a1 1 0 011-1z"],
 ];
@@ -45,11 +46,9 @@ function Frame({ children }: { children: React.ReactNode }) {
             <p className="mb-3 hidden px-3.5 font-display text-3xl md:block">Settings</p>
             <nav aria-label="Settings" className="flex gap-1 overflow-x-auto md:grid">
               {ITEMS.map(([href, label, d]) => {
-                const on = path === href;
+                const on = path === href || (href !== "/settings" && path.startsWith(href + "/"));
                 return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`${item} ${on ? "bg-[#E3F1EA] font-bold text-[#0B4F40]" : "hover:bg-[#EEF3EE]"}`}><Ico d={d} />{label}</Link>;
               })}
-              {ctx?.isProv && <a href="/dashboard?view=caregiver" className={`${item} hover:bg-[#EEF3EE]`}><Ico d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z" />Caregiver dashboard</a>}
-              <button type="button" onClick={async () => { await supabase.auth.signOut(); router.replace("/"); }} className={`${item} text-[#B4421A] hover:bg-[#FBEDE6]`}><Ico d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9" />Log out</button>
             </nav>
           </aside>
           <div className="min-w-0 max-w-[640px]">

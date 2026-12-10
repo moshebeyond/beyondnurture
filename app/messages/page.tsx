@@ -36,6 +36,7 @@ export default function Messages() {
         return;
       }
       const cg = new URLSearchParams(window.location.search).get("as") === "caregiver";
+      if (!cg) return router.replace("/settings/messages");
       setAsCaregiver(cg);
       // Messages from people you are booking stay here; messages from your customers live in the caregiver dashboard.
       const list = (convs ?? []).filter((c) => (cg ? c.provider_id === user.id : c.customer_id === user.id));
