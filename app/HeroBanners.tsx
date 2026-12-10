@@ -17,7 +17,7 @@ const Check = ({ c }: { c: string }) => (
 function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
   return [
     // New: need help today
-    <div key="today" className={`${shell} grid items-center gap-4 bg-[#FCEFD2] p-7 text-[#107C65] sm:p-12 md:grid-cols-[1.2fr_1fr]`}>
+    <div key="today" className={`${shell} grid items-center gap-4 bg-[#DCEBF7] p-7 text-[#107C65] sm:p-12 md:grid-cols-[1.2fr_1fr]`}>
       <div>
         <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#E0662F]">Beyond Nurture</p>
         <h1 className="mt-3 text-[40px] font-medium leading-[1.04] sm:text-[56px]" style={serif}>Need help today? Find it today.</h1>
