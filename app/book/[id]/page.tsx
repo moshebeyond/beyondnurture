@@ -44,6 +44,8 @@ function BookInner() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [hasCard, setHasCard] = useState(true);
+  const [addrs, setAddrs] = useState<{ id: string; label: string; street: string; city: string; state: string; zip: string; is_default: boolean }[]>([]);
+  const [addrId, setAddrId] = useState("");
   const [cardBusy, setCardBusy] = useState(false);
   const [showCard, setShowCard] = useState(false);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -59,6 +61,11 @@ function BookInner() {
         guestRef.current = false;
         setGuest(false);
         setUserId(user.id);
+        supabase.from("seeker_addresses").select("id, label, street, city, state, zip, is_default").eq("user_id", user.id).order("created_at").then(({ data }) => {
+          const l = data ?? [];
+          setAddrs(l);
+          setAddrId((cur) => cur || (l.find((x) => x.is_default) ?? l[0])?.id || "");
+        });
         setIsCustomer(user.id !== id);
         const sid = new URLSearchParams(window.location.search).get("session_id");
         if (sid) {
@@ -165,6 +172,7 @@ function BookInner() {
     if (!startIso) return setError("Please choose a day and a start time.");
     const start = new Date(startIso);
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
+    if (!addrId) return setError("Please choose where you need care. Add an address in Settings first.");
     if (!hasCard) return setError("Please add a payment card first. You are only charged when the caregiver accepts.");
     setBusy(true);
     const { error: err } = await supabase.from("bookings").insert({
@@ -174,6 +182,7 @@ function BookInner() {
       starts_at: start.toISOString(),
       hours: h,
       notes: notes.trim() || null,
+      address_id: addrId,
     });
     setBusy(false);
     if (err) {
@@ -244,8 +253,18 @@ function BookInner() {
             <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              <label className="grid gap-1 font-semibold">Where do you need care?
+                {addrs.length === 0 ? (
+                  <span className="rounded-xl border border-[#D9DFCB] bg-[#FBF8F2] p-3 text-sm font-normal text-[#5B6B5F]">You have no saved address yet. <a href="/settings" className="font-semibold text-[#107C65] underline">Add one in Settings</a>, then come back.</span>
+                ) : (
+                  <select className={field} value={addrId} onChange={(e) => setAddrId(e.target.value)}>
+                    {addrs.map((a) => <option key={a.id} value={a.id}>{a.label}: {a.street}, {a.city}</option>)}
+                  </select>
+                )}
+                <span className="text-sm font-normal text-[#5B6B5F]">Shared with the caregiver only after they accept.</span>
+              </label>
               <label className="grid gap-1 font-semibold">Details for the provider
-                <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Address area, pet or home details, anything they should know" />
+                <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Pet or home details, anything they should know" />
               </label>
               {total && startIso && <p className="text-lg font-extrabold">Total hours: {h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`}</p>}
               {total && <p className="-mt-2 font-semibold">Estimated total: ${total}</p>}

@@ -618,6 +618,7 @@ export default function Dashboard() {
                         </p>
                       )}
                       {b.notes && <p className="mt-2">{b.notes}</p>}
+                      {asProv && b.status === "confirmed" && b.payment_status === "paid" && <JobAddress bookingId={b.id} />}
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         {asProv && b.status === "requested" && (
@@ -800,5 +801,23 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
         </div>
       )}
     </>
+  );
+}
+
+// Shown to the caregiver only while a job is confirmed and paid. The server hides it once the job is completed or cancelled.
+function JobAddress({ bookingId }: { bookingId: string }) {
+  const [info, setInfo] = useState<{ address: { label: string; street: string; city: string; state: string; zip: string } | null; phone: string | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    callApi<{ address: { label: string; street: string; city: string; state: string; zip: string } | null; phone: string | null }>("/api/booking/address", { booking_id: bookingId }).then((r) => { if (live && r.ok) setInfo(r.data); });
+    return () => { live = false; };
+  }, [bookingId]);
+  if (!info || (!info.address && !info.phone)) return null;
+  return (
+    <div className="mt-3 rounded-xl bg-[#EEF3EE] p-3 text-sm">
+      <p className="font-bold text-[#0B4F40]">Where to go</p>
+      {info.address && <p className="mt-1 break-words">{info.address.street}, {info.address.city}, {info.address.state} {info.address.zip}</p>}
+      {info.phone && <p className="mt-1">Phone: <a href={`tel:${info.phone}`} className="font-semibold underline">{info.phone}</a></p>}
+    </div>
   );
 }
