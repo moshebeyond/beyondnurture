@@ -187,7 +187,9 @@ function BookInner() {
     setBusy(false);
     if (err) {
       return setError(
-        err.message.includes("not available")
+        err.message.startsWith("blocked")
+          ? "You can't book this caregiver."
+          : err.message.includes("not available")
           ? "That caregiver isn't available at that time. Please check their hours below."
           : "We couldn't send your request. Please try again.",
       );

@@ -14,6 +14,7 @@ export default function Account() {
     <div className="grid gap-6">
       <Details />
       <Addresses />
+      <Blocked />
     </div>
   );
 }
@@ -196,6 +197,47 @@ function Addresses() {
           {msg && <p role="status" className="text-[15px] font-semibold text-[#B4421A]">{msg}</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+function Blocked() {
+  const { uid } = useSettings();
+  const [rows, setRows] = useState<{ id: string; name: string }[]>([]);
+  const [ready, setReady] = useState(false);
+  const load = useCallback(async () => {
+    const { data } = await supabase.from("user_blocks").select("blocked_id").eq("blocker_id", uid);
+    const ids = (data ?? []).map((x) => x.blocked_id);
+    const names = new Map<string, string>();
+    if (ids.length) {
+      const [{ data: a }, { data: b }] = await Promise.all([
+        supabase.from("provider_profiles").select("id, display_name").in("id", ids),
+        supabase.from("profiles").select("id, full_name").in("id", ids),
+      ]);
+      (b ?? []).forEach((x) => x.full_name && names.set(x.id, x.full_name));
+      (a ?? []).forEach((x) => names.set(x.id, x.display_name));
+    }
+    setRows(ids.map((id) => ({ id, name: names.get(id) ?? "Someone you blocked" })));
+    setReady(true);
+  }, [uid]);
+  useEffect(() => { void (async () => { await load(); })(); }, [load]);
+  async function unblock(id: string) {
+    await supabase.from("user_blocks").delete().eq("blocker_id", uid).eq("blocked_id", id);
+    await load();
+  }
+  if (!ready || rows.length === 0) return null;
+  return (
+    <div className={card}>
+      <h2 className="text-2xl font-bold">Blocked people</h2>
+      <p className="mt-1.5 text-[#5B6B5F]">They can&apos;t message you or send new booking requests.</p>
+      <div className="mt-5 grid gap-3">
+        {rows.map((r) => (
+          <div key={r.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E3E8D8] p-4">
+            <span className="min-w-0 break-words font-semibold">{r.name}</span>
+            <button onClick={() => unblock(r.id)} className="shrink-0 text-[15px] font-semibold text-[#107C65] underline">Unblock</button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

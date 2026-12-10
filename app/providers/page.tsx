@@ -140,7 +140,7 @@ export default function Providers() {
         .insert({ customer_id: user.id, provider_id: providerId })
         .select("id")
         .single();
-      if (err || !created) return setError("Only customer accounts can message caregivers.");
+      if (err || !created) return setError(err?.message?.startsWith("blocked") ? "You can't message this caregiver." : "Only customer accounts can message caregivers.");
       id = created.id;
     }
     router.push(`/settings/messages/${id}`);

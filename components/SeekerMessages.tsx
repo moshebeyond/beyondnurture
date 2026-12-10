@@ -1,5 +1,6 @@
 "use client";
 
+import { BlockButton } from "@/components/BlockButton";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -117,7 +118,7 @@ export function MessageThread({ id }: { id: string }) {
     setBusy(true); setError("");
     const { data, error: err } = await supabase.from("messages").insert({ conversation_id: id, sender_id: uid, body }).select("id, sender_id, body, created_at").single();
     setBusy(false);
-    if (err || !data) return setError("Your message didn't send. Please try again.");
+    if (err || !data) return setError(err?.message?.startsWith("blocked") ? "You can no longer message this person." : "Your message didn't send. Please try again.");
     add(data as Msg);
     setText("");
   }
@@ -129,7 +130,7 @@ export function MessageThread({ id }: { id: string }) {
         <h1 className="text-2xl font-bold">{other || "Conversation"}</h1>
         {providerId && <Link href={`/book/${providerId}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>}
       </div>
-      {providerId && <div className="mt-1"><ReportButton reportedId={providerId} name={other || "this caregiver"} conversationId={id} /></div>}
+      {providerId && <div className="mt-1 flex flex-wrap items-center gap-4"><ReportButton reportedId={providerId} name={other || "this caregiver"} conversationId={id} /><BlockButton blockedId={providerId} name={other || "this caregiver"} /></div>}
       {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
       {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
       {!loading && !error && (
