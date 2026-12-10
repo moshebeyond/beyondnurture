@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useDismiss } from "@/lib/useDismiss";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +15,8 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   const [loggedIn, setLoggedIn] = useState(false);
   const [me, setMe] = useState<{ name: string; photo: string | null; giver: boolean } | null>(null);
   const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  useDismiss(menu, closeMenu);
   const [isAdmin, setIsAdmin] = useState(false);
   const [nextQ, setNextQ] = useState("");
   const [here, setHere] = useState({ path: "", view: "" });
@@ -95,7 +98,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
         <div className="flex items-center gap-4 text-[15px] font-medium sm:gap-7">
           <div className="hidden items-center gap-2 lg:flex">{links}</div>
           {loggedIn ? (
-            <div className="relative">
+            <div className="relative" data-profile-menu>
               <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 font-semibold ${dark ? "bg-white/10 hover:bg-white/20" : "bg-[#E3F1EA] hover:bg-[#D3EADF]"}`}>
                 {me?.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element

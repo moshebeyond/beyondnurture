@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useDismiss } from "@/lib/useDismiss";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -18,6 +19,8 @@ export default function CaregiverShell({ active, children }: { active: string; c
   const router = useRouter();
   const [me, setMe] = useState<{ name: string; photo: string | null } | null>(cgCache.me);
   const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  useDismiss(menu, closeMenu);
   useEffect(() => {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
@@ -36,7 +39,7 @@ export default function CaregiverShell({ active, children }: { active: string; c
             <img src="/logo.png" alt="" className="h-8 w-8 rounded-lg bg-white p-0.5" />
             Beyond Nurture <span className="text-[#FFB347]">Caregivers</span>
           </Link>
-          <div className="relative">
+          <div className="relative" data-profile-menu>
             <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
               {me?.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
