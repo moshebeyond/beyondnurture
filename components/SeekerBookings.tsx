@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportButton } from "@/components/ReportButton";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -93,6 +94,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
             </>
           )}
           {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && <button onClick={() => setReviewing(b.id)} className={main}>Leave a review</button>}
+          <ReportButton reportedId={b.provider_id} name={b.provider?.display_name ?? "this caregiver"} bookingId={b.id} />
           {b.status === "completed" && reviewed.has(b.id) && <span className="text-sm font-semibold text-[#107C65]">Review sent. Thank you.</span>}
         </div>
         {reviewing === b.id && (

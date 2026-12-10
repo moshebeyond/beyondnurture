@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportButton } from "@/components/ReportButton";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +16,7 @@ function Thread() {
   const router = useRouter();
   const [uid, setUid] = useState("");
   const [other, setOther] = useState("");
+  const [otherId, setOtherId] = useState("");
   const [providerId, setProviderId] = useState("");
   const [isCustomer, setIsCustomer] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -46,6 +48,7 @@ function Thread() {
       setIsCustomer(mineIsCustomer);
       setProviderId(conv.provider_id);
       const otherId = mineIsCustomer ? conv.provider_id : conv.customer_id;
+      setOtherId(otherId);
       if (mineIsCustomer) {
         const { data } = await supabase.from("provider_profiles").select("display_name").eq("id", otherId).maybeSingle();
         setOther(data?.display_name ?? "Caregiver");
@@ -101,6 +104,7 @@ function Thread() {
             <Link href={`/book/${providerId}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>
           )}
         </div>
+        {otherId && <div className="mt-1"><ReportButton reportedId={otherId} name={other || "this person"} conversationId={id} /></div>}
         {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
         {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
         {!loading && (

@@ -257,7 +257,7 @@ type MailRow = { id: string; direction: "in" | "out"; message_id: string | null;
 type MailData = { mail: MailRow[]; sendReady: boolean; receiveReady: boolean };
 const addrOf = (s: string) => (s.match(/<([^>]+)>/)?.[1] ?? s).trim();
 
-export function Mailbox({ toast }: Pick<Props, "toast">) {
+export function Mailbox({ toast, refreshBadges }: Pick<Props, "toast"> & { refreshBadges?: () => void }) {
   const { data, error, loading, reload } = useAdminData<MailData>("mailbox");
   const [open, setOpen] = useState<MailRow | null>(null);
   const [compose, setCompose] = useState<{ to: string; subject: string; inReplyTo: string | null } | null>(null);
@@ -265,13 +265,13 @@ export function Mailbox({ toast }: Pick<Props, "toast">) {
 
   const show = async (m: MailRow) => {
     setOpen(m);
-    if (m.direction === "in" && !m.is_read) { await adminApi("mailbox_read", { id: m.id }); reload(); }
+    if (m.direction === "in" && !m.is_read) { await adminApi("mailbox_read", { id: m.id }); reload(); refreshBadges?.(); }
   };
   const del = async (m: MailRow) => {
     if (!confirm("Delete this email?")) return;
     const r = await adminApi("mailbox_delete", { id: m.id });
     toast(r.ok ? "Deleted." : r.data.error ?? "Failed");
-    setOpen(null); reload();
+    setOpen(null); reload(); refreshBadges?.();
   };
   const rows = (data?.mail ?? []).filter((m) => m.direction === view);
   const unread = (data?.mail ?? []).filter((m) => m.direction === "in" && !m.is_read).length;
@@ -342,5 +342,53 @@ function Compose({ init, onClose, onSent }: { init: { to: string; subject: strin
         <div className="flex gap-2"><Btn tone="main" disabled={busy} onClick={send}>{busy ? "Sending..." : "Send"}</Btn><Btn onClick={onClose}>Cancel</Btn></div>
       </div>
     </Drawer>
+  );
+}
+
+type RpRow = { id: string; reporter: string; reporter_email: string; reported: string; reported_email: string; reporter_id: string; reported_id: string; booking_id: string | null; conversation_id: string | null; reason: string; details: string | null; status: string; admin_note: string | null; created_at: string };
+
+export function Reports({ toast, refreshBadges }: Pick<Props, "toast"> & { refreshBadges: () => void }) {
+  const { data, error, loading, reload } = useAdminData<{ rows: RpRow[] }>("reports");
+  const [open, setOpen] = useState<RpRow | null>(null);
+  const [note, setNote] = useState("");
+  const update = async (status: "open" | "resolved") => {
+    if (!open) return;
+    const r = await adminApi("report_update", { id: open.id, status, note });
+    toast(r.ok ? (status === "resolved" ? "Marked resolved." : "Reopened.") : r.data.error ?? "Failed");
+    if (r.ok) { setOpen(null); reload(); refreshBadges(); }
+  };
+  return (
+    <div>
+      <h1 className="font-display mb-4 text-4xl">Reports</h1>
+      <Loading error={error} loading={loading && !data} />
+      {data && (
+        <Table<RpRow>
+          rows={data.rows}
+          onRow={(r) => { setOpen(r); setNote(r.admin_note ?? ""); }}
+          searchText={(r) => `${r.reporter} ${r.reported} ${r.reason} ${r.details ?? ""}`}
+          filters={[{ label: "Open", test: (r) => r.status === "open" }, { label: "Resolved", test: (r) => r.status === "resolved" }]}
+          empty="No reports. That's good news."
+          cols={[
+            { key: "created_at", label: "When", render: (r) => when(r.created_at) },
+            { key: "reported", label: "Reported", render: (r) => r.reported },
+            { key: "reason", label: "Reason", render: (r) => r.reason },
+            { key: "reporter", label: "By", render: (r) => r.reporter },
+            { key: "status", label: "Status", render: (r) => <Chip tone={r.status === "open" ? "red" : "green"}>{r.status}</Chip> },
+          ]}
+        />
+      )}
+      {open && (
+        <Drawer title={`Report: ${open.reason}`} onClose={() => setOpen(null)}>
+          <KV rows={[["Reported", `${open.reported} ${open.reported_email}`], ["Reported by", `${open.reporter} ${open.reporter_email}`], ["When", when(open.created_at)], ["Booking", open.booking_id], ["Conversation", open.conversation_id], ["Status", open.status]]} />
+          <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-white p-4">{open.details || "No details given."}</div>
+          <label className="mt-4 grid gap-1 font-semibold">Your notes
+            <textarea className={field} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {open.status === "open" ? <Btn tone="main" onClick={() => update("resolved")}>Mark resolved</Btn> : <Btn tone="line" onClick={() => update("open")}>Reopen</Btn>}
+          </div>
+        </Drawer>
+      )}
+    </div>
   );
 }

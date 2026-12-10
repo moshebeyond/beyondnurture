@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 import { adminApi, useToast } from "./ui";
 import { Caregivers, Customers } from "./People";
-import { Approvals, Bookings, Conversations, InboxTab, Mailbox, Reviews, Stickers } from "./Ops";
+import { Approvals, Bookings, Conversations, InboxTab, Mailbox, Reports, Reviews, Stickers } from "./Ops";
 import { Affiliates, AdminsTab, AuditTab, Overview, SettingsTab, ToolsTab } from "./System";
 
 const TABS: { id: string; label: string; group: string; d: string }[] = [
@@ -20,6 +20,7 @@ const TABS: { id: string; label: string; group: string; d: string }[] = [
   { id: "conversations", label: "Conversations", group: "Marketplace", d: "M4 5h16v11H9l-5 4V5z" },
   { id: "affiliates", label: "Affiliates", group: "Growth", d: "M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1" },
   { id: "stickers", label: "Sticker orders", group: "Growth", d: "M4 4h16v12l-4 4H4z" },
+  { id: "reports", label: "Reports", group: "Growth", d: "M5 21V4m0 0h11l-2 4 2 4H5" },
   { id: "mailbox", label: "Email", group: "Growth", d: "M3 6h18v12H3zM3 7l9 7 9-7" },
   { id: "inbox", label: "Contact form & waitlist", group: "Growth", d: "M3 6h18v12H3zM3 7l9 7 9-7" },
   { id: "settings", label: "Platform settings", group: "System", d: "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3" },
@@ -35,6 +36,11 @@ export default function Admin() {
   const [tab, setTab] = useState("overview");
   const [hide, setHide] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [badges, setBadges] = useState<{ mailbox: number; reports: number }>({ mailbox: 0, reports: 0 });
+  const refreshBadges = useCallback(async () => {
+    const r = await adminApi<{ mailbox: number; reports: number }>("badges");
+    if (r.ok) setBadges({ mailbox: r.data.mailbox ?? 0, reports: r.data.reports ?? 0 });
+  }, []);
   const { toast, el } = useToast();
 
   useEffect(() => {
@@ -47,8 +53,11 @@ export default function Admin() {
       const t = new URLSearchParams(window.location.search).get("tab");
       if (t && TABS.some((x) => x.id === t)) setTab(t);
       setState("ok");
+      refreshBadges();
     })();
-  }, [router]);
+  }, [router, refreshBadges]);
+
+  useEffect(() => { if (state === "ok") void (async () => { await refreshBadges(); })(); }, [tab, state, refreshBadges]);
 
   const go = (t: string) => { setTab(t); setMenu(false); window.history.replaceState(null, "", `/admin?tab=${t}`); window.scrollTo(0, 0); };
 
@@ -91,7 +100,7 @@ export default function Admin() {
               <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-widest text-[#7A887E]">{g}</p>
               {TABS.filter((t) => t.group === g).map((t) => (
                 <button key={t.id} onClick={() => go(t.id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold ${tab === t.id ? "bg-[#0B4F40] text-white" : "hover:bg-[#EEF3EE]"}`}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={t.d} /></svg>{t.label}
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={t.d} /></svg><span className="flex-1">{t.label}</span>{(t.id === "mailbox" ? badges.mailbox : t.id === "reports" ? badges.reports : 0) > 0 && <span className="rounded-full bg-[#E0662F] px-2 py-0.5 text-xs font-bold text-white">{t.id === "mailbox" ? badges.mailbox : badges.reports}</span>}
                 </button>
               ))}
             </div>
@@ -107,7 +116,8 @@ export default function Admin() {
           {tab === "conversations" && <Conversations {...props} />}
           {tab === "affiliates" && <Affiliates {...props} />}
           {tab === "stickers" && <Stickers {...props} />}
-          {tab === "mailbox" && <Mailbox {...props} />}
+          {tab === "mailbox" && <Mailbox {...props} refreshBadges={refreshBadges} />}
+          {tab === "reports" && <Reports toast={toast} refreshBadges={refreshBadges} />}
           {tab === "inbox" && <InboxTab {...props} />}
           {tab === "settings" && <SettingsTab {...props} />}
           {tab === "admins" && <AdminsTab {...props} />}

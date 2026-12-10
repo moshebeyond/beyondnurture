@@ -283,6 +283,36 @@ export async function POST(req: Request) {
         return ok();
       }
 
+      case "badges": {
+        const [m, r] = await Promise.all([
+          admin.from("mailbox").select("id", { count: "exact", head: true }).eq("direction", "in").eq("is_read", false),
+          admin.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+        ]);
+        return ok({ mailbox: m.count ?? 0, reports: r.count ?? 0 });
+      }
+      case "reports": {
+        const { data } = await admin.from("reports").select("*").order("created_at", { ascending: false }).limit(300);
+        const list = data ?? [];
+        const ids = Array.from(new Set(list.flatMap((x) => [x.reporter_id, x.reported_id])));
+        const names = new Map<string, string>();
+        if (ids.length) {
+          const [{ data: pr }, { data: pp }] = await Promise.all([
+            admin.from("profiles").select("id, full_name").in("id", ids),
+            admin.from("provider_profiles").select("id, display_name").in("id", ids),
+          ]);
+          (pr ?? []).forEach((x) => x.full_name && names.set(x.id, x.full_name));
+          (pp ?? []).forEach((x) => names.set(x.id, x.display_name));
+        }
+        const emails = new Map<string, string>();
+        await Promise.all(ids.map(async (id) => { const u = await admin.auth.admin.getUserById(id); if (u.data.user?.email) emails.set(id, u.data.user.email); }));
+        return ok({ rows: list.map((x) => ({ ...x, reporter: names.get(x.reporter_id) ?? "Unknown", reporter_email: emails.get(x.reporter_id) ?? "", reported: names.get(x.reported_id) ?? "Unknown", reported_email: emails.get(x.reported_id) ?? "" })) });
+      }
+      case "report_update": {
+        const status = body.status === "open" ? "open" : "resolved";
+        await admin.from("reports").update({ status, admin_note: str(body.note).slice(0, 2000) || null, resolved_at: status === "resolved" ? new Date().toISOString() : null }).eq("id", str(body.id));
+        await log("report_" + status, str(body.id));
+        return ok();
+      }
       case "mailbox": {
         const { data } = await admin.from("mailbox").select("*").order("created_at", { ascending: false }).limit(300);
         return ok({ mail: data ?? [], sendReady: !!process.env.RESEND_API_KEY, receiveReady: !!process.env.RESEND_WEBHOOK_SECRET });

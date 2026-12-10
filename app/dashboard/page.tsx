@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportButton } from "@/components/ReportButton";
 import MediaManager from "@/components/MediaManager";
 import { cgCache } from "@/lib/cgCache";
 import TimeOffEditor from "@/components/TimeOffEditor";
@@ -630,6 +631,7 @@ export default function Dashboard() {
                         {asProv && b.status === "confirmed" && (
                           <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel</button>
                         )}
+                        {asProv && <ReportButton reportedId={b.customer_id} name={b.customer?.full_name ?? "this customer"} bookingId={b.id} />}
                         {!asProv && b.status === "requested" && (
                           <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Cancel request</button>
                         )}

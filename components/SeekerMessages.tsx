@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
+import { ReportButton } from "@/components/ReportButton";
 
 // A seeker's chats, shown inside Settings.
 type Row = { id: string; other: string; last: string | null; at: string | null };
@@ -128,6 +129,7 @@ export function MessageThread({ id }: { id: string }) {
         <h1 className="text-2xl font-bold">{other || "Conversation"}</h1>
         {providerId && <Link href={`/book/${providerId}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>}
       </div>
+      {providerId && <div className="mt-1"><ReportButton reportedId={providerId} name={other || "this caregiver"} conversationId={id} /></div>}
       {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
       {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
       {!loading && !error && (
