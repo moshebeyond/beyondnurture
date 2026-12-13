@@ -1,5 +1,7 @@
 "use client";
 
+import type { Service } from "@/lib/supabase";
+import { countNoun } from "@/lib/headcount";
 import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import { useCallback, useEffect, useState } from "react";
@@ -18,6 +20,9 @@ type Booking = {
   status: "requested" | "confirmed" | "completed" | "cancelled";
   amount_cents: number | null;
   hourly_rate: number | null;
+  head_count: number | null;
+  extra_rate: number | null;
+  service: Service | null;
   provider: { display_name: string; hourly_rate: number } | null;
 };
 const LABEL: Record<Booking["status"], string> = { requested: "Waiting for caregiver", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" };
@@ -38,7 +43,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("bookings")
-      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, provider:provider_profiles!provider_id(display_name, hourly_rate)")
+      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, service, provider:provider_profiles!provider_id(display_name, hourly_rate)")
       .eq("customer_id", uid)
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -74,7 +79,8 @@ export default function SeekerBookings({ uid }: { uid: string }) {
 
   const card = (b: Booking) => {
     const rate = b.hourly_rate ?? b.provider?.hourly_rate ?? null;
-    const total = rate != null ? (rate * b.hours).toFixed(2) : null;
+    const hc = b.head_count ?? 1;
+    const total = rate != null ? ((Number(rate) + Math.max(0, hc - 1) * Number(b.extra_rate ?? 0)) * b.hours).toFixed(2) : null;
     const start = new Date(b.starts_at).getTime();
     const started = start <= Date.now();
     const cancelOpen = start - Date.now() > (b.cancel_hours ?? 5) * 3600_000;
@@ -84,7 +90,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
           <h3 className="text-lg font-bold">{b.provider?.display_name ?? "Caregiver"}</h3>
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TONE[b.status]}`}>{LABEL[b.status]}</span>
         </div>
-        <p className="mt-1 text-[15px] text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{total ? ` · $${total}` : ""}</p>
+        <p className="mt-1 text-[15px] text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}{total ? ` · $${total}` : ""}</p>
         {b.notes && <p className="mt-2 text-[15px]">{b.notes}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {b.status === "requested" && <button onClick={() => cancelRequest(b.id)} className={line}>Cancel request</button>}

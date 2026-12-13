@@ -1,5 +1,6 @@
 "use client";
 
+import { countLabel, countNoun, hasCount, ratePerHour, usdRate } from "@/lib/headcount";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -19,6 +20,8 @@ type Provider = {
   photo_url: string | null;
   travel_radius_miles: number;
   min_hours: number;
+  max_count: number | null;
+  extra_rate: number;
   cancel_hours: number;
   lat: number | null;
   lng: number | null;
@@ -53,6 +56,7 @@ export default function Providers() {
   const [time, setTime] = useState("");
   const [until, setUntil] = useState("");
   const [hrs, setHrs] = useState("");
+  const [cnt, setCnt] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -65,6 +69,8 @@ export default function Providers() {
     setWhere(fromUrl);
     setDate(q.get("date") ?? "");
     setTime(q.get("time") ?? "");
+    const c = Number(q.get("count"));
+    if (c >= 1 && c <= 10) setCnt(Math.floor(c));
     // Logged-in seekers: prefill their saved ZIP (they can still change it)
     if (!fromUrl) {
       (async () => {
@@ -89,17 +95,17 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
+        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
         setLoading(false);
         return;
       }
-      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours"> & { status: string } | null };
+      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours" | "max_count" | "extra_rate"> & { status: string } | null };
       const rows: Provider[] = ((data ?? []) as unknown as Row[])
         .filter((r) => r.provider && r.provider.status === "approved")
-        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
+        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), max_count: r.max_count, extra_rate: Number(r.extra_rate ?? 0), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
       setList(rows);
       if (rows.length) {
         const ids = Array.from(new Set(rows.map((r) => r.id)));
@@ -185,6 +191,7 @@ export default function Providers() {
     if (miles(here.lat, here.lng, p.lat, p.lng) > p.travel_radius_miles) return false;
     if (service !== "all" && p.service !== service) return false;
     if (hrs && Number(p.min_hours) > Number(hrs)) return false;
+    if (hasCount(p.service) && p.max_count != null && cnt > p.max_count) return false;
     if (date) {
       const mine = windows[p.id] ?? [];
       const own = mine.filter((x) => x.listing_id === p.listing_id);
@@ -261,8 +268,15 @@ export default function Providers() {
               {[1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12].map((h) => <option key={h} value={h}>{h} {h === 1 ? "hour" : "hours"}</option>)}
             </select>
           </label>
+          {hasCount(service) && (
+            <label className="grid gap-1 text-sm font-semibold">{countLabel(service)}
+              <select className={input} value={cnt} onChange={(e) => setCnt(Number(e.target.value))}>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          )}
           <button
-            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); setHrs(""); }}
+            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt(1); }}
             className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
           >
             Clear filters
@@ -293,7 +307,7 @@ export default function Providers() {
             if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
             return (
-              <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
+              <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}${cnt > 1 ? `&count=${cnt}` : ""}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
                 <div className="flex items-start gap-3">
                   {p.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -310,13 +324,17 @@ export default function Providers() {
                   </div>
                 </div>
                 <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>
+                {hasCount(p.service) && p.max_count != null && <p className="mt-1 text-sm text-[#5B6B5F]">Takes up to {p.max_count} {countNoun(p.service, p.max_count)} at a time</p>}
                 <p className="mt-1 text-sm text-[#5B6B5F]">Travels up to {p.travel_radius_miles} mi · Free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}</p>
                 {p.bio && <p className="mt-2 line-clamp-3">{p.bio}</p>}
                 <div className="mt-4 flex flex-col gap-3 border-t border-[#EEF0E6] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xl font-extrabold">${p.hourly_rate}<span className="text-base font-semibold text-[#5B6B5F]">/hr</span></p>
+                  <div>
+                    <p className="text-xl font-extrabold">{usdRate(hasCount(p.service) && cnt > 1 ? ratePerHour(p.hourly_rate, p.extra_rate, cnt) : Number(p.hourly_rate))}<span className="text-base font-semibold text-[#5B6B5F]">/hr{hasCount(p.service) && cnt > 1 ? ` for ${cnt} ${countNoun(p.service, cnt)}` : ""}</span></p>
+                    {hasCount(p.service) && Number(p.extra_rate) > 0 && <p className="text-sm text-[#5B6B5F]">+{usdRate(Number(p.extra_rate))}/hr for each additional {countNoun(p.service, 1)}</p>}
+                  </div>
                   <div className="grid grid-cols-2 gap-2 sm:flex">
                     <button onClick={(e) => { e.stopPropagation(); startChat(p.id); }} className="whitespace-nowrap rounded-full border border-[#107C65] px-5 py-2.5 text-center font-semibold text-[#107C65]">Message</button>
-                    <Link href={`/book/${p.id}?listing=${p.listing_id}`} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap rounded-full bg-[#107C65] px-5 py-2.5 text-center font-semibold text-white">View &amp; book</Link>
+                    <Link href={`/book/${p.id}?listing=${p.listing_id}${cnt > 1 ? `&count=${cnt}` : ""}`} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap rounded-full bg-[#107C65] px-5 py-2.5 text-center font-semibold text-white">View &amp; book</Link>
                   </div>
                 </div>
               </article>

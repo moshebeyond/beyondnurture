@@ -1,5 +1,6 @@
 "use client";
 
+import { countLabel, countNoun, hasCount, ratePerHour, usdRate } from "@/lib/headcount";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -21,7 +22,7 @@ type Provider = {
   travel_radius_miles: number;
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
-type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number };
+type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
@@ -46,6 +47,7 @@ function BookInner() {
   const [hasCard, setHasCard] = useState(true);
   const [addrs, setAddrs] = useState<{ id: string; label: string; street: string; city: string; state: string; zip: string; is_default: boolean }[]>([]);
   const [addrId, setAddrId] = useState("");
+  const [count, setCount] = useState(1);
   const [cardBusy, setCardBusy] = useState(false);
   const [showCard, setShowCard] = useState(false);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -102,13 +104,15 @@ function BookInner() {
       setProvider(data as Provider | null);
       const { data: ls } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, min_hours")
+        .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate")
         .eq("provider_id", id)
         .order("hourly_rate");
       const lst = (ls ?? []) as Listing[];
       setListings(lst);
       const want = new URLSearchParams(window.location.search).get("listing");
       setListingId(lst.find((l) => l.id === want)?.id ?? lst[0]?.id ?? null);
+      const wc = Number(new URLSearchParams(window.location.search).get("count"));
+      if (wc >= 1 && wc <= 20) setCount(Math.floor(wc));
       const { data: rv } = await supabase.rpc("provider_reviews", { p_provider: id });
       setReviews((rv ?? []) as Review[]);
       const { data: md } = await supabase.from("provider_media").select("id, kind, badge_type, label").eq("provider_id", id).eq("status", "approved");
@@ -144,7 +148,11 @@ function BookInner() {
   const own = allAvail.filter((a) => a.listing_id === listingId);
   const avail = own.length ? own : allAvail.filter((a) => !a.listing_id);
   const avg = reviews.length ? (reviews.reduce((t, x) => t + x.rating, 0) / reviews.length).toFixed(1) : null;
-  const total = chosen && h > 0 ? (chosen.hourly_rate * h).toFixed(2) : null;
+  const useCount = chosen && hasCount(chosen.service);
+  const maxCount = useCount ? chosen!.max_count ?? 10 : 1;
+  const n = useCount ? Math.min(Math.max(1, count), maxCount) : 1;
+  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? chosen.extra_rate : 0, n) : 0;
+  const total = chosen && h > 0 ? (eff * h).toFixed(2) : null;
 
   function signUpToBook(mode: "signup" | "login") {
     try {
@@ -183,6 +191,7 @@ function BookInner() {
       hours: h,
       notes: notes.trim() || null,
       address_id: addrId,
+      head_count: n,
     });
     setBusy(false);
     if (err) {
@@ -255,6 +264,15 @@ function BookInner() {
             <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              {useCount && chosen && (
+                <label className="grid gap-1 font-semibold">{countLabel(chosen.service)}
+                  <select className={field} value={n} onChange={(e) => setCount(Number(e.target.value))}>
+                    {Array.from({ length: maxCount }, (_, i) => i + 1).map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                  {Number(chosen.extra_rate) > 0 && <span className="text-sm font-normal text-[#5B6B5F]">{usdRate(Number(chosen.hourly_rate))}/hr for the first {countNoun(chosen.service, 1)}, plus {usdRate(Number(chosen.extra_rate))}/hr for each additional one.</span>}
+                  {chosen.max_count != null && <span className="text-sm font-normal text-[#5B6B5F]">This caregiver takes up to {chosen.max_count} {countNoun(chosen.service, chosen.max_count)} at a time.</span>}
+                </label>
+              )}
               <label className="grid gap-1 font-semibold">Where do you need care?
                 {addrs.length === 0 ? (
                   <span className="rounded-xl border border-[#D9DFCB] bg-[#FBF8F2] p-3 text-sm font-normal text-[#5B6B5F]">You have no saved address yet. <a href="/settings" className="font-semibold text-[#107C65] underline">Add one in Settings</a>, then come back.</span>
@@ -269,7 +287,7 @@ function BookInner() {
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Pet or home details, anything they should know" />
               </label>
               {total && startIso && <p className="text-lg font-extrabold">Total hours: {h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`}</p>}
-              {total && <p className="-mt-2 font-semibold">Estimated total: ${total}</p>}
+              {total && <p className="-mt-2 font-semibold">Estimated total: ${total}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
               <p className="text-sm text-[#5B6B5F]">This sends a request. The caregiver must accept before you are charged.</p>
               {error && <p role="alert" className="text-red-700">{error}</p>}
               {guest ? (

@@ -25,12 +25,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return Response.json({ error: "The customer has no saved card yet." }, { status: 402 });
 
   // The rate is the one shown when the customer booked (frozen on the booking), not today's listing price.
-  const { data: bk } = await admin.from("bookings").select("hourly_rate").eq("id", b.id).single();
+  const { data: bk } = await admin.from("bookings").select("hourly_rate, extra_rate, head_count").eq("id", b.id).single();
   let rate = Number(bk?.hourly_rate ?? 0);
   if (!(rate > 0)) {
     const { data: pp } = await admin.from("provider_profiles").select("hourly_rate").eq("id", b.provider_id).single();
     rate = Number(pp!.hourly_rate);
   }
+  // Base rate covers the first child/pet; each additional one adds the extra hourly charge frozen on the booking.
+  rate += Math.max(0, Number(bk?.head_count ?? 1) - 1) * Number(bk?.extra_rate ?? 0);
   const st = await settings();
   const m = money(rate, Number(b.hours), st.feePct, st.taxPct);
 
