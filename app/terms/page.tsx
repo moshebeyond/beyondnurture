@@ -35,7 +35,7 @@ export default function Terms() {
       </ul>
       <h2>5. Fees, taxes and payments</h2>
       <p>
-        Beyond Nurture keeps a 15% service fee from the caregiver&apos;s price. Customers pay the caregiver&apos;s price plus any sales tax
+        Beyond Nurture keeps a 20% service fee from the caregiver&apos;s price. Customers pay the caregiver&apos;s price plus any sales tax
         that applies. Payments are handled by a third-party payment provider and are released to the caregiver after the job is marked complete
         or 36 hours after it ends. We may hold or delay a payment while we review a problem, and we may apply extra holds to
         new customers.

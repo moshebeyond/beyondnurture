@@ -345,7 +345,7 @@ function Compose({ init, onClose, onSent }: { init: { to: string; subject: strin
   );
 }
 
-type RpRow = { id: string; reporter: string; reporter_email: string; reported: string; reported_email: string; reporter_id: string; reported_id: string; booking_id: string | null; conversation_id: string | null; reason: string; details: string | null; status: string; admin_note: string | null; created_at: string };
+type RpRow = { id: string; reporter: string; reporter_email: string; reported: string; reported_email: string; reporter_id: string; reported_id: string; booking_id: string | null; conversation_id: string | null; booking?: { amount_cents: number | null; fee_cents: number | null; payment_status: string; payout_hold: boolean; status: string } | null; reason: string; details: string | null; status: string; admin_note: string | null; created_at: string };
 
 export function Reports({ toast, refreshBadges }: Pick<Props, "toast"> & { refreshBadges: () => void }) {
   const { data, error, loading, reload } = useAdminData<{ rows: RpRow[] }>("reports");
@@ -356,6 +356,16 @@ export function Reports({ toast, refreshBadges }: Pick<Props, "toast"> & { refre
     const r = await adminApi("report_update", { id: open.id, status, note });
     toast(r.ok ? (status === "resolved" ? "Marked resolved." : "Reopened.") : r.data.error ?? "Failed");
     if (r.ok) { setOpen(null); reload(); refreshBadges(); }
+  };
+  const [refund, setRefund] = useState("");
+  const decide = async (decision: "refund" | "partial" | "release") => {
+    if (!open) return;
+    const cents = Math.round(Number(refund) * 100);
+    const msg = decision === "refund" ? "Refund the customer in full and cancel the booking?" : decision === "partial" ? `Refund $${(cents / 100).toFixed(2)} to the customer and pay the caregiver the rest?` : "Release the payout to the caregiver?";
+    if (!window.confirm(msg)) return;
+    const r = await adminApi("report_decide", { id: open.id, decision, cents, note });
+    toast(r.ok ? String(r.data.result ?? "Done.") : r.data.error ?? "Failed");
+    if (r.ok) { setOpen(null); setRefund(""); reload(); refreshBadges(); }
   };
   return (
     <div>
@@ -384,6 +394,19 @@ export function Reports({ toast, refreshBadges }: Pick<Props, "toast"> & { refre
           <label className="mt-4 grid gap-1 font-semibold">Your notes
             <textarea className={field} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
+          {open.booking && open.booking.payment_status === "paid" && (
+            <div className="mt-4 grid gap-2 rounded-xl border border-[#E3E8D8] bg-white p-4">
+              <p className="font-semibold">Booking money: ${((open.booking.amount_cents ?? 0) / 100).toFixed(2)} charged{open.booking.payout_hold ? " · payout on hold" : ""}</p>
+              <label className="grid gap-1 text-sm font-semibold">Partial refund amount ($)
+                <input className={field} inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} placeholder="e.g. 20.00" />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Btn tone="line" onClick={() => decide("refund")}>Refund in full</Btn>
+                <Btn tone="line" onClick={() => decide("partial")}>Partial refund, pay rest</Btn>
+                <Btn tone="main" onClick={() => decide("release")}>Release payout</Btn>
+              </div>
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             {open.status === "open" ? <Btn tone="main" onClick={() => update("resolved")}>Mark resolved</Btn> : <Btn tone="line" onClick={() => update("open")}>Reopen</Btn>}
           </div>

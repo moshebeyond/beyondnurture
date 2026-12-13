@@ -1,5 +1,6 @@
 "use client";
 
+import { RewardsCard } from "@/components/RewardsCard";
 import { countNoun, hasCount } from "@/lib/headcount";
 import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
@@ -46,6 +47,7 @@ type Booking = {
   provider: { display_name: string; hourly_rate: number } | null;
   hourly_rate?: number | null;
   head_count?: number | null;
+  payout_hold?: boolean | null;
   extra_rate?: number | null;
   service?: Service | null;
 };
@@ -105,7 +107,7 @@ export default function Dashboard() {
     const bookingsQ = supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, service, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, service, payout_hold, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     const srQ = supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
@@ -388,7 +390,7 @@ export default function Dashboard() {
                         <label className="mt-4 flex items-center gap-2 text-2xl font-bold">$
                           <input autoFocus className="w-32 rounded-xl border border-[#D9DFCB] px-4 py-3 text-2xl" inputMode="decimal" value={lrate} onChange={(e) => setLrate(e.target.value.replace(/[^\d.]/g, ""))} /> / hour
                         </label>
-                        <p className="mt-2 text-sm text-[#5B6B5F]">Between $5 and $500. Beyond Nurture keeps a 15% fee from each job.</p>
+                        <p className="mt-2 text-sm text-[#5B6B5F]">Between $5 and $500. Beyond Nurture keeps a 20% fee from each job.</p>
                       </>
                     )}
                     {wiz === 2 && (
@@ -475,6 +477,7 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
+                <RewardsCard />
                 {(() => {
                   const now = Date.now();
                   const by = (k: string) => mine.filter((b) => stageOf(b, now) === k);
@@ -627,6 +630,7 @@ export default function Dashboard() {
                         </p>
                       )}
                       {b.notes && <p className="mt-2">{b.notes}</p>}
+                      {asProv && b.payout_hold && <p className="mt-2 rounded-xl bg-[#FCEBCB] px-3 py-2 text-sm font-semibold text-[#8A5A00]">The customer reported a problem. Your payment for this job is paused while we review it. We will email you.</p>}
                       {asProv && b.status === "confirmed" && b.payment_status === "paid" && <JobAddress bookingId={b.id} />}
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">

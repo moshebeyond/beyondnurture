@@ -1,5 +1,6 @@
 "use client";
 
+import { ProblemButton } from "@/components/ProblemButton";
 import type { Service } from "@/lib/supabase";
 import { countNoun } from "@/lib/headcount";
 import { BlockButton } from "@/components/BlockButton";
@@ -21,6 +22,8 @@ type Booking = {
   amount_cents: number | null;
   hourly_rate: number | null;
   head_count: number | null;
+  payment_status: string | null;
+  payout_hold: boolean | null;
   extra_rate: number | null;
   service: Service | null;
   provider: { display_name: string; hourly_rate: number } | null;
@@ -43,7 +46,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("bookings")
-      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, service, provider:provider_profiles!provider_id(display_name, hourly_rate)")
+      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, service, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
       .eq("customer_id", uid)
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -101,6 +104,9 @@ export default function SeekerBookings({ uid }: { uid: string }) {
             </>
           )}
           {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && <button onClick={() => setReviewing(b.id)} className={main}>Leave a review</button>}
+          {b.payout_hold
+            ? <span className="rounded-full bg-[#FCEBCB] px-3 py-1 text-sm font-semibold text-[#8A5A00]">Problem reported: payment paused while we review</span>
+            : (b.status === "completed" || (b.status === "confirmed" && started)) && b.payment_status === "paid" && <ProblemButton bookingId={b.id} name={b.provider?.display_name ?? "the caregiver"} onDone={load} />}
           <ReportButton reportedId={b.provider_id} name={b.provider?.display_name ?? "this caregiver"} bookingId={b.id} />
           <BlockButton blockedId={b.provider_id} name={b.provider?.display_name ?? "this caregiver"} />
           {b.status === "completed" && reviewed.has(b.id) && <span className="text-sm font-semibold text-[#107C65]">Review sent. Thank you.</span>}

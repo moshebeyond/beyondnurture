@@ -28,7 +28,7 @@ export async function settings() {
   const m: Record<string, number> = {};
   (data ?? []).forEach((r) => (m[r.key] = Number(r.value)));
   return {
-    feePct: m.platform_fee_pct ?? 15,
+    feePct: m.platform_fee_pct ?? 20,
     taxPct: m.tax_rate_pct ?? 0,
     holdHours: m.new_seeker_hold_hours ?? 24,
     autoReleaseHours: m.auto_release_hours ?? 36,
@@ -58,6 +58,7 @@ export type BookingRow = {
   fee_cents: number | null;
   release_after: string | null;
   cancel_hours: number | null;
+  payout_hold?: boolean;
 };
 
 export async function getBooking(id: string) {
@@ -68,6 +69,7 @@ export async function getBooking(id: string) {
 // Pay the caregiver (amount minus our fee) once the release time has passed.
 export async function releaseBooking(b: BookingRow): Promise<"released" | "waiting" | "skipped"> {
   if (b.status !== "completed" || b.payment_status !== "paid" || !b.payment_intent_id) return "skipped";
+  if (b.payout_hold) return "waiting"; // a problem was reported: an admin decides first
   if (!b.release_after || new Date(b.release_after).getTime() > Date.now()) return "waiting";
   const { data: acct } = await admin
     .from("stripe_accounts")

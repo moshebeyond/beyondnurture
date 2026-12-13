@@ -305,7 +305,47 @@ export async function POST(req: Request) {
         }
         const emails = new Map<string, string>();
         await Promise.all(ids.map(async (id) => { const u = await admin.auth.admin.getUserById(id); if (u.data.user?.email) emails.set(id, u.data.user.email); }));
-        return ok({ rows: list.map((x) => ({ ...x, reporter: names.get(x.reporter_id) ?? "Unknown", reporter_email: emails.get(x.reporter_id) ?? "", reported: names.get(x.reported_id) ?? "Unknown", reported_email: emails.get(x.reported_id) ?? "" })) });
+        const bids = Array.from(new Set(list.map((x) => x.booking_id).filter(Boolean)));
+        const bmap = new Map<string, Record<string, unknown>>();
+        if (bids.length) {
+          const { data: bs } = await admin.from("bookings").select("id, amount_cents, fee_cents, tax_cents, status, payment_status, payout_hold, starts_at, hours, service").in("id", bids);
+          (bs ?? []).forEach((x) => bmap.set(x.id, x));
+        }
+        return ok({ rows: list.map((x) => ({ ...x, booking: x.booking_id ? bmap.get(x.booking_id) ?? null : null, reporter: names.get(x.reporter_id) ?? "Unknown", reporter_email: emails.get(x.reporter_id) ?? "", reported: names.get(x.reported_id) ?? "Unknown", reported_email: emails.get(x.reported_id) ?? "" })) });
+      }
+      case "report_decide": {
+        const { data: rep } = await admin.from("reports").select("*").eq("id", str(body.id)).maybeSingle();
+        if (!rep || !rep.booking_id) return fail("Report not found.", 404);
+        const b = await getBooking(rep.booking_id);
+        if (!b) return fail("Booking not found.", 404);
+        const decision = str(body.decision);
+        const note = str(body.note).slice(0, 2000) || null;
+        if (b.payment_status !== "paid" || !b.payment_intent_id) return fail("This booking's money has already been settled. Use the Stripe dashboard.");
+        const amount = b.amount_cents ?? 0;
+        let result = "";
+        if (decision === "refund") {
+          await stripe.refunds.create({ payment_intent: b.payment_intent_id, reason: "requested_by_customer" }, { idempotencyKey: `problem-refund-${b.id}` });
+          await admin.from("bookings").update({ status: "cancelled", payment_status: "refunded", payout_hold: false }).eq("id", b.id);
+          result = "Full refund sent.";
+        } else if (decision === "partial") {
+          const cents = Math.round(num(body.cents));
+          if (!(cents > 0 && cents < amount)) return fail("Enter a refund between $0.01 and the job price.");
+          await stripe.refunds.create({ payment_intent: b.payment_intent_id, amount: cents }, { idempotencyKey: `problem-partial-${b.id}-${cents}` });
+          const newAmount = amount - cents;
+          const newFee = Math.round(((b.fee_cents ?? 0) * newAmount) / amount);
+          await admin.from("bookings").update({ amount_cents: newAmount, fee_cents: newFee, tax_cents: 0, status: "completed", release_after: new Date().toISOString(), payout_hold: false }).eq("id", b.id);
+          const fresh = await getBooking(b.id);
+          const r = fresh ? await releaseBooking(fresh) : "skipped";
+          result = `Refunded ${(cents / 100).toFixed(2)} and the rest goes to the caregiver (${r}).`;
+        } else if (decision === "release") {
+          await admin.from("bookings").update({ status: "completed", release_after: new Date().toISOString(), payout_hold: false }).eq("id", b.id);
+          const fresh = await getBooking(b.id);
+          const r = fresh ? await releaseBooking(fresh) : "skipped";
+          result = `Caregiver payout released (${r}).`;
+        } else return fail("Unknown decision.");
+        await admin.from("reports").update({ status: "resolved", admin_note: note ? `${note}\n[${result}]` : result, resolved_at: new Date().toISOString() }).eq("id", rep.id);
+        await log("report_decide_" + decision, rep.booking_id, { report: rep.id });
+        return ok({ result });
       }
       case "report_update": {
         const status = body.status === "open" ? "open" : "resolved";

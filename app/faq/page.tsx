@@ -8,7 +8,7 @@ const QA: [string, string][] = [
   ["When am I charged?", "You are charged when the caregiver accepts your booking, not when you send the request. You can cancel a request at any time before it is accepted."],
   ["Can I cancel?", "Yes. After a caregiver accepts, you can cancel free up to the number of hours before the job that the caregiver sets (shown on their card and when you book). After that the booking can no longer be cancelled online."],
   ["When do caregivers get paid?", "Caregivers are paid when the customer marks the job complete, or automatically 36 hours after the job ends. New customers may have an extra hold on their first booking."],
-  ["What does it cost?", "Caregivers set their own hourly price. Customers pay that price plus any sales tax that applies. Beyond Nurture keeps a 15% service fee from the caregiver's price."],
+  ["What does it cost?", "Caregivers set their own hourly price. Customers pay that price plus any sales tax that applies. Beyond Nurture keeps a 20% service fee from the caregiver's price."],
   ["How do reviews work?", "After a completed job, customers can review the caregiver and caregivers can review the customer. Caregiver reviews, ratings and reply times are public. A customer's reviews are visible only to caregivers who receive a booking request from that customer."],
   ["Where is Beyond Nurture available?", "We are starting in New York City, with pet sitting, housekeeping, babysitting and senior assistance. Check back soon as we open new neighbourhoods."],
   ["How do I become a caregiver?", "Create an account, choose \"I give care\" and fill in your details. Once you are approved you can set your price, add a photo and bio, set the days and hours you are available and choose how far you will travel."],
