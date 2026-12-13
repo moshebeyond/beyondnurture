@@ -38,7 +38,6 @@ export function RewardsCard() {
       {info && (
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#5B6B5F]">
           {r.tiers.map((t) => <li key={t.hours}>{t.hours}+ hours in a month: {t.pct}% cashback on all that month&apos;s bookings</li>)}
-          <li>Hours for a returning client count {r.boost}x toward your tier.</li>
           <li>Only finished, paid jobs booked through the app count. Refunded or reported jobs do not.</li>
           <li>Your cashback is added on the 5th of the next month. Cash out any time once you have {usd(r.min)}.</li>
         </ul>

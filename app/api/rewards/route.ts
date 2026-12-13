@@ -1,6 +1,6 @@
 import { getUser } from "@/lib/server";
 import { admin } from "@/lib/server";
-import { TIERS, REPEAT_BOOST, MIN_CASHOUT_CENTS, computeMonth, monthStart, balanceFor } from "@/lib/rewards";
+import { TIERS, MIN_CASHOUT_CENTS, computeMonth, monthStart, balanceFor } from "@/lib/rewards";
 
 export async function POST(req: Request) {
   const user = await getUser(req);
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     admin.from("reward_months").select("month, raw_hours, pct, reward_cents").eq("provider_id", user.id).order("month", { ascending: false }).limit(6),
   ]);
   return Response.json({
-    tiers: TIERS, boost: REPEAT_BOOST, min: MIN_CASHOUT_CENTS,
+    tiers: TIERS, boost: 1, min: MIN_CASHOUT_CENTS,
     month: { start: now.toISOString(), hours: cur.raw, boosted: cur.boosted, pct: cur.pct, estimate: cur.reward, next: cur.next },
     balance: bal.balance, earned: bal.earned, history: months ?? [],
   });

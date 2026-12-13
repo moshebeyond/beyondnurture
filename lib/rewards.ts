@@ -5,9 +5,7 @@ export const TIERS = [
   { hours: 10, pct: 1 },
   { hours: 25, pct: 2 },
   { hours: 40, pct: 3 },
-  { hours: 60, pct: 5 },
 ] as const;
-export const REPEAT_BOOST = 1.5; // hours for a returning client count 1.5x toward the tier
 export const MIN_CASHOUT_CENTS = 500;
 
 export function tierFor(boosted: number) {
@@ -32,16 +30,13 @@ export async function computeMonth(providerId: string, start: Date) {
     .in("payment_status", ["paid", "released"])
     .lt("starts_at", end.toISOString())
     .order("starts_at", { ascending: true });
-  const seen = new Set<string>();
   let raw = 0, boosted = 0, base = 0;
   for (const b of data ?? []) {
-    const repeat = seen.has(b.customer_id);
-    seen.add(b.customer_id);
     if (b.customer_id === providerId || b.payout_hold) continue;
     if (new Date(b.starts_at) < start) continue; // earlier months only matter for spotting repeat clients
     const h = Number(b.hours);
     raw += h;
-    boosted += repeat ? h * REPEAT_BOOST : h;
+    boosted += h;
     base += b.amount_cents ?? 0;
   }
   const { pct, next } = tierFor(boosted);
