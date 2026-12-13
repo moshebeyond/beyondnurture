@@ -22,6 +22,7 @@ type Provider = {
   min_hours: number;
   max_count: number | null;
   extra_rate: number;
+  included_count: number;
   cancel_hours: number;
   lat: number | null;
   lng: number | null;
@@ -95,14 +96,14 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
+        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
         setLoading(false);
         return;
       }
-      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours" | "max_count" | "extra_rate"> & { status: string } | null };
+      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours" | "max_count" | "extra_rate"> & { status: string } | null };
       const rows: Provider[] = ((data ?? []) as unknown as Row[])
         .filter((r) => r.provider && r.provider.status === "approved")
         .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), max_count: r.max_count, extra_rate: Number(r.extra_rate ?? 0), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
@@ -329,8 +330,8 @@ export default function Providers() {
                 {p.bio && <p className="mt-2 line-clamp-3">{p.bio}</p>}
                 <div className="mt-4 flex flex-col gap-3 border-t border-[#EEF0E6] pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xl font-extrabold">{usdRate(hasCount(p.service) && cnt > 1 ? ratePerHour(p.hourly_rate, p.extra_rate, cnt) : Number(p.hourly_rate))}<span className="text-base font-semibold text-[#5B6B5F]">/hr{hasCount(p.service) && cnt > 1 ? ` for ${cnt} ${countNoun(p.service, cnt)}` : ""}</span></p>
-                    {hasCount(p.service) && Number(p.extra_rate) > 0 && <p className="text-sm text-[#5B6B5F]">+{usdRate(Number(p.extra_rate))}/hr for each additional {countNoun(p.service, 1)}</p>}
+                    <p className="text-xl font-extrabold">{usdRate(hasCount(p.service) && cnt > 1 ? ratePerHour(p.hourly_rate, p.extra_rate, cnt, p.included_count) : Number(p.hourly_rate))}<span className="text-base font-semibold text-[#5B6B5F]">/hr{hasCount(p.service) && cnt > 1 ? ` for ${cnt} ${countNoun(p.service, cnt)}` : ""}</span></p>
+                    {hasCount(p.service) && Number(p.extra_rate) > 0 && <p className="text-sm text-[#5B6B5F]">Includes {p.included_count} {countNoun(p.service, p.included_count)}, +{usdRate(Number(p.extra_rate))}/hr for each additional</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:flex">
                     <button onClick={(e) => { e.stopPropagation(); startChat(p.id); }} className="whitespace-nowrap rounded-full border border-[#107C65] px-5 py-2.5 text-center font-semibold text-[#107C65]">Message</button>

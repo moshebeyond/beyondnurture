@@ -26,6 +26,7 @@ type Booking = {
   payment_status: string | null;
   payout_hold: boolean | null;
   extra_rate: number | null;
+  included_count: number | null;
   service: Service | null;
   provider: { display_name: string; hourly_rate: number } | null;
 };
@@ -47,7 +48,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("bookings")
-      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
+      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, included_count, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
       .eq("customer_id", uid)
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -94,7 +95,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const card = (b: Booking) => {
     const rate = b.hourly_rate ?? b.provider?.hourly_rate ?? null;
     const hc = b.head_count ?? 1;
-    const total = rate != null ? ((Number(rate) + Math.max(0, hc - 1) * Number(b.extra_rate ?? 0)) * b.hours).toFixed(2) : null;
+    const total = rate != null ? ((Number(rate) + Math.max(0, hc - Number(b.included_count ?? 1)) * Number(b.extra_rate ?? 0)) * b.hours).toFixed(2) : null;
     const start = new Date(b.starts_at).getTime();
     const started = start <= Date.now();
     const cancelOpen = start - Date.now() > (b.cancel_hours ?? 5) * 3600_000;

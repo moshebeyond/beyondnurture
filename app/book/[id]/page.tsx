@@ -22,7 +22,7 @@ type Provider = {
   travel_radius_miles: number;
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
-type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number };
+type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
@@ -104,7 +104,7 @@ function BookInner() {
       setProvider(data as Provider | null);
       const { data: ls } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate")
+        .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count")
         .eq("provider_id", id)
         .order("hourly_rate");
       const lst = (ls ?? []) as Listing[];
@@ -151,7 +151,7 @@ function BookInner() {
   const useCount = chosen && hasCount(chosen.service);
   const maxCount = useCount ? chosen!.max_count ?? 10 : 1;
   const n = useCount ? Math.min(Math.max(1, count), maxCount) : 1;
-  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? chosen.extra_rate : 0, n) : 0;
+  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? chosen.extra_rate : 0, n, chosen.included_count) : 0;
   const total = chosen && h > 0 ? (eff * h).toFixed(2) : null;
 
   function signUpToBook(mode: "signup" | "login") {
@@ -269,7 +269,7 @@ function BookInner() {
                   <select className={field} value={n} onChange={(e) => setCount(Number(e.target.value))}>
                     {Array.from({ length: maxCount }, (_, i) => i + 1).map((v) => <option key={v} value={v}>{v}</option>)}
                   </select>
-                  {Number(chosen.extra_rate) > 0 && <span className="text-sm font-normal text-[#5B6B5F]">{usdRate(Number(chosen.hourly_rate))}/hr for the first {countNoun(chosen.service, 1)}, plus {usdRate(Number(chosen.extra_rate))}/hr for each additional one.</span>}
+                  {useCount && <span className="text-sm font-normal text-[#5B6B5F]">{usdRate(Number(chosen.hourly_rate))}/hr includes {chosen.included_count} {countNoun(chosen.service, chosen.included_count)}.{Number(chosen.extra_rate) > 0 ? ` Then +${usdRate(Number(chosen.extra_rate))}/hr for each additional one.` : ""}</span>}
                   {chosen.max_count != null && <span className="text-sm font-normal text-[#5B6B5F]">This caregiver takes up to {chosen.max_count} {countNoun(chosen.service, chosen.max_count)} at a time.</span>}
                 </label>
               )}

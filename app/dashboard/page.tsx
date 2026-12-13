@@ -49,6 +49,7 @@ type Booking = {
   head_count?: number | null;
   payout_hold?: boolean | null;
   extra_rate?: number | null;
+  included_count?: number | null;
   service?: Service | null;
 };
 
@@ -77,7 +78,7 @@ export default function Dashboard() {
   const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
   const [payChecking, setPayChecking] = useState(true);
-  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number }[]>([]);
+  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number }[]>([]);
   const [lsvc, setLsvc] = useState<Service | "">("");
   const [lrate, setLrate] = useState("");
   const [lbio, setLbio] = useState("");
@@ -107,7 +108,7 @@ export default function Dashboard() {
     const bookingsQ = supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, service, payout_hold, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     const srQ = supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
@@ -132,8 +133,8 @@ export default function Dashboard() {
   }, []);
 
   const loadListings = useCallback(async (id: string) => {
-    const { data } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate").eq("provider_id", id).order("created_at");
-    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number }[]);
+    const { data } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count").eq("provider_id", id).order("created_at");
+    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number }[]);
   }, []);
 
   async function addListing() {
@@ -152,13 +153,15 @@ export default function Dashboard() {
     await loadListings(uid);
   }
 
-  async function saveListing(id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number) {
+  async function saveListing(id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number, included: number) {
     setLmsg("");
     if (!(miles >= 1 && miles <= 100)) return setLmsg("Travel distance must be between 1 and 100 miles.");
     if (!(rate >= 5 && rate <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
     if (maxc != null && !(maxc >= 1 && maxc <= 20)) return setLmsg("The most you can take at a time must be between 1 and 20.");
+    if (!(included >= 1 && included <= 20)) return setLmsg("How many are included must be between 1 and 20.");
+    if (maxc != null && maxc < included) return setLmsg("The most you can take can't be less than the number included in your price.");
     if (!(extra >= 0 && extra <= 200)) return setLmsg("The extra charge must be between $0 and $200 per hour.");
-    const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null, travel_radius_miles: miles, min_hours: minh, max_count: maxc, extra_rate: extra }).eq("id", id);
+    const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null, travel_radius_miles: miles, min_hours: minh, max_count: maxc, extra_rate: extra, included_count: included }).eq("id", id);
     setLmsg(e ? "Could not save. Please try again." : "Saved.");
     if (!e) await loadListings(uid);
   }
@@ -448,7 +451,7 @@ export default function Dashboard() {
                 {wiz === null && (
                   <>
                     <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours + l.max_count + l.extra_rate} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} status={provider.status} providerId={uid} />)}
+                      {listings.map((l) => <ListingRow key={l.id + l.hourly_rate + (l.bio ?? "") + l.travel_radius_miles + l.min_hours + l.max_count + l.extra_rate + l.included_count} l={l} onSave={saveListing} defaultMiles={provider.travel_radius_miles} onRemove={removeListing} canRemove={listings.length > 1} status={provider.status} providerId={uid} />)}
                     </div>
                     {lmsg && <p role="status" className="mt-3 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
                     {provider.status !== "approved" && (
@@ -609,7 +612,7 @@ export default function Dashboard() {
                   const who = asProv ? b.customer?.full_name ?? "Customer" : b.provider?.display_name ?? "Caregiver";
                   const rate = b.hourly_rate ?? b.provider?.hourly_rate ?? null;
                   const hc = b.head_count ?? 1;
-                  const total = rate != null ? ((Number(rate) + Math.max(0, hc - 1) * Number(b.extra_rate ?? 0)) * b.hours).toFixed(2) : null;
+                  const total = rate != null ? ((Number(rate) + Math.max(0, hc - Number(b.included_count ?? 1)) * Number(b.extra_rate ?? 0)) * b.hours).toFixed(2) : null;
                   const start = new Date(b.starts_at).getTime();
                   const cancelOpen = start - Date.now() > (b.cancel_hours ?? 5) * 3600_000;
                   const started = start <= Date.now();
@@ -710,8 +713,8 @@ const ART: Record<string, string> = { pet: "pet", house: "house", child: "child"
 
 function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, providerId }: {
   defaultMiles: number;
-  l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number };
-  onSave: (id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number) => void;
+  l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number };
+  onSave: (id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number, included: number) => void;
   onRemove: (id: string) => void;
   canRemove: boolean;
   status?: string;
@@ -724,6 +727,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
   const [minh, setMinh] = useState(String(Number(l.min_hours)));
   const [maxc, setMaxc] = useState(l.max_count ? String(l.max_count) : "");
   const [extra, setExtra] = useState(String(Number(l.extra_rate ?? 0)));
+  const [incl, setIncl] = useState(String(l.included_count ?? 1));
   const [own, setOwn] = useState(false);
   const [week, setWeek] = useState<Day[]>(emptyWeek());
   const [avErr, setAvErr] = useState("");
@@ -747,7 +751,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
     await supabase.from("provider_availability").delete().eq("provider_id", providerId).eq("listing_id", l.id);
     const rows = own ? weekRows(week, providerId, l.id) : [];
     if (rows.length) await supabase.from("provider_availability").insert(rows);
-    onSave(l.id, Number(rate), bio, Number(miles), Number(minh), hasCount(l.service) && maxc.trim() ? Math.floor(Number(maxc)) : null, hasCount(l.service) ? Number(extra) || 0 : 0);
+    onSave(l.id, Number(rate), bio, Number(miles), Number(minh), hasCount(l.service) && maxc.trim() ? Math.floor(Number(maxc)) : null, hasCount(l.service) ? Number(extra) || 0 : 0, hasCount(l.service) ? Math.floor(Number(incl)) || 1 : 1);
     setOpen(false);
   }
   const inp = "rounded-xl border border-[#D9DFCB] bg-white px-3 py-2";
@@ -767,8 +771,9 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
           <div className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
             <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Up to {mi} miles</span>
             <span className="rounded-full bg-[#F3EFE4] px-3 py-1">{Number(l.min_hours)} hr minimum</span>
-            {hasCount(l.service) && l.max_count != null && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Up to {l.max_count} {countNoun(l.service, l.max_count)}</span>}
-            {hasCount(l.service) && Number(l.extra_rate) > 0 && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">+${Number(l.extra_rate)}/hr each extra</span>}
+            {hasCount(l.service) && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">{l.included_count ?? 1} {countNoun(l.service, l.included_count ?? 1)} included</span>}
+            {hasCount(l.service) && Number(l.extra_rate) > 0 && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">+${Number(l.extra_rate)}/hr each additional</span>}
+            {hasCount(l.service) && l.max_count != null && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Max {l.max_count}</span>}
           </div>
           <div className="mt-3 flex items-center justify-between">
             {status === "approved" ? <span className="rounded-full bg-[#DDF1E6] px-3 py-1 text-sm font-semibold text-[#0B5F4D]">● Active</span> : <span className="rounded-full bg-[#FCEBCB] px-3 py-1 text-sm font-semibold text-[#8A5A00]">{status === "suspended" ? "Suspended" : "Pending review"}</span>}
@@ -799,13 +804,16 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
             </label>
             {hasCount(l.service) && (
               <div className="mt-3 rounded-2xl border border-[#D9DFCB] p-4">
-                <p className="font-semibold">How many {countNoun(l.service, 2)} at a time?</p>
-                <p className="mb-3 mt-0.5 text-sm text-[#5B6B5F]">Your hourly rate covers the first {countNoun(l.service, 1)}. Add a charge for each additional one, and set the most you can take. Both are optional.</p>
-                <label className="grid gap-1 font-semibold">The most you can take at once
-                  <input className={`${inp} w-28 font-normal`} inputMode="numeric" placeholder="No limit" value={maxc} onChange={(e) => setMaxc(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+                <p className="font-semibold">Pricing for more than one {countNoun(l.service, 1)}</p>
+                <p className="mb-3 mt-0.5 text-sm text-[#5B6B5F]">Say how many {countNoun(l.service, 2)} your hourly rate includes, then what you charge for each additional one.</p>
+                <label className="grid gap-1 font-semibold">{countNoun(l.service, 2)[0].toUpperCase() + countNoun(l.service, 2).slice(1)} included in your price
+                  <input className={`${inp} w-28 font-normal`} inputMode="numeric" value={incl} onChange={(e) => setIncl(e.target.value.replace(/\D/g, "").slice(0, 2))} />
                 </label>
-                <label className="mt-3 grid gap-1 font-semibold">Extra for each additional {countNoun(l.service, 1)}
+                <label className="mt-3 grid gap-1 font-semibold">Extra charge for each additional {countNoun(l.service, 1)}
                   <span className="flex items-center gap-2 font-normal">$<input className={`${inp} w-24`} inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} />/hr</span>
+                </label>
+                <label className="mt-3 grid gap-1 font-semibold">Most you can take at once <span className="text-sm font-normal text-[#5B6B5F]">Optional</span>
+                  <input className={`${inp} w-28 font-normal`} inputMode="numeric" placeholder="No limit" value={maxc} onChange={(e) => setMaxc(e.target.value.replace(/\D/g, "").slice(0, 2))} />
                 </label>
               </div>
             )}
