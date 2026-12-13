@@ -22,6 +22,7 @@ type Booking = {
   amount_cents: number | null;
   hourly_rate: number | null;
   head_count: number | null;
+  listing_id: string | null;
   payment_status: string | null;
   payout_hold: boolean | null;
   extra_rate: number | null;
@@ -46,7 +47,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("bookings")
-      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, service, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
+      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
       .eq("customer_id", uid)
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -77,6 +78,16 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     load();
   }
 
+  async function addHours(id: string) {
+    const v = window.prompt("How many extra hours? (1 to 8)", "1");
+    if (!v) return;
+    setError("");
+    const r = await callApi(`/api/bookings/${id}/extend`, { hours: Number(v) });
+    if (!r.ok) setError(r.data.error ?? "Could not add hours.");
+    else window.alert("Request sent. The caregiver will confirm the extra hours and you are charged when they accept.");
+    load();
+  }
+
   const upcoming = rows.filter((b) => b.status === "requested" || b.status === "confirmed").sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const past = rows.filter((b) => b.status === "completed" || b.status === "cancelled");
 
@@ -103,6 +114,8 @@ export default function SeekerBookings({ uid }: { uid: string }) {
               {cancelOpen ? <button onClick={() => payAction(b.id, "cancel")} className={line}>Cancel booking</button> : !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</span>}
             </>
           )}
+          {b.status === "confirmed" && b.payment_status === "paid" && start + b.hours * 3600_000 > Date.now() && <button onClick={() => addHours(b.id)} className={line}>Add hours</button>}
+          {(b.status === "completed" || b.status === "cancelled") && <Link href={`/book/${b.provider_id}${b.listing_id ? `?listing=${b.listing_id}` : ""}`} className={line}>Book again</Link>}
           {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && <button onClick={() => setReviewing(b.id)} className={main}>Leave a review</button>}
           {b.payout_hold
             ? <span className="rounded-full bg-[#FCEBCB] px-3 py-1 text-sm font-semibold text-[#8A5A00]">Problem reported: payment paused while we review</span>
