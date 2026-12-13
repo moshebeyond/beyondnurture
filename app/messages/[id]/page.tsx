@@ -90,7 +90,7 @@ function Thread() {
       .select("id, sender_id, body, created_at")
       .single();
     setBusy(false);
-    if (err || !data) return setError("Your message didn't send. Please try again.");
+    if (err || !data) return setError(err?.message?.startsWith("contact:") ? err.message.slice(8).trim() : "Your message didn't send. Please try again.");
     add(data as Msg);
     setText("");
   }
