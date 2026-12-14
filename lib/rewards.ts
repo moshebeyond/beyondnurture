@@ -1,6 +1,6 @@
 import { admin } from "@/lib/server";
 
-// Monthly loyalty cashback for caregivers. Hours are counted per calendar month (UTC).
+// Monthly loyalty bonus for caregivers. Hours are counted per calendar month (UTC).
 export const TIERS = [
   { hours: 10, pct: 1 },
   { hours: 25, pct: 2 },

@@ -10,7 +10,7 @@ const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text
 
 const BENEFITS: [string, string][] = [
   ["You keep 80%", "A flat 20% fee. Families pay no extra service fee on top of your price."],
-  ["Monthly cashback", "Earn 1% back at 10 hours a month, 2% at 25 and 3% at 40, on all that month's bookings. Cash out any time."],
+  ["Monthly rewards", "Work more, earn a bigger bonus: 1% at 10 hours a month, 2% at 25 and 3% at 40, on all that month's bookings. Withdraw any time."],
   ["Your own pricing, including for groups", "Set your hourly rate, how many children, pets or people it includes, and what each additional one costs."],
   ["Earn 3% on referrals, for life", "Get 3% of every booking made by a caregiver or family you refer."],
   ["Your details stay private", "Clients see your address and phone only after you accept a booking."],

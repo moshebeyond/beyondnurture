@@ -1,7 +1,7 @@
 import { admin } from "@/lib/server";
 import { computeMonth } from "@/lib/rewards";
 
-// Runs on the 5th. Locks in last month's cashback for every caregiver who earned a tier.
+// Runs on the 5th. Locks in last month's bonus for every caregiver who earned a tier.
 export async function GET() {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
