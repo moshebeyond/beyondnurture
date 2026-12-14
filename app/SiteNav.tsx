@@ -92,7 +92,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" width={40} height={40} className={`h-8 w-8 sm:h-10 sm:w-10 ${dark ? "rounded-lg bg-white p-0.5" : ""}`} />
-          Beyond Nurture
+          Nurtche
           {dark && <span className="ml-1 hidden rounded-full bg-[#F2A641] px-3 py-1 font-sans text-[12px] font-semibold uppercase tracking-wider text-[#412402] sm:inline">Caregiver mode</span>}
         </Link>
         <div className="flex items-center gap-4 text-[15px] font-medium sm:gap-7">

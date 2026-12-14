@@ -47,7 +47,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         off_session: true,
         confirm: true,
         transfer_group: b.id,
-        description: `Beyond Nurture booking ${b.id}`,
+        description: `Nurtche booking ${b.id}`,
         metadata: { booking_id: b.id },
       },
       { idempotencyKey: `charge-${b.id}` },

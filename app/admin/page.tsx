@@ -82,7 +82,7 @@ export default function Admin() {
         <div className="flex h-14 items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-3">
             <button className="rounded-lg bg-white/10 px-3 py-1.5 lg:hidden" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
-            <span className="font-display text-2xl">Beyond Nurture</span>
+            <span className="font-display text-2xl">Nurtche</span>
             <span className="rounded-full bg-[#E0662F] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider">Admin</span>
             <span className="hidden text-sm text-white/60 sm:inline">/ {current?.label}</span>
           </div>

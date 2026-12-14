@@ -37,7 +37,7 @@ function Banner({ b }: { b: B }) {
       {lay === "split" && (
         <div className="grid items-center gap-4 md:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[.2em]" style={{ color: b.accent }}>Beyond Nurture</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[.2em]" style={{ color: b.accent }}>Nurtche</p>
             <h2 className="mt-3 text-[36px] font-medium leading-[1.04] sm:text-[48px]" style={serif}>{b.h}</h2>
             <p className="mt-3 max-w-[460px] text-[17px] leading-relaxed" style={{ opacity: 0.85 }}>{b.s}</p>
             <span className="mt-5 inline-block rounded-full px-6 py-3 font-semibold text-white" style={{ background: b.accent }}>Find care near you</span>
@@ -48,7 +48,7 @@ function Banner({ b }: { b: B }) {
       )}
       {lay === "center" && (
         <div className="mx-auto max-w-3xl py-6 text-center">
-          <p className="text-[12px] font-semibold uppercase tracking-[.2em]" style={{ color: b.accent }}>Beyond Nurture</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[.2em]" style={{ color: b.accent }}>Nurtche</p>
           <h2 className="mt-3 text-[38px] font-medium leading-[1.04] sm:text-[56px]" style={serif}>{b.h}</h2>
           <p className="mx-auto mt-3 max-w-[520px] text-[18px] leading-relaxed" style={{ opacity: 0.85 }}>{b.s}</p>
           <span className="mt-6 inline-block rounded-full px-7 py-3 font-semibold text-white" style={{ background: b.accent }}>Get started</span>
@@ -56,7 +56,7 @@ function Banner({ b }: { b: B }) {
       )}
       {lay === "row" && (
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[.2em]" style={{ color: b.accent }}>Beyond Nurture</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[.2em]" style={{ color: b.accent }}>Nurtche</p>
           <h2 className="mt-3 max-w-2xl text-[36px] font-medium leading-[1.04] sm:text-[52px]" style={serif}>{b.h}</h2>
           <p className="mt-2 max-w-xl text-[17px]" style={{ opacity: 0.85 }}>{b.s}</p>
           <div className="mt-5 grid grid-cols-4 items-end gap-3">

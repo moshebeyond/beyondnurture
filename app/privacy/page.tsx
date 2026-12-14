@@ -1,12 +1,12 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "Privacy Policy – Beyond Nurture" };
+export const metadata = { title: "Privacy Policy – Nurtche" };
 
 export default function Privacy() {
   return (
     <PageShell title="Privacy Policy" intro="Last updated December 1, 2026">
       <p>
-        This policy explains what information Beyond Nurture (&quot;we&quot;, &quot;us&quot;) collects, how we use it and the choices you
+        This policy explains what information Nurtche (&quot;we&quot;, &quot;us&quot;) collects, how we use it and the choices you
         have. By using our website you agree to this policy.
       </p>
       <h2>Information we collect</h2>
@@ -34,7 +34,7 @@ export default function Privacy() {
       </ul>
       <h2>Who we share it with</h2>
       <p>
-        We do not sell your personal information. We share it only with service providers who help us run Beyond Nurture, such as
+        We do not sell your personal information. We share it only with service providers who help us run Nurtche, such as
         our hosting and database providers, and, as we launch them, our payment, identity-verification and background-check
         partners. They may use your information only to provide their services to us. We may also share information when the law
         requires it, to protect someone&apos;s safety, or in a business transfer.

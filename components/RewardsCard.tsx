@@ -32,7 +32,7 @@ export function RewardsCard() {
   return (
     <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><h2 className="font-display text-2xl">Rewards</h2><p className="text-sm text-[#5B6B5F]">Work more hours on Beyond Nurture, earn a bonus on every job that month.</p></div>
+        <div><h2 className="font-display text-2xl">Rewards</h2><p className="text-sm text-[#5B6B5F]">Work more hours on Nurtche, earn a bonus on every job that month.</p></div>
         <button onClick={() => setInfo(!info)} className="text-sm font-bold text-[#107C65] underline">How it works</button>
       </div>
       {info && (

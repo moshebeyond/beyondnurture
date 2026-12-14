@@ -19,7 +19,7 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
     // New: need help today
     <div key="today" className={`${shell} grid items-center gap-4 bg-[#DCEBF7] p-7 text-[#107C65] sm:p-12 md:grid-cols-[1.2fr_1fr]`}>
       <div>
-        <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#E0662F]">Beyond Nurture</p>
+        <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#E0662F]">Nurtche</p>
         <h1 className="mt-3 text-[40px] font-medium leading-[1.04] sm:text-[56px]" style={serif}>Need help today? Find it today.</h1>
         <p className="mt-3 max-w-[460px] text-[17px] leading-relaxed text-[#1E5E50]">See who&apos;s open right now, near you.</p>
         <a href="/providers" className="mt-5 inline-block rounded-full bg-[#E0662F] px-7 py-3 font-semibold text-white">Find care near you</a>
@@ -30,7 +30,7 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
 
     // New: three clicks
     <div key="clicks" className={`${shell} flex flex-col items-center justify-center bg-[#107C65] p-7 text-center text-white sm:p-12`}>
-      <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#FFB38A]">Beyond Nurture</p>
+      <p className="text-[13px] font-semibold uppercase tracking-[.2em] text-[#FFB38A]">Nurtche</p>
       <h2 className="mt-3 max-w-3xl text-[38px] font-medium leading-[1.04] sm:text-[58px]" style={serif}>From &ldquo;I need help&rdquo; to &ldquo;booked&rdquo; in three clicks.</h2>
       <p className="mt-3 max-w-[520px] text-[18px] leading-relaxed text-white/90">Choose a service, a time, and a caregiver.</p>
       <a href="/providers" className="mt-6 inline-block rounded-full bg-[#E0662F] px-8 py-3 font-semibold text-white">Get started</a>

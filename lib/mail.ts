@@ -1,5 +1,5 @@
 // Resend helpers (receiving + sending). Keys come from env, never from code.
-export const MAIL_FROM = process.env.MAIL_FROM ?? "Beyond Nurture <hello@beyondnurture.com>";
+export const MAIL_FROM = process.env.MAIL_FROM ?? "Nurtche <hello@beyondnurture.com>";
 
 export function htmlToText(html: string) {
   return html

@@ -164,7 +164,7 @@ export default function Home() {
       <section className="bg-[#FBF8F2] text-[#26332B]">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:px-16">
           <h2 className="text-center text-[34px] font-medium text-[#107C65] sm:text-[40px]" style={serif}>
-            Why families choose Beyond Nurture
+            Why families choose Nurtche
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-[#3E4D43]">
             Care from people in your neighbourhood, with the safeguards that make it easy to say yes.

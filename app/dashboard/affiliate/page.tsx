@@ -95,8 +95,8 @@ export default function Affiliate() {
           <>
             <p className="mt-3 text-[#5B6B5F] print:hidden">
               Put your sticker on your car. When someone scans it and signs up as a customer, they are linked to you. You earn
-              commission when their bookings are completed: currently 20% of Beyond Nurture&apos;s fee, on every booking they
-              complete, for as long as they use Beyond Nurture. Payouts start once payments go live.
+              commission when their bookings are completed: currently 20% of Nurtche&apos;s fee, on every booking they
+              complete, for as long as they use Nurtche. Payouts start once payments go live.
             </p>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-3 print:hidden">
@@ -108,7 +108,7 @@ export default function Affiliate() {
             <h2 className="mt-8 text-2xl font-extrabold print:hidden">Your bumper sticker</h2>
             <div className="sticker mt-3 flex aspect-[11.5/3] w-full items-center gap-[3%] overflow-hidden rounded-2xl bg-[#107C65] p-[2.5%] text-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {qr && <img src={qr} alt="QR code to join Beyond Nurture" className="h-full rounded-xl bg-white p-[1%]" />}
+              {qr && <img src={qr} alt="QR code to join Nurtche" className="h-full rounded-xl bg-white p-[1%]" />}
               <div className="min-w-0 flex-1">
                 <p className="text-[clamp(14px,3.4vw,44px)] font-semibold leading-tight" style={{ fontFamily: "var(--font-display), serif" }}>Need trusted care nearby?</p>
                 <p className="mt-[1%] text-[clamp(11px,2vw,26px)] text-[#FF9B6B]">Scan to book a verified neighbour in under 2 minutes.</p>
@@ -117,7 +117,7 @@ export default function Affiliate() {
             </div>
             <div className="mt-3 flex flex-wrap gap-2 print:hidden">
               <button onClick={() => window.print()} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Print sticker</button>
-              {qr && <a href={qr} download={`beyond-nurture-qr-${code}.png`} className="rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">Download QR code</a>}
+              {qr && <a href={qr} download={`nurtche-qr-${code}.png`} className="rounded-full border border-[#107C65] px-5 py-2 font-semibold text-[#107C65]">Download QR code</a>}
             </div>
             <p className="mt-2 text-sm text-[#5B6B5F] print:hidden">Printing gives an 11.5 x 3 inch bumper-sticker layout. Send the file to a sticker printer for weatherproof vinyl.</p>
 

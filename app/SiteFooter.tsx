@@ -10,7 +10,7 @@ export default function SiteFooter() {
     <footer className="bg-[#1F3A30] px-5 py-8 text-sm text-white/80 sm:px-16">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
         <span style={{ fontFamily: "var(--font-display), serif" }} className="text-lg text-white">
-          Beyond Nurture
+          Nurtche
         </span>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <Link href="/providers">Find care</Link>
@@ -21,7 +21,7 @@ export default function SiteFooter() {
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </div>
-        <span>© 2026 Beyond Nurture</span>
+        <span>© 2026 Nurtche</span>
       </div>
     </footer>
   );

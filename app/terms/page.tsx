@@ -1,17 +1,17 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "Terms of Service – Beyond Nurture" };
+export const metadata = { title: "Terms of Service – Nurtche" };
 
 export default function Terms() {
   return (
     <PageShell title="Terms of Service" intro="Last updated December 1, 2026">
       <p>
-        These terms govern your use of Beyond Nurture (&quot;we&quot;, &quot;us&quot;). By creating an account or using the site you agree to
+        These terms govern your use of Nurtche (&quot;we&quot;, &quot;us&quot;). By creating an account or using the site you agree to
         them. If you do not agree, please do not use the site.
       </p>
       <h2>1. What we are</h2>
       <p>
-        Beyond Nurture is an online marketplace that connects people who need care (&quot;customers&quot;) with independent caregivers.
+        Nurtche is an online marketplace that connects people who need care (&quot;customers&quot;) with independent caregivers.
         We are not a party to the agreement between a customer and a caregiver, and we do not provide care ourselves. Caregivers
         are independent contractors, not our employees or agents.
       </p>
@@ -35,12 +35,12 @@ export default function Terms() {
       </ul>
       <h2>5. Fees, taxes and payments</h2>
       <p>
-        Beyond Nurture keeps a 20% service fee from the caregiver&apos;s price. Customers pay the caregiver&apos;s price plus any sales tax
+        Nurtche keeps a 20% service fee from the caregiver&apos;s price. Customers pay the caregiver&apos;s price plus any sales tax
         that applies. Payments are handled by a third-party payment provider and are released to the caregiver after the job is marked complete
         or 36 hours after it ends. We may hold or delay a payment while we review a problem, and we may apply extra holds to
         new customers.
       </p>
-      <h2>6. Keep it on Beyond Nurture</h2>
+      <h2>6. Keep it on Nurtche</h2>
       <p>
         Please do not use the site to meet people and then arrange payment elsewhere to avoid fees. Doing so may lead to
         suspension.
@@ -69,7 +69,7 @@ export default function Terms() {
       </p>
       <h2>11. Limit of liability</h2>
       <p>
-        To the fullest extent the law allows, Beyond Nurture is not liable for indirect, incidental or consequential damages, and
+        To the fullest extent the law allows, Nurtche is not liable for indirect, incidental or consequential damages, and
         our total liability for any claim relating to the site is limited to the fees we received for the booking at issue.
         Nothing here limits liability that cannot be limited by law.
       </p>

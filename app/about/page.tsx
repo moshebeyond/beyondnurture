@@ -1,12 +1,12 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "About – Beyond Nurture" };
+export const metadata = { title: "About – Nurtche" };
 
 export default function About() {
   return (
-    <PageShell title="About Beyond Nurture" intro="A neighbourhood marketplace for the people and pets you care about most.">
+    <PageShell title="About Nurtche" intro="A neighbourhood marketplace for the people and pets you care about most.">
       <p>
-        Beyond Nurture connects people who need care with trusted caregivers who live nearby. We offer pet sitting, housekeeping,
+        Nurtche connects people who need care with trusted caregivers who live nearby. We offer pet sitting, housekeeping,
         babysitting and senior assistance, and one account lets you both book care and give care.
       </p>
       <h2>Why we built it</h2>

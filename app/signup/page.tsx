@@ -99,7 +99,7 @@ export default function SignUp() {
           <form onSubmit={submit} className="mt-6 grid gap-4">
             <p className="text-sm text-[#5B6B5F]">One account for everything. Book care any time, and become a caregiver later from the menu if you want to give care too.</p>
             {ref && (
-              <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">You were invited by a Beyond Nurture caregiver.</p>
+              <p className="rounded-xl bg-white px-4 py-3 text-sm text-[#5B6B5F]">You were invited by a Nurtche caregiver.</p>
             )}
             <label className="grid gap-1 font-semibold">Full name
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />

@@ -293,7 +293,7 @@ export default function Dashboard() {
             <Link href="/dashboard?view=caregiver" className="font-display flex min-w-0 items-center gap-2 text-lg sm:text-2xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="" className="h-8 w-8 shrink-0 rounded-lg bg-white p-0.5" />
-              <span className="truncate">Beyond Nurture <span className="text-[#FFB347]">Caregivers</span></span>
+              <span className="truncate">Nurtche <span className="text-[#FFB347]">Caregivers</span></span>
             </Link>
             <div className="relative" data-profile-menu>
               <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
@@ -393,7 +393,7 @@ export default function Dashboard() {
                         <label className="mt-4 flex items-center gap-2 text-2xl font-bold">$
                           <input autoFocus className="w-32 rounded-xl border border-[#D9DFCB] px-4 py-3 text-2xl" inputMode="decimal" value={lrate} onChange={(e) => setLrate(e.target.value.replace(/[^\d.]/g, ""))} /> / hour
                         </label>
-                        <p className="mt-2 text-sm text-[#5B6B5F]">Between $5 and $500. Beyond Nurture keeps a 20% fee from each job.</p>
+                        <p className="mt-2 text-sm text-[#5B6B5F]">Between $5 and $500. Nurtche keeps a 20% fee from each job.</p>
                       </>
                     )}
                     {wiz === 2 && (
@@ -522,7 +522,7 @@ export default function Dashboard() {
                       [listings.length > 0, "Create a listing", "listings"],
                       [idOk, "Verify your ID", "settings"],
                       [!!pay?.payoutsEnabled, "Set up payouts", "settings"],
-                      [provider!.status === "approved", "Approved by Beyond Nurture", "overview"],
+                      [provider!.status === "approved", "Approved by Nurtche", "overview"],
                     ] as [boolean, string, typeof tab][]).map(([done, label, t]) => (
                       <li key={label}>
                         <button onClick={() => go(t)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[#F3F7F3]">

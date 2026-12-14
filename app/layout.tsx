@@ -18,7 +18,7 @@ const bodyFont = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Beyond Nurture – trusted care, close to home",
+  title: "Nurtche – trusted care, close to home",
   description:
     "Book verified neighbours for pet sitting, housekeeping, babysitting and senior assistance.",
 };

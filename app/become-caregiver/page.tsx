@@ -62,7 +62,7 @@ export default function BecomeCaregiver() {
         <SiteNav />
         <section className="mx-auto max-w-2xl px-6 py-10">
           <h1 className="text-4xl font-extrabold">Care for others. Keep more of what you earn.</h1>
-          <p className="mt-2 text-[#5B6B5F]">Here is what you get as a Beyond Nurture caregiver.</p>
+          <p className="mt-2 text-[#5B6B5F]">Here is what you get as a Nurtche caregiver.</p>
           <ul className="mt-6 grid gap-3">
             {BENEFITS.map(([t, d]) => (
               <li key={t} className="rounded-2xl border border-[#D9DFCB] bg-white p-4">
