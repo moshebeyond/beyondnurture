@@ -15,13 +15,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
   const { data: bk } = await admin.from("bookings").select("id, customer_id, provider_id, starts_at, status, payment_status, payout_hold").eq("id", id).maybeSingle();
   if (!bk || bk.customer_id !== user.id) return Response.json({ error: "Booking not found." }, { status: 404 });
-  if (bk.payment_status !== "paid") return Response.json({ error: "This booking's payment has already been settled. Please email hello@beyondnurture.com." }, { status: 409 });
+  if (bk.payment_status !== "paid") return Response.json({ error: "This booking's payment has already been settled. Please email hello@nurtche.com." }, { status: 409 });
   if (!["confirmed", "completed"].includes(bk.status)) return Response.json({ error: "Only a booked job can be reported." }, { status: 409 });
   if (new Date(bk.starts_at).getTime() > Date.now()) return Response.json({ error: "You can report a problem once the job has started." }, { status: 409 });
   if (bk.payout_hold) return Response.json({ ok: true }); // already reported
 
   await admin.from("bookings").update({ payout_hold: true, problem_at: new Date().toISOString() }).eq("id", id);
   await admin.from("reports").insert({ reporter_id: user.id, reported_id: bk.provider_id, booking_id: id, reason: `Booking problem: ${reason}`, details: details || null });
-  await notifyAdmins(`Booking problem: ${reason}`, `A customer reported a problem on a booking. The caregiver's payout is on hold.\n\n${details || "No details."}\n\nDecide in the admin portal, Reports tab: https://beyondnurture.com/admin?tab=reports`).catch(() => {});
+  await notifyAdmins(`Booking problem: ${reason}`, `A customer reported a problem on a booking. The caregiver's payout is on hold.\n\n${details || "No details."}\n\nDecide in the admin portal, Reports tab: https://nurtche.com/admin?tab=reports`).catch(() => {});
   return Response.json({ ok: true });
 }

@@ -8,7 +8,7 @@ import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 
-const SITE = "https://beyondnurture.com";
+const SITE = "https://nurtche.com";
 
 type StickerOrder = { id: string; quantity: number; status: string; created_at: string; city: string };
 type Commission = { id: string; amount_cents: number; status: string; created_at: string };
@@ -112,7 +112,7 @@ export default function Affiliate() {
               <div className="min-w-0 flex-1">
                 <p className="text-[clamp(14px,3.4vw,44px)] font-semibold leading-tight" style={{ fontFamily: "var(--font-display), serif" }}>Need trusted care nearby?</p>
                 <p className="mt-[1%] text-[clamp(11px,2vw,26px)] text-[#FF9B6B]">Scan to book a verified neighbour in under 2 minutes.</p>
-                <p className="mt-[1.5%] text-[clamp(10px,1.7vw,22px)]">beyondnurture.com</p>
+                <p className="mt-[1.5%] text-[clamp(10px,1.7vw,22px)]">nurtche.com</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2 print:hidden">

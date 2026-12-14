@@ -368,7 +368,7 @@ export async function POST(req: Request) {
         const inReplyTo = str(body.in_reply_to) || null;
         const r = await sendMail({ to, subject, text, inReplyTo });
         if (!r.ok) return fail(r.error);
-        await admin.from("mailbox").insert({ direction: "out", external_id: r.id || null, in_reply_to: inReplyTo, from_addr: "hello@beyondnurture.com", to_addr: to, subject, body_text: text, is_read: true });
+        await admin.from("mailbox").insert({ direction: "out", external_id: r.id || null, in_reply_to: inReplyTo, from_addr: "hello@nurtche.com", to_addr: to, subject, body_text: text, is_read: true });
         await log("mailbox_send", to, { subject });
         return ok();
       }

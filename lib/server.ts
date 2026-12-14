@@ -13,7 +13,7 @@ export function siteOrigin(req: Request) {
   const o = req.headers.get("origin");
   if (o && /^https:\/\/([a-z0-9-]+\.)*(beyondnurture\.com|nurtche\.com|vercel\.app)$/.test(o)) return o;
   if (o && /^http:\/\/localhost:\d+$/.test(o)) return o;
-  return "https://beyondnurture.com";
+  return "https://nurtche.com";
 }
 
 export async function getUser(req: Request) {

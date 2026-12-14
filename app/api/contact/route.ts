@@ -16,8 +16,8 @@ export async function POST(req: Request) {
   if ((count ?? 0) >= 5) return Response.json({ error: "Too many messages. Please try again later." }, { status: 429 });
 
   const subject = `[Contact form] ${topic}`;
-  const { error } = await admin.from("mailbox").insert({ direction: "in", from_addr: `${name.replace(/[<>"]/g, "")} <${email}>`, to_addr: "hello@beyondnurture.com", subject, body_text: message });
+  const { error } = await admin.from("mailbox").insert({ direction: "in", from_addr: `${name.replace(/[<>"]/g, "")} <${email}>`, to_addr: "hello@nurtche.com", subject, body_text: message });
   if (error) return Response.json({ error: "Could not save." }, { status: 500 });
-  await notifyAdmins(`New contact form message: ${topic}`, `From: ${name} <${email}>\n\n${message.slice(0, 500)}\n\nRead and reply: https://beyondnurture.com/admin?tab=mailbox`);
+  await notifyAdmins(`New contact form message: ${topic}`, `From: ${name} <${email}>\n\n${message.slice(0, 500)}\n\nRead and reply: https://nurtche.com/admin?tab=mailbox`);
   return Response.json({ ok: true });
 }

@@ -279,7 +279,7 @@ export function Mailbox({ toast, refreshBadges }: Pick<Props, "toast"> & { refre
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-4xl">Email <span className="text-xl text-[#5B6B5F]">hello@beyondnurture.com</span></h1>
+        <h1 className="font-display text-4xl">Email <span className="text-xl text-[#5B6B5F]">hello@nurtche.com</span></h1>
         <Btn tone="main" onClick={() => setCompose({ to: "", subject: "", inReplyTo: null })}>New email</Btn>
       </div>
       <Loading error={error} loading={loading && !data} />

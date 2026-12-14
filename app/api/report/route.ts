@@ -21,13 +21,13 @@ export async function POST(req: Request) {
     admin.from("reports").select("id", { count: "exact", head: true }).eq("reporter_id", user.id).gte("created_at", new Date(Date.now() - 86400e3).toISOString()),
   ]);
   if (!(c1 || c2)) return Response.json({ error: "You can only report someone you have messaged or booked." }, { status: 403 });
-  if ((c3 ?? 0) >= 10) return Response.json({ error: "Too many reports today. Please email hello@beyondnurture.com." }, { status: 429 });
+  if ((c3 ?? 0) >= 10) return Response.json({ error: "Too many reports today. Please email hello@nurtche.com." }, { status: 429 });
 
   const { error } = await admin.from("reports").insert({
     reporter_id: user.id, reported_id: reported, reason, details: details || null,
     booking_id: b.booking_id || null, conversation_id: b.conversation_id || null,
   });
   if (error) { console.error("report insert failed:", error.message); return Response.json({ error: "Could not send your report." }, { status: 500 }); }
-  await notifyAdmins(`New report: ${reason}`, `A user filed a report (${reason}).\n\n${details || "No details."}\n\nOpen the admin portal, Reports tab: https://beyondnurture.com/admin?tab=reports`).catch(() => {});
+  await notifyAdmins(`New report: ${reason}`, `A user filed a report (${reason}).\n\n${details || "No details."}\n\nOpen the admin portal, Reports tab: https://nurtche.com/admin?tab=reports`).catch(() => {});
   return Response.json({ ok: true });
 }

@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   const { data: inserted, error } = await admin.from("mailbox").upsert(row, { onConflict: "external_id", ignoreDuplicates: true }).select("id");
   if (error) return Response.json({ error: "Could not save." }, { status: 500 });
   if (inserted && inserted.length > 0) {
-    await notifyAdmins(`New email: ${row.subject || "(no subject)"}`, `From: ${row.from_addr}\n\n${row.body_text.slice(0, 500)}\n\nRead and reply: https://beyondnurture.com/admin?tab=mailbox`);
+    await notifyAdmins(`New email: ${row.subject || "(no subject)"}`, `From: ${row.from_addr}\n\n${row.body_text.slice(0, 500)}\n\nRead and reply: https://nurtche.com/admin?tab=mailbox`);
   }
   return Response.json({ ok: true });
 }
