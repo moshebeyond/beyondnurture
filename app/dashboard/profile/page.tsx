@@ -50,18 +50,34 @@ export default function ProfileEditor() {
     })();
   }, [router]);
 
+  // Shrinks any photo (including big phone pictures) to a 800px JPEG so it always fits and loads fast.
+  async function shrink(file: File): Promise<Blob> {
+    const bmp = await createImageBitmap(file);
+    const side = Math.min(bmp.width, bmp.height);
+    const out = Math.min(800, side);
+    const c = document.createElement("canvas");
+    c.width = out; c.height = out;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
+    return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", 0.85));
+  }
+
   async function uploadPhoto(file: File) {
     setError("");
     setMsg("");
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setError("Please choose a JPG, PNG or WebP image.");
-    if (file.size > 2 * 1024 * 1024) return setError("Please choose an image under 2 MB.");
     setBusy(true);
-    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const path = `${uid}/avatar.${ext}`;
-    const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type });
+    let blob: Blob;
+    try {
+      blob = await shrink(file);
+    } catch {
+      setBusy(false);
+      return setError("We couldn't read that picture. Please choose a JPG, PNG or WebP photo.");
+    }
+    const path = `${uid}/avatar.jpg`;
+    const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
     if (upErr) {
       setBusy(false);
-      return setError("The photo didn't upload. Please try again.");
+      return setError(`The photo didn't upload (${upErr.message}). Please try again.`);
     }
     const url = `${supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
     const { error: dbErr } = await supabase.from("provider_profiles").update({ photo_url: url }).eq("id", uid);
@@ -123,8 +139,8 @@ export default function ProfileEditor() {
                 </div>
               )}
               <label className="grid min-w-0 flex-1 gap-1 font-semibold">Profile photo
-                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])} className="w-full min-w-0 text-sm font-normal" />
-                <span className="break-words text-xs font-normal text-[#5B6B5F]">JPG, PNG or WebP, up to 2 MB. A clear face photo works best.</span>
+                <input type="file" accept="image/*" disabled={busy} onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])} className="w-full min-w-0 text-sm font-normal" />
+                <span className="break-words text-xs font-normal text-[#5B6B5F]">Any photo works. We crop it to a square. A clear face photo works best.</span>
               </label>
             </div>
 
