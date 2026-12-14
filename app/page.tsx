@@ -155,8 +155,8 @@ export default function Home() {
       {/* Trust strip */}
       <section className="bg-[#107C65] text-[#EFE8D8]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 px-5 py-5 text-[15px] font-medium sm:flex-row sm:gap-12">
-          <span>• Verified &amp; background-checked</span>
-          <span>• Honest ratings &amp; reply times</span>
+          <span>• No subscription, pay when they accept</span>
+          <span>• Payments held until the job is done</span>
         </div>
       </section>
 
@@ -171,11 +171,12 @@ export default function Home() {
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-5">
             {[
-              ["Verified caregivers", "Every caregiver undergoes an in-depth criminal background check and identity verification.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
-              ["Pay only when they accept", "Sending a request costs nothing. Your card is charged only once the caregiver says yes.", "M3 7h18v10H3z M3 11h18 M7 15h3"],
-              ["Book the time you need", "Pick a day on the calendar, then a start and end time. You only see times the caregiver is really free.", "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"],
-              ["Paid when the job is done", "Caregivers are paid after you mark the job complete, so everyone knows the work was finished.", "M5 12.5l4.5 4.5L19 7.5"],
-              ["Honest ratings and replies", "Real reviews and average reply times on every profile, and you can message a caregiver before you book.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
+              ["Pay only when they accept", "No subscription and no booking fee up front. Your card is charged only once a caregiver says yes.", "M3 7h18v10H3z M3 11h18 M7 15h3"],
+              ["One place for all your care", "Senior care, babysitting, pet sitting and housekeeping on one account, with one set of saved addresses.", "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"],
+              ["Your money is protected", "Caregivers are paid after the job. If something goes wrong, report a problem and we pause the payout while we review it.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
+              ["Clear prices for more than one", "See what the hourly rate includes and exactly what each additional child, pet or person costs, before you book.", "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"],
+              ["Your address stays private", "Caregivers see where to go only after they accept, and it is hidden again once the job is done.", "M5 11l7-6 7 6v8H5z M10 19v-5h4v5"],
+              ["Verified caregivers", "Every caregiver verifies their identity. Criminal background checks are coming soon and will show as a badge on profiles.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
             ].map(([title, text, d]) => (
               <div key={title} className="w-full rounded-3xl border border-[#D9DFCB] bg-white p-6 sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] shadow-[0_12px_24px_-18px_rgba(18,65,63,.5)] transition hover:-translate-y-1 hover:border-[#107C65]">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E3F1EA]">
