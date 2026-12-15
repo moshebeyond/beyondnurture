@@ -19,7 +19,9 @@ export async function fetchReceived(id: string) {
   return (await r.json()) as { html?: string | null; text?: string | null; from?: string; to?: string[]; subject?: string; message_id?: string };
 }
 
-export async function sendMail(p: { to: string; subject: string; text: string; inReplyTo?: string | null }) {
+export type MailFile = { filename: string; content: string }; // content = base64
+
+export async function sendMail(p: { to: string; subject: string; text: string; inReplyTo?: string | null; attachments?: MailFile[] }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false as const, error: "RESEND_API_KEY isn't set yet." };
   const r = await fetch("https://api.resend.com/emails", {
@@ -30,6 +32,7 @@ export async function sendMail(p: { to: string; subject: string; text: string; i
       to: [p.to],
       subject: p.subject,
       text: p.text,
+      ...(p.attachments?.length ? { attachments: p.attachments } : {}),
       ...(p.inReplyTo ? { headers: { "In-Reply-To": p.inReplyTo, References: p.inReplyTo } } : {}),
     }),
   });

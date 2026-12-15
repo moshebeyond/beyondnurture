@@ -366,10 +366,17 @@ export async function POST(req: Request) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return fail("Enter a valid email address.");
         if (!subject || !text) return fail("Add a subject and a message.");
         const inReplyTo = str(body.in_reply_to) || null;
-        const r = await sendMail({ to, subject, text, inReplyTo });
+        const raw = Array.isArray(body.attachments) ? (body.attachments as unknown[]) : [];
+        const attachments = raw.slice(0, 10).map((a) => {
+          const o = (a ?? {}) as Record<string, unknown>;
+          return { filename: str(o.filename).replace(/[\\/]/g, "_").slice(0, 150), content: str(o.content) };
+        }).filter((a) => a.filename && /^[A-Za-z0-9+/=]+$/.test(a.content));
+        if (attachments.reduce((n, a) => n + a.content.length, 0) > 4_000_000) return fail("Attachments are too big. Keep them under 3 MB total.");
+        const r = await sendMail({ to, subject, text, inReplyTo, attachments });
         if (!r.ok) return fail(r.error);
-        await admin.from("mailbox").insert({ direction: "out", external_id: r.id || null, in_reply_to: inReplyTo, from_addr: "hello@nurtche.com", to_addr: to, subject, body_text: text, is_read: true });
-        await log("mailbox_send", to, { subject });
+        const saved = attachments.length ? `${text}\n\n[Attached: ${attachments.map((a) => a.filename).join(", ")}]` : text;
+        await admin.from("mailbox").insert({ direction: "out", external_id: r.id || null, in_reply_to: inReplyTo, from_addr: "hello@nurtche.com", to_addr: to, subject, body_text: saved, is_read: true });
+        await log("mailbox_send", to, { subject, files: attachments.length });
         return ok();
       }
       case "mailbox_delete": {

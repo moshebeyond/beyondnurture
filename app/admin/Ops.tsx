@@ -324,11 +324,24 @@ function Compose({ init, onClose, onSent }: { init: { to: string; subject: strin
   const [to, setTo] = useState(init.to);
   const [subject, setSubject] = useState(init.subject);
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<{ filename: string; content: string; size: number }[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const MAX = 3 * 1024 * 1024;
+  const pick = async (list: FileList | null) => {
+    if (!list) return;
+    const next = [...files];
+    for (const f of Array.from(list)) {
+      if (next.reduce((n, x) => n + x.size, 0) + f.size > MAX) { setErr("Attachments are too big. Keep them under 3 MB total."); break; }
+      const buf = new Uint8Array(await f.arrayBuffer());
+      let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+      next.push({ filename: f.name, content: btoa(bin), size: f.size });
+    }
+    setFiles(next);
+  };
   const send = async () => {
     setBusy(true); setErr("");
-    const r = await adminApi("mailbox_send", { to, subject, text, in_reply_to: init.inReplyTo });
+    const r = await adminApi("mailbox_send", { to, subject, text, in_reply_to: init.inReplyTo, attachments: files.map(({ filename, content }) => ({ filename, content })) });
     setBusy(false);
     if (r.ok) onSent(); else setErr(r.data.error ?? "Couldn't send.");
   };
@@ -338,6 +351,13 @@ function Compose({ init, onClose, onSent }: { init: { to: string; subject: strin
         <label className="grid gap-1 text-sm font-semibold">To<input className={field} value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <label className="grid gap-1 text-sm font-semibold">Subject<input className={field} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <label className="grid gap-1 text-sm font-semibold">Message<textarea className={field} rows={10} value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <div className="grid gap-2">
+          <label className="inline-flex w-fit cursor-pointer rounded-lg border border-[#D5DFD6] bg-white px-3 py-1.5 text-sm font-semibold">Attach files<input type="file" multiple className="hidden" onChange={(e) => { setErr(""); pick(e.target.files); e.target.value = ""; }} /></label>
+          {files.map((f, i) => (
+            <p key={i} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-1.5 text-sm"><span className="truncate">{f.filename} <span className="text-[#5B6B5F]">({Math.max(1, Math.round(f.size / 1024))} KB)</span></span><button type="button" className="font-semibold text-[#B4421A]" onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button></p>
+          ))}
+          <p className="text-xs text-[#5B6B5F]">Up to 3 MB total.</p>
+        </div>
         {err && <p role="alert" className="text-red-700">{err}</p>}
         <div className="flex gap-2"><Btn tone="main" disabled={busy} onClick={send}>{busy ? "Sending..." : "Send"}</Btn><Btn onClick={onClose}>Cancel</Btn></div>
       </div>
