@@ -252,7 +252,7 @@ function BookInner() {
                 {videoUrl && <video src={videoUrl} controls preload="metadata" playsInline className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
                 <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "This caregiver hasn't added a description yet."}</p>
                 <div className="mt-4 grid gap-2 text-[15px] sm:grid-cols-2">
-                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Identity verified</p>
+                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Reviewed and approved by Nurtche</p>
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Free cancellation up to {provider.cancel_hours} hr before</p>
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Charged only when they accept</p>
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Message before you book</p>

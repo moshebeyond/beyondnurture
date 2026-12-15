@@ -4,7 +4,7 @@ export const metadata = { title: "FAQ – Nurtche" };
 
 const QA: [string, string][] = [
   ["How fast can I book?", "You can send a booking request in under two minutes: pick a service, city, date and time, choose a caregiver and send the request. Many caregivers reply within minutes, and their average reply time is shown on their card."],
-  ["How are caregivers vetted?", "Every caregiver is reviewed before they appear on the site. Identity verification and a background check are completed before a caregiver takes bookings. Screening reduces risk but cannot guarantee anyone's conduct, so please also read reviews and message caregivers before you book."],
+  ["How are caregivers vetted?", "Every caregiver is reviewed before they appear on the site. We are rolling out background checks, which include identity verification, and they will show as a badge on caregiver profiles. Screening reduces risk but cannot guarantee anyone's conduct, so please also read reviews and message caregivers before you book."],
   ["When am I charged?", "You are charged when the caregiver accepts your booking, not when you send the request. You can cancel a request at any time before it is accepted."],
   ["Can I cancel?", "Yes. After a caregiver accepts, you can cancel free up to the number of hours before the job that the caregiver sets (shown on their card and when you book). After that the booking can no longer be cancelled online."],
   ["When do caregivers get paid?", "Caregivers are paid when the customer marks the job complete, or automatically 36 hours after the job ends. New customers may have an extra hold on their first booking."],

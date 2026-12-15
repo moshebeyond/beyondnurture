@@ -176,7 +176,7 @@ export default function Home() {
               ["Your money is protected", "Caregivers are paid after the job. If something goes wrong, report a problem and we pause the payout while we review it.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
               ["Clear prices for more than one", "See what the hourly rate includes and exactly what each additional child, pet or person costs, before you book.", "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"],
               ["Your address stays private", "Caregivers see where to go only after they accept, and it is hidden again once the job is done.", "M5 11l7-6 7 6v8H5z M10 19v-5h4v5"],
-              ["Verified caregivers", "Every caregiver verifies their identity. Criminal background checks are coming soon and will show as a badge on profiles.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
+              ["Approved caregivers", "Every caregiver is reviewed and approved by us before they appear. Criminal background checks are coming soon and will show as a badge on profiles.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
             ].map(([title, text, d]) => (
               <div key={title} className="w-full rounded-3xl border border-[#D9DFCB] bg-white p-6 sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] shadow-[0_12px_24px_-18px_rgba(18,65,63,.5)] transition hover:-translate-y-1 hover:border-[#107C65]">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E3F1EA]">

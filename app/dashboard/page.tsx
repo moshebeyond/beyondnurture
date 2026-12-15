@@ -85,7 +85,6 @@ export default function Dashboard() {
   const [lbusy, setLbusy] = useState(false);
   const [zip, setZip] = useState("");
   const [lmsg, setLmsg] = useState("");
-  const [idStatus, setIdStatus] = useState<string>("");
   const [error, setError] = useState("");
   const [view, setView] = useState<"seeker" | "caregiver">("seeker");
   const [ready, setReady] = useState(false);
@@ -227,7 +226,6 @@ export default function Dashboard() {
       // Stripe checks are slow: run them in the background instead of holding the page back.
       const sid = new URLSearchParams(window.location.search).get("session_id");
       callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay(r.data as NonNullable<typeof pay>); }).finally(() => setPayChecking(false));
-      if (pp) callApi<{ status: string }>("/api/stripe/identity/sync", {}).then((idr) => { if (idr.ok) setIdStatus(idr.data.status); });
       if (window.location.search) window.history.replaceState(null, "", `/dashboard?view=caregiver${tq === "requests" || tq === "listings" || tq === "settings" ? `&tab=${tq}` : qs.get("idv") || qs.get("connect") ? "&tab=settings" : ""}`);
       setLoading(false);
     })();
@@ -250,7 +248,7 @@ export default function Dashboard() {
     if (profile) await load(uid);
   }
 
-  async function openStripe(path: "/api/stripe/connect" | "/api/stripe/card" | "/api/stripe/identity") {
+  async function openStripe(path: "/api/stripe/connect" | "/api/stripe/card") {
     setError("");
     setPayBusy(true);
     const r = await callApi<{ url?: string }>(path);
@@ -279,7 +277,6 @@ export default function Dashboard() {
   if (provider) cgCache.me = { name: provider.display_name, photo: provider.photo_url ?? null };
   const meName = provider?.display_name ?? cgCache.me?.name ?? "";
   const mePhoto = provider ? provider.photo_url : cgCache.me?.photo ?? null;
-  const idOk = !!(idStatus === "verified" || provider?.id_verified);
   const pend = mine.filter((b) => b.status === "requested").length;
   function go(t: typeof tab) { setTab(t); setWiz(null); setLmsg(""); window.history.replaceState(null, "", `/dashboard?view=caregiver&tab=${t}`); }
   const nav: [typeof tab, string, string][] = [["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"], ["requests", `Requests${pend ? ` (${pend})` : ""}`, "M4 5h16v12H8l-4 4V5z"], ["listings", "My listings", "M4 6h16M4 12h16M4 18h10"], ["settings", "Settings", "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3"]];
@@ -520,7 +517,6 @@ export default function Dashboard() {
                   <ul className="mt-3 grid gap-2">
                     {([
                       [listings.length > 0, "Create a listing", "listings"],
-                      [idOk, "Verify your ID", "settings"],
                       [!!pay?.payoutsEnabled, "Set up payouts", "settings"],
                       [provider!.status === "approved", "Approved by Nurtche", "overview"],
                     ] as [boolean, string, typeof tab][]).map(([done, label, t]) => (
@@ -563,18 +559,8 @@ export default function Dashboard() {
                   </Link>
                 </div>
 
-                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Verification and payments</p>
+                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Payments</p>
                 <div className="mt-2 divide-y divide-[#DCE6DE] border-y border-[#DCE6DE]">
-                  <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
-                    <div><p className="font-semibold">ID verification</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Photo ID and a selfie. About 2 minutes.</p></div>
-                    {(idStatus === "verified" || provider?.id_verified) ? (
-                      <><p className="text-sm font-semibold text-[#107C65]">Verified. Customers see a verified badge.</p><span /></>
-                    ) : idStatus === "processing" ? (
-                      <><p className="text-sm text-[#5B6B5F]">We are checking your ID. Refresh in a few minutes.</p><span /></>
-                    ) : (
-                      <><span /><button disabled={payBusy} onClick={() => openStripe("/api/stripe/identity")} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{idStatus === "requires_input" ? "Try again" : "Verify my ID"}</button></>
-                    )}
-                  </div>
                   <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
                     <div><p className="font-semibold">Payouts</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Where we send your earnings.</p></div>
                     {payChecking ? (
