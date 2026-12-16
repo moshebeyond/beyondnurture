@@ -22,7 +22,7 @@ type Provider = {
   travel_radius_miles: number;
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
-type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number };
+type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours?: number };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
@@ -111,7 +111,7 @@ function BookInner() {
       setProvider(data as Provider | null);
       const { data: ls } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count")
+        .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count, min_notice_hours")
         .eq("provider_id", id)
         .order("hourly_rate");
       const lst = (ls ?? []) as Listing[];
@@ -208,6 +208,8 @@ function BookInner() {
       return setError(
         err.message.startsWith("blocked")
           ? "You can't book this caregiver."
+          : err.message.startsWith("too soon")
+          ? "This caregiver needs more notice for that time. Please choose a later time."
           : err.message.includes("not available")
           ? "That caregiver isn't available at that time. Please check their hours below."
           : "We couldn't send your request. Please try again.",
@@ -273,7 +275,7 @@ function BookInner() {
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
             <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
-              <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} noticeHours={Number(chosen?.min_notice_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               {useCount && chosen && (
                 <label className="grid gap-1 font-semibold">{countLabel(chosen.service)}
                   <select className={field} value={n} onChange={(e) => setCount(Number(e.target.value))}>

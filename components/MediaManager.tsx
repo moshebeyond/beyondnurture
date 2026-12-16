@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 import { BADGES, badgeName } from "@/lib/media";
@@ -10,6 +10,115 @@ type Item = { id: string; kind: "video" | "badge"; badge_type: string | null; la
 const TONE = { pending: "bg-[#FCEBCB] text-[#8A5A00]", approved: "bg-[#DDF1E6] text-[#0B5F4D]", rejected: "bg-[#FADCD4] text-[#9C2F0E]" };
 const WORD = { pending: "Waiting for approval", approved: "Approved", rejected: "Not approved" };
 
+const MAX_SECONDS = 60;
+
+// Record the intro video right here with the camera. Max 60 seconds; the caregiver can watch it and retake before sending.
+function Recorder({ onUse, onClose }: { onUse: (f: File) => void; onClose: () => void }) {
+  const live = useRef<HTMLVideoElement>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [err, setErr] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const [taken, setTaken] = useState<{ url: string; file: File } | null>(null);
+
+  const stopCamera = useCallback(() => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; }, []);
+  const startCamera = useCallback(async () => {
+    setErr("");
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("unsupported");
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
+      stream.current = st;
+      if (live.current) { live.current.srcObject = st; live.current.play().catch(() => {}); }
+    } catch (e) {
+      setErr(e instanceof Error && e.message === "unsupported"
+        ? "Recording isn't supported in this browser. Please use Upload a video instead."
+        : "We couldn't open your camera. Please allow camera and microphone access in your browser, then try again.");
+    }
+  }, []);
+  useEffect(() => {
+    startCamera();
+    return () => { stopCamera(); if (timer.current) clearInterval(timer.current); };
+  }, [startCamera, stopCamera]);
+
+  function start() {
+    if (!stream.current) return;
+    chunks.current = [];
+    const types = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+    const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+    const rec = new MediaRecorder(stream.current, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2_000_000 });
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+    rec.onstop = () => {
+      const isMp4 = (rec.mimeType || mime).startsWith("video/mp4");
+      const type = isMp4 ? "video/mp4" : "video/webm";
+      const blob = new Blob(chunks.current, { type });
+      setTaken({ url: URL.createObjectURL(blob), file: new File([blob], `intro.${isMp4 ? "mp4" : "webm"}`, { type }) });
+      stopCamera();
+    };
+    recorder.current = rec;
+    rec.start(1000);
+    setSecs(0); setRecording(true);
+    timer.current = setInterval(() => {
+      setSecs((n) => {
+        if (n + 1 >= MAX_SECONDS) stop();
+        return n + 1;
+      });
+    }, 1000);
+  }
+  function stop() {
+    if (timer.current) { clearInterval(timer.current); timer.current = null; }
+    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+    setRecording(false);
+  }
+  function retake() {
+    if (taken) URL.revokeObjectURL(taken.url);
+    setTaken(null); setSecs(0);
+    startCamera();
+  }
+  const mmss = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-2xl">Record your intro video</h3>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full bg-[#EEF3EE] px-3 py-1 text-xl font-bold">×</button>
+        </div>
+        <p className="mt-1 text-sm text-[#5B6B5F]">Say hello and tell families about yourself. Up to {MAX_SECONDS} seconds.</p>
+        {err ? (
+          <p role="alert" className="mt-4 rounded-xl bg-[#FADCD4] p-3 text-sm font-semibold text-[#9C2F0E]">{err}</p>
+        ) : (
+          <div className="relative mt-4 overflow-hidden rounded-2xl bg-black">
+            {taken ? (
+              <video src={taken.url} controls playsInline className="max-h-[60vh] w-full" />
+            ) : (
+              <video ref={live} muted playsInline className="max-h-[60vh] w-full -scale-x-100" />
+            )}
+            {recording && <span className="absolute left-3 top-3 rounded-full bg-red-600 px-3 py-1 text-sm font-bold text-white">● {mmss} / 1:00</span>}
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {err ? (
+            <button type="button" onClick={startCamera} className="rounded-lg bg-[#107C65] px-4 py-2 font-semibold text-white">Try again</button>
+          ) : taken ? (
+            <>
+              <button type="button" onClick={() => onUse(taken.file)} className="rounded-lg bg-[#107C65] px-4 py-2 font-semibold text-white">Use this video</button>
+              <button type="button" onClick={retake} className="rounded-lg border border-[#107C65] px-4 py-2 font-semibold text-[#107C65]">Retake</button>
+            </>
+          ) : recording ? (
+            <button type="button" onClick={stop} className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white">Stop recording</button>
+          ) : (
+            <button type="button" onClick={start} className="rounded-lg bg-[#107C65] px-4 py-2 font-semibold text-white">Start recording</button>
+          )}
+          <button type="button" onClick={onClose} className="px-2 font-semibold text-[#107C65] underline">Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Optional intro video and certificate badges. Everything waits for admin approval.
 export default function MediaManager() {
   const [items, setItems] = useState<Item[]>([]);
@@ -17,6 +126,7 @@ export default function MediaManager() {
   const [msg, setMsg] = useState("");
   const [type, setType] = useState("cpr");
   const [label, setLabel] = useState("");
+  const [recording, setRecording] = useState(false);
 
   const load = useCallback(async () => {
     const r = await callApi<{ items: Item[] }>("/api/provider/media", { action: "list" });
@@ -59,10 +169,14 @@ export default function MediaManager() {
               {video.status === "rejected" && video.reject_reason && <p className="mt-1 text-sm text-red-700">{video.reject_reason}</p>}
             </div>
           )}
+          <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={!!busy} onClick={() => setRecording(true)} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{video ? "Record a new video" : "Record a video"}</button>
           <label className="inline-block cursor-pointer rounded-lg border border-[#107C65] px-4 py-2 text-sm font-semibold text-[#107C65]">
             {busy === "video" ? "Uploading..." : video ? "Replace video" : "Upload a video"}
             <input type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload("video", f); }} />
           </label>
+          </div>
+          {recording && <Recorder onClose={() => setRecording(false)} onUse={(f) => { setRecording(false); upload("video", f); }} />}
         </div>
       </div>
 

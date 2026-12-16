@@ -9,7 +9,6 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MIN_MIN = 30; // shortest job, in minutes
 const MAX_MIN = 12 * 60;
-const LEAD_MS = 60 * 60 * 1000; // earliest start: one hour from now
 
 const fmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" });
 function nyParts(ms: number) {
@@ -39,6 +38,7 @@ export default function Scheduler({
   onChange,
   initial,
   minHours = 1,
+  noticeHours = 1,
   listingId = null,
 }: {
   providerId: string;
@@ -46,6 +46,7 @@ export default function Scheduler({
   onChange: (startIso: string | null, hours: number) => void;
   initial?: { startIso: string; hours: number } | null;
   minHours?: number;
+  noticeHours?: number;
   listingId?: string | null;
 }) {
   const today = useMemo(() => nyParts(Date.now()), []);
@@ -85,7 +86,7 @@ export default function Scheduler({
     const out: Slot[] = [];
     for (const [ws, we] of windows(dow(d.y, d.m, d.d))) {
       for (let t = ws; t + minMin <= we; t += 15) {
-        out.push({ t, ok: nyToMs(d.y, d.m, d.d, t) >= Date.now() + LEAD_MS && !clash(d, t, t + minMin) });
+        out.push({ t, ok: nyToMs(d.y, d.m, d.d, t) >= Date.now() + noticeHours * 3600_000 && !clash(d, t, t + minMin) });
       }
     }
     return out;
