@@ -54,7 +54,7 @@ function Recorder({ onUse, onClose }: { onUse: (f: File) => void; onClose: () =>
     chunks.current = [];
     const types = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
     const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
-    const rec = new MediaRecorder(stream.current, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2_000_000 });
+    const rec = new MediaRecorder(stream.current, mime ? { mimeType: mime } : undefined);
     rec.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
     rec.onstop = () => {
       const isMp4 = (rec.mimeType || mime).startsWith("video/mp4");
@@ -105,7 +105,23 @@ function Recorder({ onUse, onClose }: { onUse: (f: File) => void; onClose: () =>
         ) : (
           <div className="relative mt-4 overflow-hidden rounded-2xl bg-black">
             {taken ? (
-              <video src={taken.url} controls playsInline className="max-h-[60vh] w-full" />
+              <video
+                key={taken.url}
+                src={taken.url}
+                controls
+                playsInline
+                autoPlay
+                preload="auto"
+                className="max-h-[60vh] min-h-[200px] w-full bg-black"
+                onLoadedMetadata={(e) => {
+                  // Browser-recorded WebM has no length in its header, which leaves the replay blank. Seeking to the end once fixes it.
+                  const v = e.currentTarget;
+                  if (v.duration === Infinity || Number.isNaN(v.duration)) {
+                    v.currentTime = 1e101;
+                    v.ontimeupdate = () => { v.ontimeupdate = null; v.currentTime = 0; v.play().catch(() => {}); };
+                  }
+                }}
+              />
             ) : (
               <video ref={live} muted playsInline className="max-h-[60vh] w-full -scale-x-100" />
             )}
