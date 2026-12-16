@@ -215,6 +215,7 @@ function BookInner() {
           : "We couldn't send your request. Please try again.",
       );
     }
+    callApi("/api/notifications/flush");
     router.push("/settings/bookings");
   }
 

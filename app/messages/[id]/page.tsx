@@ -8,6 +8,7 @@ import Link from "next/link";
 import SiteNav from "../../SiteNav";
 import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
+import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
 
 type Msg = { id: string; sender_id: string; body: string; created_at: string };
@@ -93,6 +94,7 @@ function Thread() {
     if (err || !data) return setError(err?.message?.startsWith("contact:") ? err.message.slice(8).trim() : "Your message didn't send. Please try again.");
     add(data as Msg);
     setText("");
+    callApi("/api/notifications/flush");
   }
 
   const cg = !loading && !isCustomer;

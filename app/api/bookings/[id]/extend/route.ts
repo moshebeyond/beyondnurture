@@ -1,4 +1,5 @@
 import { admin, getUser } from "@/lib/server";
+import { flushNotificationEmails } from "@/lib/notify";
 
 // Customer adds hours to a confirmed job: creates a follow-on request right after it, for the same caregiver.
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -22,5 +23,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (error) {
     return Response.json({ error: error.message.includes("not available") ? "The caregiver isn't available for those extra hours." : error.message.startsWith("blocked") ? "You can't book this caregiver." : "We couldn't send the request." }, { status: 409 });
   }
+  await flushNotificationEmails();
   return Response.json({ ok: true });
 }

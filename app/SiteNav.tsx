@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { safeNext } from "@/lib/redirect";
 import { callApi } from "@/lib/api";
+import NotificationBell from "@/components/NotificationBell";
 
 const serif = { fontFamily: "var(--font-display), serif" };
 
@@ -98,6 +99,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
         <div className="flex items-center gap-4 text-[15px] font-medium sm:gap-7">
           <div className="hidden items-center gap-2 lg:flex">{links}</div>
           {loggedIn ? (
+            <div className="flex items-center gap-2"><NotificationBell dark={dark} />
             <div className="relative" data-profile-menu>
               <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 font-semibold ${dark ? "bg-white/10 hover:bg-white/20" : "bg-[#E3F1EA] hover:bg-[#D3EADF]"}`}>
                 {me?.photo ? (
@@ -117,6 +119,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
                   <button onClick={signOut} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
                 </div>
               )}
+            </div>
             </div>
           ) : (
             <>

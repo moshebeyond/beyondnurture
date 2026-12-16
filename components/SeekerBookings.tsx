@@ -63,6 +63,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     setError("");
     const { error: err } = await supabase.from("bookings").update({ status: "cancelled" }).eq("id", id);
     if (err) setError("That change didn't save.");
+    else callApi("/api/notifications/flush");
     load();
   }
   async function payAction(id: string, action: "cancel" | "complete") {

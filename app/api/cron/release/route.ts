@@ -1,3 +1,4 @@
+import { flushNotificationEmails } from "@/lib/notify";
 import { admin, dropOneTimeCards, stripe, releaseBooking, releaseTimeFor, settings, type BookingRow } from "@/lib/server";
 
 // Safe to call any time: it only does what the rules already say is due.
@@ -37,5 +38,6 @@ export async function GET() {
     }
   }
   await dropOneTimeCards();
+  await flushNotificationEmails();
   return Response.json({ autoCompleted: auto, released });
 }

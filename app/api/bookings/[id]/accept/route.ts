@@ -1,4 +1,5 @@
 import { admin, getBooking, getUser, money, settings, stripe } from "@/lib/server";
+import { flushNotificationEmails } from "@/lib/notify";
 
 // Caregiver accepts: charge the customer's saved card, then confirm the booking.
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -81,5 +82,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     await stripe.refunds.create({ payment_intent: pi.id });
     return Response.json({ error: "Could not confirm the booking. The customer was not charged." }, { status: 409 });
   }
+  await flushNotificationEmails();
   return Response.json({ ok: true });
 }

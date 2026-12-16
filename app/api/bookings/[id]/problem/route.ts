@@ -1,3 +1,4 @@
+import { flushNotificationEmails } from "@/lib/notify";
 import { admin, getUser } from "@/lib/server";
 import { notifyAdmins } from "@/lib/mail";
 
@@ -23,5 +24,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   await admin.from("bookings").update({ payout_hold: true, problem_at: new Date().toISOString() }).eq("id", id);
   await admin.from("reports").insert({ reporter_id: user.id, reported_id: bk.provider_id, booking_id: id, reason: `Booking problem: ${reason}`, details: details || null });
   await notifyAdmins(`Booking problem: ${reason}`, `A customer reported a problem on a booking. The caregiver's payout is on hold.\n\n${details || "No details."}\n\nDecide in the admin portal, Reports tab: https://nurtche.com/admin?tab=reports`).catch(() => {});
+  await flushNotificationEmails();
   return Response.json({ ok: true });
 }

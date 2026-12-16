@@ -1,4 +1,5 @@
 import { admin, dropOneTimeCards, getBooking, getUser, releaseBooking, releaseTimeFor, settings } from "@/lib/server";
+import { flushNotificationEmails } from "@/lib/notify";
 
 // Customer marks the job complete: the caregiver is paid (after the new-customer hold, if any).
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -16,5 +17,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const fresh = await getBooking(b.id);
   const result = fresh ? await releaseBooking(fresh) : "skipped";
   await dropOneTimeCards(b.customer_id);
+  await flushNotificationEmails();
   return Response.json({ ok: true, payout: result });
 }

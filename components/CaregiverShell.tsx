@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { cgCache } from "@/lib/cgCache";
+import NotificationBell from "@/components/NotificationBell";
 
 const NAV: [string, string, string][] = [
   ["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"],
@@ -39,7 +40,8 @@ export default function CaregiverShell({ active, children }: { active: string; c
             <img src="/logo.png" alt="" className="h-8 w-8 shrink-0 rounded-lg bg-white p-0.5" />
             <span className="truncate">Nurtche <span className="text-[#FFB347]">Caregivers</span></span>
           </Link>
-          <div className="relative" data-profile-menu>
+          <div className="flex items-center gap-2"><NotificationBell dark={true} />
+            <div className="relative" data-profile-menu>
             <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
               {me?.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -58,6 +60,7 @@ export default function CaregiverShell({ active, children }: { active: string; c
                 <button onClick={async () => { await supabase.auth.signOut(); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
               </div>
             )}
+          </div>
           </div>
         </div>
       </div>

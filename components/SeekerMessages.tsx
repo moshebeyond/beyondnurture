@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
 import { ReportButton } from "@/components/ReportButton";
 
@@ -121,6 +122,7 @@ export function MessageThread({ id }: { id: string }) {
     if (err || !data) return setError(err?.message?.startsWith("blocked") ? "You can no longer message this person." : err?.message?.startsWith("contact:") ? err.message.slice(8).trim() : "Your message didn't send. Please try again.");
     add(data as Msg);
     setText("");
+    callApi("/api/notifications/flush");
   }
 
   return (

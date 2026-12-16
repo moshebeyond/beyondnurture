@@ -5,6 +5,7 @@ import { countNoun, hasCount } from "@/lib/headcount";
 import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import MediaManager from "@/components/MediaManager";
+import NotificationBell from "@/components/NotificationBell";
 import { cgCache } from "@/lib/cgCache";
 import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
@@ -238,6 +239,7 @@ export default function Dashboard() {
     setError("");
     const { error: err } = await supabase.from("bookings").update({ status }).eq("id", id);
     if (err) setError(err.message.length < 120 ? err.message : "That change isn't allowed or didn't save.");
+    else callApi("/api/notifications/flush");
     if (profile) await load(uid);
   }
 
@@ -293,6 +295,7 @@ export default function Dashboard() {
               <img src="/logo.png" alt="" className="h-8 w-8 shrink-0 rounded-lg bg-white p-0.5" />
               <span className="truncate">Nurtche <span className="text-[#FFB347]">Caregivers</span></span>
             </Link>
+            <div className="flex items-center gap-2"><NotificationBell dark={true} />
             <div className="relative" data-profile-menu>
               <button onClick={() => setMenu((m) => !m)} aria-label="Profile menu" aria-expanded={menu} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm font-semibold hover:bg-white/20">
                 {mePhoto ? (
@@ -312,6 +315,7 @@ export default function Dashboard() {
                   <button onClick={async () => { await supabase.auth.signOut(); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
                 </div>
               )}
+            </div>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { admin, dropOneTimeCards, getBooking, getUser, stripe } from "@/lib/server";
+import { flushNotificationEmails } from "@/lib/notify";
 
 // Cancel a confirmed booking and refund in full. Customers: up to the caregiver's window before start (default 5 hours). Caregivers: any time.
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -15,5 +16,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   await stripe.refunds.create({ payment_intent: b.payment_intent_id! }, { idempotencyKey: `refund-${b.id}` });
   await admin.from("bookings").update({ status: "cancelled", payment_status: "refunded" }).eq("id", b.id);
   await dropOneTimeCards(b.customer_id);
+  await flushNotificationEmails();
   return Response.json({ ok: true });
 }
