@@ -31,7 +31,13 @@ export default function ResetPassword() {
     setBusy(true);
     const { error: err } = await supabase.auth.updateUser({ password });
     setBusy(false);
-    if (err) return setError("We couldn't save your new password. The link may have expired. Please request a new one.");
+    if (err) {
+      const code = (err as { code?: string }).code ?? "";
+      const msg = err.message ?? "";
+      if (code === "same_password" || /different from the old/i.test(msg)) return setError("Please choose a password you haven't used before. This one is the same as your current password.");
+      if (code === "weak_password" || /weak|easy to guess|known to be/i.test(msg)) return setError("That password is too easy to guess. Please choose a longer or less common one.");
+      return setError("We couldn't save your new password. The link may have expired. Please request a new one.");
+    }
     router.push("/");
   }
 
