@@ -23,21 +23,27 @@ function Recorder({ onUse, onClose }: { onUse: (f: File) => void; onClose: () =>
   const [recording, setRecording] = useState(false);
   const [secs, setSecs] = useState(0);
   const [taken, setTaken] = useState<{ url: string; file: File } | null>(null);
+  const [cams, setCams] = useState<{ id: string; label: string }[]>([]);
+  const [camId, setCamId] = useState("");
 
   const stopCamera = useCallback(() => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; }, []);
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (deviceId?: string) => {
     setErr("");
+    stopCamera();
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("unsupported");
-      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
+      const st = await navigator.mediaDevices.getUserMedia({ video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
       stream.current = st;
+      setCamId(st.getVideoTracks()[0]?.getSettings().deviceId ?? deviceId ?? "");
+      const all = await navigator.mediaDevices.enumerateDevices();
+      setCams(all.filter((d) => d.kind === "videoinput").map((d, i) => ({ id: d.deviceId, label: d.label || `Camera ${i + 1}` })));
       if (live.current) { live.current.srcObject = st; live.current.play().catch(() => {}); }
     } catch (e) {
       setErr(e instanceof Error && e.message === "unsupported"
         ? "Recording isn't supported in this browser. Please use Upload a video instead."
         : "We couldn't open your camera. Please allow camera and microphone access in your browser, then try again.");
     }
-  }, []);
+  }, [stopCamera]);
   useEffect(() => {
     startCamera();
     return () => { stopCamera(); if (timer.current) clearInterval(timer.current); };
@@ -75,7 +81,7 @@ function Recorder({ onUse, onClose }: { onUse: (f: File) => void; onClose: () =>
   function retake() {
     if (taken) URL.revokeObjectURL(taken.url);
     setTaken(null); setSecs(0);
-    startCamera();
+    startCamera(camId || undefined);
   }
   const mmss = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
 
@@ -87,6 +93,13 @@ function Recorder({ onUse, onClose }: { onUse: (f: File) => void; onClose: () =>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-full bg-[#EEF3EE] px-3 py-1 text-xl font-bold">×</button>
         </div>
         <p className="mt-1 text-sm text-[#5B6B5F]">Say hello and tell families about yourself. Up to {MAX_SECONDS} seconds.</p>
+        {!taken && !recording && cams.length > 1 && (
+          <label className="mt-3 grid gap-1 text-sm font-semibold">Camera
+            <select value={camId} onChange={(e) => { setCamId(e.target.value); startCamera(e.target.value); }} className="rounded-lg border border-[#C9D6CC] bg-white px-3 py-2 font-normal">
+              {cams.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+        )}
         {err ? (
           <p role="alert" className="mt-4 rounded-xl bg-[#FADCD4] p-3 text-sm font-semibold text-[#9C2F0E]">{err}</p>
         ) : (
@@ -101,7 +114,7 @@ function Recorder({ onUse, onClose }: { onUse: (f: File) => void; onClose: () =>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {err ? (
-            <button type="button" onClick={startCamera} className="rounded-lg bg-[#107C65] px-4 py-2 font-semibold text-white">Try again</button>
+            <button type="button" onClick={() => startCamera()} className="rounded-lg bg-[#107C65] px-4 py-2 font-semibold text-white">Try again</button>
           ) : taken ? (
             <>
               <button type="button" onClick={() => onUse(taken.file)} className="rounded-lg bg-[#107C65] px-4 py-2 font-semibold text-white">Use this video</button>
