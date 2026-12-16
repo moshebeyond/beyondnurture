@@ -7,6 +7,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const { data: row } = await admin.from("stripe_accounts").select("*").eq("user_id", user.id).maybeSingle();
   const patch: Record<string, unknown> = {};
+  let oneTime: { id: string; brand: string; last4: string } | null = null;
 
   if (body.session_id && row?.stripe_customer_id) {
     const s = await stripe.checkout.sessions.retrieve(String(body.session_id), { expand: ["setup_intent.payment_method"] });
@@ -24,15 +25,22 @@ export async function POST(req: Request) {
     const cust = typeof si.customer === "string" ? si.customer : si.customer?.id;
     const pm = si.payment_method && typeof si.payment_method !== "string" ? si.payment_method : null;
     if (cust === row.stripe_customer_id && si.status === "succeeded" && pm?.card) {
-      patch.default_payment_method_id = pm.id;
-      patch.card_brand = pm.card.brand;
-      patch.card_last4 = pm.card.last4;
+      if (body.keep === false) {
+        // "Book without saving the card": remember it only for this booking, never as a saved or default card.
+        await stripe.paymentMethods.update(pm.id, { metadata: { one_time: "1" } });
+        oneTime = { id: pm.id, brand: pm.card.brand, last4: pm.card.last4 };
+      } else {
+        patch.default_payment_method_id = pm.id;
+        patch.card_brand = pm.card.brand;
+        patch.card_last4 = pm.card.last4;
+        oneTime = { id: pm.id, brand: pm.card.brand, last4: pm.card.last4 };
+      }
     }
   }
   // Fallback: if a card was saved on Stripe but we missed the return trip, pick it up from the customer.
-  if (!patch.default_payment_method_id && row?.stripe_customer_id && !row.card_last4) {
-    const list = await stripe.paymentMethods.list({ customer: row.stripe_customer_id, type: "card", limit: 1 });
-    const pm = list.data[0];
+  if (!patch.default_payment_method_id && !oneTime && row?.stripe_customer_id && !row.card_last4) {
+    const list = await stripe.paymentMethods.list({ customer: row.stripe_customer_id, type: "card", limit: 10 });
+    const pm = list.data.find((x) => x.metadata?.one_time !== "1");
     if (pm?.card) {
       patch.default_payment_method_id = pm.id;
       patch.card_brand = pm.card.brand;
@@ -61,5 +69,6 @@ export async function POST(req: Request) {
     payoutsEnabled: !!fresh?.payouts_enabled,
     detailsSubmitted: !!fresh?.details_submitted,
     hasConnect: !!fresh?.connect_account_id,
+    paymentMethod: oneTime,
   });
 }

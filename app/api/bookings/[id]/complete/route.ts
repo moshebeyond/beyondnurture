@@ -1,4 +1,4 @@
-import { admin, getBooking, getUser, releaseBooking, releaseTimeFor, settings } from "@/lib/server";
+import { admin, dropOneTimeCards, getBooking, getUser, releaseBooking, releaseTimeFor, settings } from "@/lib/server";
 
 // Customer marks the job complete: the caregiver is paid (after the new-customer hold, if any).
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -15,5 +15,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   await admin.from("bookings").update({ status: "completed", release_after }).eq("id", b.id);
   const fresh = await getBooking(b.id);
   const result = fresh ? await releaseBooking(fresh) : "skipped";
+  await dropOneTimeCards(b.customer_id);
   return Response.json({ ok: true, payout: result });
 }

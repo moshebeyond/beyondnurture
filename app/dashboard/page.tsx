@@ -538,7 +538,7 @@ export default function Dashboard() {
                 <p className="mt-1 text-[#5B6B5F]">Manage your caregiver account.</p>
 
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Account</p>
-                <div className="mt-2 divide-y divide-[#DCE6DE] border-y border-[#DCE6DE]">
+                <div className="mt-3 divide-y divide-[#DCE6DE] rounded-2xl border border-[#D9DFCB] bg-white px-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]">
                   <div className="grid gap-3 py-5 sm:grid-cols-[260px_1fr]">
                     <div><p className="font-semibold">ZIP code</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Customers are matched by distance from this ZIP.</p></div>
                     <div>
@@ -560,7 +560,7 @@ export default function Dashboard() {
                 </div>
 
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Payments</p>
-                <div className="mt-2 divide-y divide-[#DCE6DE] border-y border-[#DCE6DE]">
+                <div className="mt-3 divide-y divide-[#DCE6DE] rounded-2xl border border-[#D9DFCB] bg-white px-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]">
                   <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
                     <div><p className="font-semibold">Payouts</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Where we send your earnings.</p></div>
                     {payChecking ? (
@@ -574,7 +574,7 @@ export default function Dashboard() {
                 </div>
 
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Your profile extras</p>
-                <MediaManager />
+                <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]"><MediaManager /></div>
               </div>
             )}
 

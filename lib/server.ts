@@ -59,6 +59,8 @@ export type BookingRow = {
   release_after: string | null;
   cancel_hours: number | null;
   payout_hold?: boolean;
+  payment_method_id?: string | null;
+  one_time_card?: boolean;
 };
 
 export async function getBooking(id: string) {
@@ -117,5 +119,33 @@ export function keyKind() {
     return `jwt:${role}`;
   } catch {
     return k ? "unknown" : "missing";
+  }
+}
+
+// A card entered "without saving" is attached to the customer in Stripe only so the caregiver's accept can charge it.
+// Once every booking that uses it is finished, remove it. Also removes abandoned one-time cards.
+export async function dropOneTimeCards(customerId?: string) {
+  try {
+    let q = admin.from("bookings").select("customer_id, payment_method_id, status").eq("one_time_card", true).is("pm_dropped_at", null).not("payment_method_id", "is", null);
+    if (customerId) q = q.eq("customer_id", customerId);
+    const { data } = await q;
+    const rows = (data ?? []) as { customer_id: string; payment_method_id: string; status: string }[];
+    const seen = new Set<string>();
+    for (const r of rows) {
+      const key = `${r.customer_id}:${r.payment_method_id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const group = rows.filter((x) => x.customer_id === r.customer_id && x.payment_method_id === r.payment_method_id);
+      if (group.some((x) => x.status === "requested" || x.status === "confirmed")) continue;
+      try {
+        const pm = await stripe.paymentMethods.retrieve(r.payment_method_id);
+        const owner = typeof pm.customer === "string" ? pm.customer : pm.customer?.id;
+        const { data: acc } = await admin.from("stripe_accounts").select("stripe_customer_id").eq("user_id", r.customer_id).maybeSingle();
+        if (owner && owner === acc?.stripe_customer_id) await stripe.paymentMethods.detach(r.payment_method_id);
+      } catch {}
+      await admin.from("bookings").update({ pm_dropped_at: new Date().toISOString() }).eq("one_time_card", true).eq("payment_method_id", r.payment_method_id).eq("customer_id", r.customer_id);
+    }
+  } catch (e) {
+    console.error("dropOneTimeCards failed:", e instanceof Error ? e.message : e);
   }
 }

@@ -17,6 +17,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     customer_id: user.id, provider_id: b.provider_id, listing_id: b.listing_id, starts_at: end.toISOString(), hours,
     notes: `Extra hours added to the booking that ends at this time.${b.notes ? ` ${b.notes}` : ""}`.slice(0, 1000),
     address_id: b.address_id, head_count: b.head_count ?? 1,
+    payment_method_id: b.payment_method_id ?? null, one_time_card: !!b.one_time_card,
   });
   if (error) {
     return Response.json({ error: error.message.includes("not available") ? "The caregiver isn't available for those extra hours." : error.message.startsWith("blocked") ? "You can't book this caregiver." : "We couldn't send the request." }, { status: 409 });

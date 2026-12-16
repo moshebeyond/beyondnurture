@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
-import { supabase } from "@/lib/supabase";
+import { supabase, setRememberMe } from "@/lib/supabase";
 import { safeNext, afterAuthPath } from "@/lib/redirect";
 
 const field =
@@ -18,8 +18,13 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [signupHref, setSignupHref] = useState("/signup");
+  const [remember, setRemember] = useState(true);
 
   useEffect(() => {
+    try {
+      const e = window.localStorage.getItem("bn:email");
+      if (e) setEmail(e);
+    } catch {}
     const n = safeNext(new URLSearchParams(window.location.search).get("next"));
     if (n) setSignupHref(`/signup?next=${encodeURIComponent(n)}`);
   }, []);
@@ -28,6 +33,11 @@ export default function Login() {
     e.preventDefault();
     setError("");
     setBusy(true);
+    setRememberMe(remember);
+    try {
+      if (remember) window.localStorage.setItem("bn:email", email.trim().toLowerCase());
+      else window.localStorage.removeItem("bn:email");
+    } catch {}
     const { error: err } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
@@ -57,6 +67,7 @@ export default function Login() {
           <label className="grid gap-1 font-semibold">Password
             <input className={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </label>
+          <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="h-5 w-5 accent-[#107C65]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember me on this device</label>
           {error && <p role="alert" className="text-red-700">{error}</p>}
           <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
             {busy ? "Logging in..." : "Log in"}

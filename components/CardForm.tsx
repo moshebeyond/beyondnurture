@@ -9,9 +9,10 @@ const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 const stripePromise = pk ? loadStripe(pk) : null;
 
 export type SavedCard = { brand: string; last4: string };
+export type ChosenCard = { id: string; brand: string; last4: string };
 
 // Our own card form: Stripe's secure fields, styled to match the site.
-export default function CardForm({ onSaved, onCancel, label = "Save card" }: { onSaved: (c: SavedCard | null) => void; onCancel?: () => void; label?: string }) {
+export default function CardForm({ onSaved = () => {}, onCancel, label = "Save card", booking }: { onSaved?: (c: SavedCard | null) => void; onCancel?: () => void; label?: string; booking?: { onPick: (c: ChosenCard, keep: boolean) => void; busy?: boolean } }) {
   const [secret, setSecret] = useState("");
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -48,18 +49,18 @@ export default function CardForm({ onSaved, onCancel, label = "Save card" }: { o
   if (!secret) return <p className="text-[#5B6B5F]">Loading secure card form...</p>;
   return (
     <Elements stripe={stripePromise} options={options}>
-      <Inner onSaved={onSaved} onCancel={onCancel} label={label} />
+      <Inner onSaved={onSaved} onCancel={onCancel} label={label} booking={booking} />
     </Elements>
   );
 }
 
-function Inner({ onSaved, onCancel, label }: { onSaved: (c: SavedCard | null) => void; onCancel?: () => void; label: string }) {
+function Inner({ onSaved, onCancel, label, booking }: { onSaved: (c: SavedCard | null) => void; onCancel?: () => void; label: string; booking?: { onPick: (c: ChosenCard, keep: boolean) => void; busy?: boolean } }) {
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  async function save() {
+  async function save(keep = true) {
     if (!stripe || !elements) return;
     setBusy(true);
     setErr("");
@@ -69,8 +70,13 @@ function Inner({ onSaved, onCancel, label }: { onSaved: (c: SavedCard | null) =>
       setBusy(false);
       return;
     }
-    const r = await callApi<{ card: SavedCard | null }>("/api/stripe/sync", { setup_intent: setupIntent.id });
+    const r = await callApi<{ card: SavedCard | null; paymentMethod: ChosenCard | null }>("/api/stripe/sync", { setup_intent: setupIntent.id, keep });
     setBusy(false);
+    if (booking) {
+      if (r.ok && r.data.paymentMethod) booking.onPick(r.data.paymentMethod, keep);
+      else setErr("The card was verified but we couldn't use it. Please try again.");
+      return;
+    }
     if (r.ok && r.data.card) onSaved(r.data.card);
     else setErr("The card was verified but we couldn't save it. Please try again.");
   }
@@ -79,10 +85,18 @@ function Inner({ onSaved, onCancel, label }: { onSaved: (c: SavedCard | null) =>
     <div className="grid gap-3">
       <PaymentElement options={{ layout: "tabs" }} />
       {err && <p role="alert" className="text-sm font-semibold text-red-700">{err}</p>}
+      {booking ? (
+        <div className="grid gap-2">
+          <button type="button" disabled={busy || booking.busy || !stripe} onClick={() => save(true)} className="rounded-full bg-[#E0662F] px-6 py-3 text-lg font-semibold text-white disabled:opacity-60">{busy || booking.busy ? "Please wait..." : "Save card and book now"}</button>
+          <button type="button" disabled={busy || booking.busy || !stripe} onClick={() => save(false)} className="rounded-full border-2 border-[#E0662F] bg-white px-6 py-3 text-lg font-semibold text-[#E0662F] disabled:opacity-60">Book now without saving the card</button>
+          {onCancel && <button type="button" onClick={onCancel} className="font-semibold text-[#107C65] underline">Cancel</button>}
+        </div>
+      ) : (
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !stripe} onClick={save} className="rounded-full bg-[#E0662F] px-6 py-3 text-lg font-semibold text-white disabled:opacity-60">{busy ? "Saving..." : label}</button>
+        <button type="button" disabled={busy || !stripe} onClick={() => save()} className="rounded-full bg-[#E0662F] px-6 py-3 text-lg font-semibold text-white disabled:opacity-60">{busy ? "Saving..." : label}</button>
         {onCancel && <button type="button" onClick={onCancel} className="font-semibold text-[#107C65] underline">Cancel</button>}
       </div>
+      )}
       <p className="text-sm text-[#5B6B5F]">Secured by Stripe. We never see your card number. You are charged only when the caregiver accepts.</p>
     </div>
   );

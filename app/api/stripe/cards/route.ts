@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { admin, getUser, stripe } from "@/lib/server";
+import { admin, dropOneTimeCards, getUser, stripe } from "@/lib/server";
 
 type Pm = Stripe.PaymentMethod;
 
@@ -12,10 +12,21 @@ export async function POST(req: Request) {
     const { data: row } = await admin.from("stripe_accounts").select("stripe_customer_id, default_payment_method_id").eq("user_id", user.id).maybeSingle();
     const customerId = row?.stripe_customer_id;
     if (!customerId) return Response.json({ cards: [] });
+    await dropOneTimeCards(user.id);
+    // Remove one-time cards that were entered more than an hour ago and never used for a booking.
+    try {
+      const all = await stripe.paymentMethods.list({ customer: customerId, type: "card", limit: 20 });
+      for (const c of all.data) {
+        if (c.metadata?.one_time !== "1" || Date.now() / 1000 - c.created < 3600) continue;
+        const { count } = await admin.from("bookings").select("id", { count: "exact", head: true }).eq("customer_id", user.id).eq("payment_method_id", c.id);
+        if (!count) await stripe.paymentMethods.detach(c.id);
+      }
+    } catch {}
 
     const list = async () => {
       const r = await stripe.paymentMethods.list({ customer: customerId, type: "card", limit: 20 });
-      return r.data;
+      // Cards entered with "book without saving" are not saved cards: never list them or pick them as the default.
+      return r.data.filter((c) => c.metadata?.one_time !== "1");
     };
     const setDefault = async (pm: Pm | null) => {
       await admin.from("stripe_accounts").update({

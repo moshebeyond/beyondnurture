@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, setRememberMe } from "@/lib/supabase";
 
 // Buttons appear only once a provider is switched on (NEXT_PUBLIC_AUTH_GOOGLE / NEXT_PUBLIC_AUTH_APPLE = "1").
 const GOOGLE = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1";
@@ -14,6 +14,7 @@ export function SocialLogin({ next }: { next?: string | null }) {
 
   async function go(provider: "google" | "apple") {
     setErr(""); setBusy(true);
+    setRememberMe(true);
     const to = `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: to } });
     if (error) { setBusy(false); setErr("We couldn't start that sign-in. Please try again or use your email."); }

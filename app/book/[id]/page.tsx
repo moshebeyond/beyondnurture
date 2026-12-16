@@ -10,7 +10,7 @@ import { supabase, SERVICES, type Service } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 import Scheduler from "./Scheduler";
 import { loginHref } from "@/lib/redirect";
-import CardForm from "@/components/CardForm";
+import CardForm, { type ChosenCard } from "@/components/CardForm";
 import { badgeName } from "@/lib/media";
 
 type Provider = {
@@ -50,6 +50,8 @@ function BookInner() {
   const [count, setCount] = useState(1);
   const [cardBusy, setCardBusy] = useState(false);
   const [showCard, setShowCard] = useState(false);
+  const [cards, setCards] = useState<{ id: string; brand: string; last4: string; exp_month: number; exp_year: number; isDefault: boolean }[]>([]);
+  const [payPick, setPayPick] = useState<string>("");
   const [reviews, setReviews] = useState<Review[]>([]);
   const [badges, setBadges] = useState<{ id: string; badge_type: string | null; label: string | null }[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -69,6 +71,11 @@ function BookInner() {
           setAddrId((cur) => cur || (l.find((x) => x.is_default) ?? l[0])?.id || "");
         });
         setIsCustomer(user.id !== id);
+        callApi<{ cards?: { id: string; brand: string; last4: string; exp_month: number; exp_year: number; isDefault: boolean }[] }>("/api/stripe/cards", {}).then((cr) => {
+          const l = cr.ok ? cr.data.cards ?? [] : [];
+          setCards(l);
+          setPayPick((cur) => cur || (l.find((c) => c.isDefault) ?? l[0])?.id || "new");
+        });
         const sid = new URLSearchParams(window.location.search).get("session_id");
         if (sid) {
           // Back from Stripe after saving a card: confirm it, then clean the address bar.
@@ -173,15 +180,16 @@ function BookInner() {
     }
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit(e: React.FormEvent | null, card?: { id: string; oneTime: boolean }) {
+    e?.preventDefault();
     setError("");
     if (!provider || !userId) return;
     if (!startIso) return setError("Please choose a day and a start time.");
     const start = new Date(startIso);
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
     if (!addrId) return setError("Please choose where you need care. Add an address in Settings first.");
-    if (!hasCard) return setError("Please add a payment card first. You are only charged when the caregiver accepts.");
+    const pick = card ?? (payPick && payPick !== "new" ? { id: payPick, oneTime: false } : null);
+    if (!pick) return setError("Please choose or add a payment card first. You are only charged when the caregiver accepts.");
     setBusy(true);
     const { error: err } = await supabase.from("bookings").insert({
       customer_id: userId,
@@ -192,6 +200,8 @@ function BookInner() {
       notes: notes.trim() || null,
       address_id: addrId,
       head_count: n,
+      payment_method_id: pick.id,
+      one_time_card: pick.oneTime,
     });
     setBusy(false);
     if (err) {
@@ -277,11 +287,11 @@ function BookInner() {
                 {addrs.length === 0 ? (
                   <span className="rounded-xl border border-[#D9DFCB] bg-[#FBF8F2] p-3 text-sm font-normal text-[#5B6B5F]">You have no saved address yet. <a href="/settings" className="font-semibold text-[#107C65] underline">Add one in Settings</a>, then come back.</span>
                 ) : (
-                  <select className={field} value={addrId} onChange={(e) => setAddrId(e.target.value)}>
-                    {addrs.map((a) => <option key={a.id} value={a.id}>{a.label}: {a.street}, {a.city}</option>)}
+                  <select className={field} value={addrId} onChange={(e) => setAddrId(e.target.value)} title={(() => { const a = addrs.find((x) => x.id === addrId); return a ? `${a.street}, ${a.city}, ${a.state} ${a.zip}` : ""; })()}>
+                    {addrs.map((a) => <option key={a.id} value={a.id} title={`${a.street}, ${a.city}, ${a.state} ${a.zip}`}>{a.label}</option>)}
                   </select>
                 )}
-                <span className="text-sm font-normal text-[#5B6B5F]">Shared with the caregiver only after they accept.</span>
+                <span className="text-sm font-normal text-[#5B6B5F]">Shared with the caregiver only after they accept. Hover over the address name to see the full address.</span>
               </label>
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Pet or home details, anything they should know" />
@@ -303,23 +313,38 @@ function BookInner() {
                   )}
                   <p className="-mt-2 text-center text-sm text-[#5B6B5F]">You only add a card at the last step, and you are charged only when the caregiver accepts.</p>
                 </>
-              ) : startIso && !hasCard ? (
-                showCard ? (
-                  <div className="rounded-2xl border border-[#D9DFCB] bg-[#FBF8F2] p-4">
-                    <p className="mb-3 text-lg font-extrabold">Payment</p>
-                    <CardForm label="Save card" onSaved={() => { setHasCard(true); setShowCard(false); }} onCancel={() => setShowCard(false)} />
+              ) : startIso ? (
+                <div className="grid gap-3">
+                  <p className="text-lg font-extrabold">Pay with</p>
+                  <div className="grid gap-2">
+                    {cards.map((c) => (
+                      <label key={c.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payPick === c.id ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB] bg-white"}`}>
+                        <input type="radio" name="pay" className="h-5 w-5 accent-[#107C65]" checked={payPick === c.id} onChange={() => setPayPick(c.id)} />
+                        <span className="font-semibold capitalize">{c.brand} •••• {c.last4}</span>
+                        <span className="text-sm text-[#5B6B5F]">expires {String(c.exp_month).padStart(2, "0")}/{String(c.exp_year).slice(-2)}{c.isDefault ? " · default" : ""}</span>
+                      </label>
+                    ))}
+                    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payPick === "new" ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB] bg-white"}`}>
+                      <input type="radio" name="pay" className="h-5 w-5 accent-[#107C65]" checked={payPick === "new"} onChange={() => setPayPick("new")} />
+                      <span className="font-semibold">{cards.length ? "Use a different card" : "Add a card"}</span>
+                    </label>
                   </div>
-                ) : (
-                  <button type="button" onClick={() => setShowCard(true)} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white">
-                    Book now
-                  </button>
-                )
+                  {payPick === "new" ? (
+                    <div className="rounded-2xl border border-[#D9DFCB] bg-[#FBF8F2] p-4">
+                      <CardForm
+                        label="Save card"
+                        booking={{ busy, onPick: (c: ChosenCard, keep: boolean) => { if (keep) setCards((l) => [{ id: c.id, brand: c.brand, last4: c.last4, exp_month: 0, exp_year: 0, isDefault: true }, ...l.map((x) => ({ ...x, isDefault: false }))]); submit(null, { id: c.id, oneTime: !keep }); } }}
+                      />
+                    </div>
+                  ) : (
+                    <button disabled={busy || !payPick} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
+                      {busy ? "Sending..." : "Book now"}
+                    </button>
+                  )}
+                </div>
               ) : (
-                <button disabled={busy || !hasCard || !startIso} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
-                  {busy ? "Sending..." : "Book now"}
-                </button>
+                <button disabled className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">Choose a time to continue</button>
               )}
-              {!guest && startIso && !hasCard && !showCard && <p className="-mt-2 text-center text-sm text-[#5B6B5F]">Saved securely by Stripe. You are charged only when the caregiver accepts.</p>}
             </form>
             </div>
             </aside>

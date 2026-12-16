@@ -48,7 +48,7 @@ export default function MediaManager() {
   const chip = (i: Item) => <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE[i.status]}`}>{WORD[i.status]}</span>;
 
   return (
-    <div className="mt-2 divide-y divide-[#DCE6DE] border-y border-[#DCE6DE]">
+    <div className="divide-y divide-[#DCE6DE]">
       <div className="grid gap-3 py-5 sm:grid-cols-[260px_1fr]">
         <div><p className="font-semibold">Intro video <span className="ml-1 text-xs font-normal text-[#5B6B5F]">Optional</span></p><p className="mt-0.5 text-sm text-[#5B6B5F]">A short hello, 30 to 60 seconds, under 50 MB. We review it before it shows on your profile.</p></div>
         <div>

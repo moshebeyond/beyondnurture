@@ -21,8 +21,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return Response.json({ error: "You already have a confirmed booking at that time." }, { status: 409 });
 
   const { data: cust } = await admin.from("stripe_accounts").select("stripe_customer_id, default_payment_method_id").eq("user_id", b.customer_id).maybeSingle();
-  if (!cust?.stripe_customer_id || !cust.default_payment_method_id)
+  if (!cust?.stripe_customer_id || !(b.payment_method_id || cust.default_payment_method_id))
     return Response.json({ error: "The customer has no saved card yet." }, { status: 402 });
+  // Use the card the customer chose for this booking (saved or one-time); older bookings use their default card.
+  let payWith = cust.default_payment_method_id as string;
+  if (b.payment_method_id) {
+    try {
+      const pm = await stripe.paymentMethods.retrieve(b.payment_method_id);
+      const owner = typeof pm.customer === "string" ? pm.customer : pm.customer?.id;
+      if (owner !== cust.stripe_customer_id) throw new Error("card gone");
+      payWith = pm.id;
+    } catch {
+      return Response.json({ error: "The customer's card is no longer available. Ask them to book again." }, { status: 402 });
+    }
+  }
 
   // The rate is the one shown when the customer booked (frozen on the booking), not today's listing price.
   const { data: bk } = await admin.from("bookings").select("hourly_rate, extra_rate, head_count, included_count").eq("id", b.id).single();
@@ -43,7 +55,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         amount: m.amount + m.tax,
         currency: "usd",
         customer: cust.stripe_customer_id,
-        payment_method: cust.default_payment_method_id,
+        payment_method: payWith,
         off_session: true,
         confirm: true,
         transfer_group: b.id,

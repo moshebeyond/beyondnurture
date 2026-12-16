@@ -1,4 +1,4 @@
-import { admin, stripe, releaseBooking, releaseTimeFor, settings, type BookingRow } from "@/lib/server";
+import { admin, dropOneTimeCards, stripe, releaseBooking, releaseTimeFor, settings, type BookingRow } from "@/lib/server";
 
 // Safe to call any time: it only does what the rules already say is due.
 // 1) Jobs finished 36+ hours ago that the customer never marked complete are completed automatically.
@@ -36,5 +36,6 @@ export async function GET() {
       }
     }
   }
+  await dropOneTimeCards();
   return Response.json({ autoCompleted: auto, released });
 }
