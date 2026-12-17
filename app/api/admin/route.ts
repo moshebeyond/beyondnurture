@@ -1,5 +1,5 @@
 import { sendMail } from "@/lib/mail";
-import { checkrConfigured, listNodesAndPackages, startCheck, DEFAULT_PACKAGE } from "@/lib/checkr";
+import { checkrConfigured, listNodesAndPackages, startCheck, defaultPackage } from "@/lib/checkr";
 import { admin, getUser, getBooking, releaseBooking, stripe, settings } from "@/lib/server";
 
 type P = Record<string, unknown>;
@@ -113,9 +113,9 @@ export async function POST(req: Request) {
       }
 
       case "checkr_options": {
-        if (!checkrConfigured()) return ok({ configured: false, nodes: [], packages: [], defaultPackage: DEFAULT_PACKAGE });
+        if (!checkrConfigured()) return ok({ configured: false, nodes: [], packages: [], defaultPackage: "" });
         const o = await listNodesAndPackages();
-        return ok({ configured: true, nodes: o.nodes, packages: o.packages, defaultPackage: DEFAULT_PACKAGE });
+        return ok({ configured: true, nodes: o.nodes, packages: o.packages, defaultPackage: await defaultPackage() });
       }
       case "checkr_checks": {
         const { data } = await admin.from("background_checks").select("id, package, node, work_state, status, result, invitation_url, report_url, eta, created_at, updated_at").eq("provider_id", str(body.id)).order("created_at", { ascending: false });
@@ -126,7 +126,8 @@ export async function POST(req: Request) {
         const id = str(body.id);
         const state = str(body.state).toUpperCase();
         if (!/^[A-Z]{2}$/.test(state)) return fail("Choose a work state.");
-        const pkg = str(body.package) || DEFAULT_PACKAGE;
+        const pkg = str(body.package) || (await defaultPackage());
+        if (!pkg) return fail("Choose a package.");
         const users = await authUsers();
         const email = users.get(id)?.email;
         const { data: p } = await admin.from("provider_profiles").select("display_name, city").eq("id", id).maybeSingle();

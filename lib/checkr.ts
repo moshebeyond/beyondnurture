@@ -4,7 +4,14 @@ import { createHmac, timingSafeEqual } from "crypto";
 const production = process.env.CHECKR_ENV === "production";
 export const CHECKR_API = production ? "https://api.checkr.com/v1" : "https://api.checkr-staging.com/v1";
 export const CHECKR_DASHBOARD = production ? "https://dashboard.checkr.com" : "https://dashboard.checkrhq-staging.net";
-export const DEFAULT_PACKAGE = process.env.CHECKR_PACKAGE || "standard_package";
+export const DEFAULT_PACKAGE = process.env.CHECKR_PACKAGE || "";
+
+// The package to order when none is chosen: CHECKR_PACKAGE if set, else the account's "essential" package, else its first package.
+export async function defaultPackage(): Promise<string> {
+  if (DEFAULT_PACKAGE) return DEFAULT_PACKAGE;
+  const { packages } = await listNodesAndPackages();
+  return (packages.find((p) => /essential/i.test(p.slug) || /essential/i.test(p.name)) ?? packages[0])?.slug ?? "";
+}
 
 export function checkrConfigured() {
   return !!process.env.CHECKR_API_KEY;
