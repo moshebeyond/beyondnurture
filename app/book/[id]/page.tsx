@@ -21,6 +21,7 @@ type Provider = {
   cancel_hours: number;
   photo_url: string | null;
   travel_radius_miles: number;
+  background_cleared?: boolean;
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
 type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours?: number };
@@ -106,7 +107,7 @@ function BookInner() {
       } catch {}
       const { data } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles")
+        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles, background_cleared")
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
@@ -257,6 +258,7 @@ function BookInner() {
                     <h1 className="text-2xl font-extrabold sm:text-3xl">{provider.display_name}</h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Approved by Nurtche</span>
+                      {provider.background_cleared && <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</span>}
                       {badges.map((b) => <span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-[#FCEBCB] px-2.5 py-0.5 text-[13px] font-semibold text-[#8A5A00]">★ {badgeName(b.badge_type, b.label)}</span>)}
                       {avg != null ? <span className="text-sm font-semibold">★ {avg} <span className="font-normal text-[#5B6B5F]">({reviews.length} review{reviews.length === 1 ? "" : "s"})</span></span> : <span className="text-sm text-[#5B6B5F]">New caregiver</span>}
                     </div>

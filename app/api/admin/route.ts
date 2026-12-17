@@ -1,4 +1,5 @@
 import { sendMail } from "@/lib/mail";
+import { checkrConfigured, listNodesAndPackages, startCheck, DEFAULT_PACKAGE } from "@/lib/checkr";
 import { admin, getUser, getBooking, releaseBooking, stripe, settings } from "@/lib/server";
 
 type P = Record<string, unknown>;
@@ -111,12 +112,42 @@ export async function POST(req: Request) {
         return ok({ profile: p.data, listings: l.data, availability: av.data, bookings: b.data, reviews: r.data, notes: n.data, private: priv.data, stripe: acc.data, affiliate: aff.data, email: u?.email, banned: u?.banned, last_sign_in: u?.last, created: u?.created });
       }
 
+      case "checkr_options": {
+        if (!checkrConfigured()) return ok({ configured: false, nodes: [], packages: [], defaultPackage: DEFAULT_PACKAGE });
+        const o = await listNodesAndPackages();
+        return ok({ configured: true, nodes: o.nodes, packages: o.packages, defaultPackage: DEFAULT_PACKAGE });
+      }
+      case "checkr_checks": {
+        const { data } = await admin.from("background_checks").select("id, package, node, work_state, status, result, invitation_url, report_url, eta, created_at, updated_at").eq("provider_id", str(body.id)).order("created_at", { ascending: false });
+        return ok({ checks: data ?? [] });
+      }
+      case "checkr_start": {
+        if (!checkrConfigured()) return fail("Checkr is not configured.");
+        const id = str(body.id);
+        const state = str(body.state).toUpperCase();
+        if (!/^[A-Z]{2}$/.test(state)) return fail("Choose a work state.");
+        const pkg = str(body.package) || DEFAULT_PACKAGE;
+        const users = await authUsers();
+        const email = users.get(id)?.email;
+        const { data: p } = await admin.from("provider_profiles").select("display_name, city").eq("id", id).maybeSingle();
+        const { data: prof } = await admin.from("profiles").select("full_name").eq("id", id).maybeSingle();
+        if (!email || !p) return fail("Caregiver not found.", 404);
+        const [first, ...rest] = (prof?.full_name || p.display_name || "").trim().split(/\s+/);
+        if (!first || !rest.length) return fail("This caregiver needs a first and last name first.");
+        const r = await startCheck({ first_name: first, last_name: rest.join(" "), email, package: pkg, state, city: str(body.city) || p.city || undefined, node: str(body.node) || undefined });
+        if (!r.ok) return fail(r.error);
+        await admin.from("background_checks").insert({ provider_id: id, candidate_id: r.candidate_id, invitation_id: r.invitation_id, invitation_url: r.invitation_url, package: pkg, node: str(body.node) || null, work_state: state, work_city: str(body.city) || p.city, status: "invitation_sent", started_by: user.id });
+        await admin.from("provider_profiles").update({ background_status: "invitation_sent", background_cleared: false }).eq("id", id);
+        await log("checkr_start", id, { package: pkg, state });
+        return ok();
+      }
+
       case "set_caregiver": {
         const id = str(body.id);
         const patch: P = {};
         if (["pending", "approved", "suspended"].includes(str(body.status))) patch.status = body.status;
         if (typeof body.id_verified === "boolean") { patch.id_verified = body.id_verified; patch.id_verified_at = body.id_verified ? new Date().toISOString() : null; }
-        if (["not_started", "pending", "clear", "review"].includes(str(body.background_status))) patch.background_status = body.background_status;
+        if (["not_started", "invitation_sent", "pending", "clear", "review"].includes(str(body.background_status))) { patch.background_status = body.background_status; patch.background_cleared = body.background_status === "clear"; }
         if (typeof body.display_name === "string" && body.display_name.trim()) patch.display_name = body.display_name.trim();
         if (typeof body.city === "string") patch.city = body.city.trim() || null;
         if (typeof body.cancel_hours === "number") patch.cancel_hours = body.cancel_hours;

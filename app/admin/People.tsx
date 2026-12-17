@@ -113,10 +113,12 @@ function CaregiverDrawer({ id, onClose, toast }: { id: string; onClose: () => vo
             </div>
             <label className="mt-3 flex items-center gap-2 text-sm font-semibold">Background check
               <select className="rounded-lg border border-[#BFD3C7] bg-white px-2 py-1.5 font-normal" value={d.profile.background_status} onChange={(e) => act("set_caregiver", { background_status: e.target.value })}>
-                {["not_started", "pending", "clear", "review"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
+                {["not_started", "invitation_sent", "pending", "clear", "review"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
               </select>
             </label>
           </Card>
+
+          <BackgroundCheck id={id} toast={toast} onChanged={reload} />
 
           <Card title={`Listings (${d.listings.length})`}>
             <div className="grid gap-3">
@@ -258,5 +260,78 @@ function CustomerDrawer({ id, onClose, toast }: { id: string; onClose: () => voi
         </div>
       )}
     </Drawer>
+  );
+}
+
+
+type Check = { id: string; package: string | null; node: string | null; work_state: string | null; status: string; result: string | null; invitation_url: string | null; report_url: string | null; eta: string | null; created_at: string; updated_at: string };
+const STATUS_LABEL: Record<string, string> = { invitation_sent: "Invitation sent", pending: "Pending", clear: "Clear", canceled: "Canceled", suspended: "Suspended" };
+
+function BackgroundCheck({ id, toast, onChanged }: { id: string; toast: (m: string) => void; onChanged: () => void }) {
+  const opts = useAdminData<{ configured: boolean; nodes: { custom_id: string; name: string; packages?: string[] }[]; packages: { slug: string; name: string }[]; defaultPackage: string }>("checkr_options", {});
+  const list = useAdminData<{ checks: Check[] }>("checkr_checks", { id });
+  const [pkg, setPkg] = useState("");
+  const [node, setNode] = useState("");
+  const [state, setState] = useState("");
+  const [city, setCity] = useState("");
+  const [busy, setBusy] = useState(false);
+  const o = opts.data;
+  // Packages assigned to the chosen node are the only ones offered; with no node (or none assigned) every package is listed.
+  const chosen = o?.nodes.find((n) => n.custom_id === node);
+  const pkgs = (o?.packages ?? []).filter((p) => !chosen?.packages?.length || chosen.packages.includes(p.slug));
+  const start = async () => {
+    setBusy(true);
+    const r = await adminApi("checkr_start", { id, package: pkg || o?.defaultPackage, node, state, city });
+    setBusy(false);
+    toast(r.ok ? "Invitation sent. Checkr emailed the caregiver." : r.data.error ?? "Failed");
+    if (r.ok) { list.reload(); onChanged(); }
+  };
+  return (
+    <Card title="Background check (Checkr)">
+      {!o?.configured ? <p className="text-[#5B6B5F]">Not connected yet. Add CHECKR_API_KEY in Vercel.</p> : (
+        <>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {o.nodes.length > 0 && (
+              <label className="grid gap-1 text-sm font-semibold">Node
+                <select className={field} value={node} onChange={(e) => { setNode(e.target.value); setPkg(""); }}>
+                  <option value="">None</option>
+                  {o.nodes.map((n) => <option key={n.custom_id} value={n.custom_id}>{n.name}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="grid gap-1 text-sm font-semibold">Package
+              <select className={field} value={pkg || o.defaultPackage} onChange={(e) => setPkg(e.target.value)}>
+                {pkgs.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold">Work state (2 letters)
+              <input className={field} maxLength={2} value={state} onChange={(e) => setState(e.target.value.toUpperCase())} placeholder="NY" />
+            </label>
+            <label className="grid gap-1 text-sm font-semibold">Work city (optional)
+              <input className={field} value={city} onChange={(e) => setCity(e.target.value)} />
+            </label>
+          </div>
+          <div className="mt-3"><Btn tone="main" onClick={start}>{busy ? "Sending…" : "Send background check invitation"}</Btn></div>
+        </>
+      )}
+      <div className="mt-4 grid gap-2">
+        {(list.data?.checks ?? []).map((c) => (
+          <div key={c.id} className="rounded-xl border border-[#D9DFCB] p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip tone={c.status === "clear" ? "green" : undefined}>{STATUS_LABEL[c.status] ?? c.status}</Chip>
+              {c.result === "consider" && <Chip tone="red">Result: consider. Review the report</Chip>}
+              {c.result === "clear" && <Chip tone="green">Result: clear</Chip>}
+              <span className="text-[#5B6B5F]">{c.package ?? "—"} · {c.work_state ?? "—"} · {when(c.updated_at)}</span>
+            </div>
+            <div className="mt-1 flex flex-wrap gap-3">
+              {c.eta && <span className="text-[#5B6B5F]">ETA {when(c.eta)}</span>}
+              {c.report_url && <a className="font-semibold text-[#107C65] underline" href={c.report_url} target="_blank" rel="noreferrer">Open full report in Checkr</a>}
+              {c.status === "invitation_sent" && c.invitation_url && <a className="font-semibold text-[#107C65] underline" href={c.invitation_url} target="_blank" rel="noreferrer">Invitation link</a>}
+            </div>
+          </div>
+        ))}
+        {list.data && list.data.checks.length === 0 && <p className="text-[#5B6B5F]">No checks yet.</p>}
+      </div>
+    </Card>
   );
 }

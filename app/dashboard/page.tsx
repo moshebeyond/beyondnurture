@@ -20,6 +20,7 @@ import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabas
 import { loginHref } from "@/lib/redirect";
 
 type Profile = { full_name: string; city: string | null };
+const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 type Provider = {
   display_name: string;
   service: Service;
@@ -31,6 +32,7 @@ type Provider = {
   id_verified?: boolean;
   lat?: number | null;
   auto_accept?: boolean;
+  background_status?: string;
 };
 type Booking = {
   id: string;
@@ -87,6 +89,10 @@ export default function Dashboard() {
   const [lbusy, setLbusy] = useState(false);
   const [zip, setZip] = useState("");
   const [lmsg, setLmsg] = useState("");
+  const [bgState, setBgState] = useState("");
+  const [bgConsent, setBgConsent] = useState(false);
+  const [bgBusy, setBgBusy] = useState(false);
+  const [bgMsg, setBgMsg] = useState("");
   const [error, setError] = useState("");
   const [view, setView] = useState<"seeker" | "caregiver">("seeker");
   const [ready, setReady] = useState(false);
@@ -205,7 +211,7 @@ export default function Dashboard() {
         supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle(),
         supabase
           .from("provider_profiles")
-          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept")
+          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, background_status")
           .eq("id", user.id)
           .maybeSingle(),
       ]);
@@ -580,6 +586,39 @@ export default function Dashboard() {
                     <div><p className="font-semibold">Referrals and bumper sticker</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Your referral link, commissions and sticker orders.</p></div>
                     <span className="hidden sm:block" /><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Open →</span>
                   </Link>
+                </div>
+
+                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Trust</p>
+                <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 py-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]">
+                  <div className="grid gap-3 sm:grid-cols-[260px_1fr]">
+                    <div><p className="font-semibold">Background check</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Families see a &ldquo;Background checked&rdquo; badge on your profile once you clear.</p></div>
+                    <div>
+                      {(!provider?.background_status || provider.background_status === "not_started") && (
+                        <div className="grid gap-3">
+                          <label className="grid gap-1 text-sm font-semibold">State where you will work
+                            <select className="w-40 rounded-lg border border-[#C9D6CC] bg-white px-3 py-2 font-normal" value={bgState} onChange={(e) => setBgState(e.target.value)}>
+                              <option value="">Choose…</option>
+                              {US_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+                            </select>
+                          </label>
+                          <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4 accent-[#107C65]" checked={bgConsent} onChange={(e) => setBgConsent(e.target.checked)} />
+                            <span>I agree that Nurtche may order a background check through Checkr. Checkr will email me a private link to enter my details and give my consent. Nurtche never sees my Social Security number.</span></label>
+                          <div><button type="button" disabled={bgBusy} onClick={async () => {
+                            setBgMsg(""); setBgBusy(true);
+                            const r = await callApi("/api/checkr/start", { state: bgState, consent: bgConsent });
+                            setBgBusy(false);
+                            if (!r.ok) return setBgMsg(r.data.error ?? "Could not start the check.");
+                            setProvider((pv) => (pv ? { ...pv, background_status: "invitation_sent" } : pv));
+                          }} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{bgBusy ? "Starting…" : "Start my background check"}</button></div>
+                          {bgMsg && <p role="alert" className="text-sm font-semibold text-red-700">{bgMsg}</p>}
+                        </div>
+                      )}
+                      {provider?.background_status === "invitation_sent" && <p className="font-semibold text-[#8A5A00]">Invitation sent. Check your email from Checkr and finish the form to start your check.</p>}
+                      {provider?.background_status === "pending" && <p className="font-semibold text-[#8A5A00]">In progress. Checkr is working on your report. We will update this when it is done.</p>}
+                      {provider?.background_status === "review" && <p className="font-semibold text-[#8A5A00]">Under review. Our team will contact you if we need anything.</p>}
+                      {provider?.background_status === "clear" && <p className="font-semibold text-[#107C65]">✓ Cleared. Your profile shows the Background checked badge.</p>}
+                    </div>
+                  </div>
                 </div>
 
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Payments</p>
