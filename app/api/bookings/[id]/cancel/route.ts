@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return Response.json({ error: `This caregiver allows cancellation up to ${windowHours} hour${windowHours === 1 ? "" : "s"} before the job starts.` }, { status: 409 });
 
   await stripe.refunds.create({ payment_intent: b.payment_intent_id! }, { idempotencyKey: `refund-${b.id}` });
-  await admin.from("bookings").update({ status: "cancelled", payment_status: "refunded" }).eq("id", b.id);
+  await admin.from("bookings").update({ status: "cancelled", payment_status: "refunded", cancelled_by: user.id }).eq("id", b.id);
   await dropOneTimeCards(b.customer_id);
   await flushNotificationEmails();
   return Response.json({ ok: true });

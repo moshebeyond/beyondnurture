@@ -12,6 +12,7 @@ import Scheduler from "./Scheduler";
 import { loginHref } from "@/lib/redirect";
 import CardForm, { type ChosenCard } from "@/components/CardForm";
 import { badgeName } from "@/lib/media";
+import { reliability } from "@/lib/reliability";
 
 type Provider = {
   id: string;
@@ -53,6 +54,7 @@ function BookInner() {
   const [cards, setCards] = useState<{ id: string; brand: string; last4: string; exp_month: number; exp_year: number; isDefault: boolean }[]>([]);
   const [payPick, setPayPick] = useState<string>("");
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [rstats, setRstats] = useState<{ accepted_count: number; caregiver_cancels: number } | null>(null);
   const [badges, setBadges] = useState<{ id: string; badge_type: string | null; label: string | null }[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ startIso: string; hours: number } | null>(null);
@@ -124,6 +126,8 @@ function BookInner() {
       setReviews((rv ?? []) as Review[]);
       const { data: md } = await supabase.from("provider_media").select("id, kind, badge_type, label").eq("provider_id", id).eq("status", "approved");
       setBadges((md ?? []).filter((m) => m.kind === "badge"));
+      const { data: rs } = await supabase.from("provider_stats").select("accepted_count, caregiver_cancels").eq("provider_id", id).maybeSingle();
+      setRstats(rs as { accepted_count: number; caregiver_cancels: number } | null);
       if ((md ?? []).some((m) => m.kind === "video")) {
         const vr = await callApi<{ url: string | null }>("/api/provider/media", { action: "public_video", provider_id: id });
         setVideoUrl(vr.data.url ?? null);
@@ -191,7 +195,7 @@ function BookInner() {
     const pick = card ?? (payPick && payPick !== "new" ? { id: payPick, oneTime: false } : null);
     if (!pick) return setError("Please choose or add a payment card first. You are only charged when the caregiver accepts.");
     setBusy(true);
-    const { error: err } = await supabase.from("bookings").insert({
+    const { data: created, error: err } = await supabase.from("bookings").insert({
       customer_id: userId,
       provider_id: provider.id,
       listing_id: listingId,
@@ -202,7 +206,7 @@ function BookInner() {
       head_count: n,
       payment_method_id: pick.id,
       one_time_card: pick.oneTime,
-    });
+    }).select("id").single();
     setBusy(false);
     if (err) {
       return setError(
@@ -216,6 +220,12 @@ function BookInner() {
       );
     }
     callApi("/api/notifications/flush");
+    // Caregivers with auto-accept on confirm right away; wait for that so the next page shows the final status.
+    if (created?.id) {
+      setBusy(true);
+      await callApi(`/api/bookings/${created.id}/auto`);
+      setBusy(false);
+    }
     router.push("/settings/bookings");
   }
 
@@ -246,10 +256,11 @@ function BookInner() {
                   <div className="min-w-0">
                     <h1 className="text-2xl font-extrabold sm:text-3xl">{provider.display_name}</h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Approved by Nurtche</span>
                       {badges.map((b) => <span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-[#FCEBCB] px-2.5 py-0.5 text-[13px] font-semibold text-[#8A5A00]">★ {badgeName(b.badge_type, b.label)}</span>)}
                       {avg != null ? <span className="text-sm font-semibold">★ {avg} <span className="font-normal text-[#5B6B5F]">({reviews.length} review{reviews.length === 1 ? "" : "s"})</span></span> : <span className="text-sm text-[#5B6B5F]">New caregiver</span>}
                     </div>
+                    {(() => { const rel = reliability(rstats?.accepted_count, rstats?.caregiver_cancels); return rel ? <p className={`mt-2 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#FCEBCB] text-[#8A5A00]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p> : null; })()}
                     <p className="mt-1 text-[#5B6B5F]">{provider.city ?? ""}{provider.city ? " · " : ""}travels up to {provider.travel_radius_miles} miles</p>
                   </div>
                 </div>

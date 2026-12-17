@@ -8,6 +8,7 @@ import SiteNav from "../SiteNav";
 import WhenPicker from "./WhenPicker";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
+import { reliability, cancelRate } from "@/lib/reliability";
 
 type Provider = {
   id: string;
@@ -34,6 +35,8 @@ type Stats = {
   avg_response_minutes: number | null;
   review_count: number;
   avg_rating: number | null;
+  accepted_count?: number;
+  caregiver_cancels?: number;
 };
 
 type Window = { provider_id: string; listing_id: string | null; weekday: number; start_time: string; end_time: string };
@@ -112,7 +115,7 @@ export default function Providers() {
         const ids = Array.from(new Set(rows.map((r) => r.id)));
         const { data: st } = await supabase
           .from("provider_stats")
-          .select("provider_id, response_rate, avg_response_minutes, review_count, avg_rating")
+          .select("provider_id, response_rate, avg_response_minutes, review_count, avg_rating, accepted_count, caregiver_cancels")
           .in("provider_id", ids);
         const m: Record<string, Stats> = {};
         (st ?? []).forEach((x) => { m[x.provider_id] = x as Stats; });
@@ -205,6 +208,10 @@ export default function Providers() {
       }
     }
     return true;
+  }).sort((x, y) => {
+    // Caregivers with a high cancellation rate go after the rest; otherwise keep the existing order.
+    const bad = (id: string) => { const t = stats[id]; return cancelRate(t?.accepted_count, t?.caregiver_cancels) >= 0.2 ? 1 : 0; };
+    return bad(x.id) - bad(y.id);
   });
 
   return (
@@ -307,6 +314,7 @@ export default function Providers() {
             else bits.push("New");
             if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
+            const rel = reliability(st?.accepted_count, st?.caregiver_cancels);
             return (
               <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}${cnt > 1 ? `&count=${cnt}` : ""}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
                 <div className="flex items-start gap-3">
@@ -325,6 +333,7 @@ export default function Providers() {
                   </div>
                 </div>
                 <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>
+                {rel && <p className={`mt-1 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#FCEBCB] text-[#8A5A00]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p>}
                 {hasCount(p.service) && p.max_count != null && <p className="mt-1 text-sm text-[#5B6B5F]">Takes up to {p.max_count} {countNoun(p.service, p.max_count)} at a time</p>}
                 <p className="mt-1 text-sm text-[#5B6B5F]">Travels up to {p.travel_radius_miles} mi · Free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}</p>
                 {p.bio && <p className="mt-2 line-clamp-3">{p.bio}</p>}
