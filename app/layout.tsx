@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   title: "Nurtche – trusted care, close to home",
   description:
     "Book verified neighbours for pet sitting, housekeeping, babysitting and senior assistance.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+  appleWebApp: { capable: true, title: "Nurtche", statusBarStyle: "default" },
 };
 
 export default function RootLayout({
