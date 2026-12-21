@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Nurtche",
+    "slug": "nurtche",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "nurtche",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": { "image": "./assets/splash-icon.png", "resizeMode": "contain", "backgroundColor": "#FBF8F2" },
+    "ios": {
+      "bundleIdentifier": "com.nurtche.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Nurtche uses the camera so caregivers can record an intro video and take a profile photo.",
+        "NSMicrophoneUsageDescription": "Nurtche uses the microphone to record your intro video.",
+        "NSPhotoLibraryUsageDescription": "Nurtche uses your photos so you can choose a profile picture.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.nurtche.app",
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#FBF8F2" },
+      "permissions": ["CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-notifications", { "color": "#107C65" }],
+      ["expo-camera", { "cameraPermission": "Nurtche uses the camera to record your intro video.", "recordAudioAndroid": true }],
+      ["expo-image-picker", { "photosPermission": "Nurtche uses your photos so you can choose a profile picture." }],
+      ["@stripe/stripe-react-native", { "merchantIdentifier": "merchant.com.nurtche.app", "enableGooglePay": true }]
+    ],
+    "extra": { "router": {}, "eas": { "projectId": "REPLACE_AFTER_eas_init" } }
+  }
+}

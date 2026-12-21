@@ -1,0 +1,43 @@
+import { useEffect, useState } from "react";
+import { Stack, useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, View } from "react-native";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
+import { C } from "../lib/theme";
+import { registerForPush } from "../lib/push";
+
+export default function Root() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (session === undefined) return;
+    const inAuth = segments[0] === "(auth)";
+    if (!session && !inAuth) router.replace("/(auth)/login");
+    else if (session && inAuth) router.replace("/(tabs)");
+    if (session) registerForPush(session.user.id);
+  }, [session, segments, router]);
+
+  if (session === undefined) {
+    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg }}><ActivityIndicator color={C.green} /></View>;
+  }
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerTintColor: C.green, headerStyle: { backgroundColor: C.bg }, headerTitleStyle: { color: C.text }, contentStyle: { backgroundColor: C.bg } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="provider/[id]" options={{ title: "Caregiver" }} />
+        <Stack.Screen name="thread/[id]" options={{ title: "Messages" }} />
+      </Stack>
+    </>
+  );
+}
