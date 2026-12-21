@@ -48,12 +48,19 @@ export async function POST(req: Request) {
     }
   }
   if (row?.connect_account_id) {
-    const a = await stripe.v2.core.accounts.retrieve(row.connect_account_id, {
-      include: ["configuration.recipient", "requirements"],
-    });
-    const status = a.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status;
-    patch.payouts_enabled = status === "active";
-    patch.details_submitted = status === "active" || !(a.requirements?.entries ?? []).length;
+    try {
+      const a = await stripe.v2.core.accounts.retrieve(row.connect_account_id, {
+        include: ["configuration.recipient", "requirements"],
+      });
+      if (!a.configuration?.recipient) throw new Error("not a v2 recipient account");
+      const status = a.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status;
+      patch.payouts_enabled = status === "active";
+      patch.details_submitted = status === "active" || !(a.requirements?.entries ?? []).length;
+    } catch {
+      const a = await stripe.accounts.retrieve(row.connect_account_id);
+      patch.payouts_enabled = a.capabilities?.transfers === "active" && !!a.payouts_enabled;
+      patch.details_submitted = !!a.details_submitted;
+    }
   }
   if (Object.keys(patch).length) {
     patch.updated_at = new Date().toISOString();
