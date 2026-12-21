@@ -8,7 +8,11 @@
     "scheme": "nurtche",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "splash": { "image": "./assets/splash-icon.png", "resizeMode": "contain", "backgroundColor": "#FBF8F2" },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FBF8F2"
+    },
     "ios": {
       "bundleIdentifier": "com.nurtche.app",
       "supportsTablet": false,
@@ -21,17 +25,55 @@
     },
     "android": {
       "package": "com.nurtche.app",
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#FBF8F2" },
-      "permissions": ["CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS"]
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FBF8F2"
+      },
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS"
+      ]
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-notifications", { "color": "#107C65" }],
-      ["expo-camera", { "cameraPermission": "Nurtche uses the camera to record your intro video.", "recordAudioAndroid": true }],
-      ["expo-image-picker", { "photosPermission": "Nurtche uses your photos so you can choose a profile picture." }],
-      ["@stripe/stripe-react-native", { "merchantIdentifier": "merchant.com.nurtche.app", "enableGooglePay": true }]
+      [
+        "expo-notifications",
+        {
+          "color": "#107C65"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nurtche uses the camera to record your intro video.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Nurtche uses your photos so you can choose a profile picture."
+        }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.nurtche.app",
+          "enableGooglePay": true
+        }
+      ]
     ],
-    "extra": { "router": {}, "eas": { "projectId": "REPLACE_AFTER_eas_init" } }
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "06fdac52-840e-4430-8277-e2f11b2b5e21"
+      }
+    },
+    "owner": "nurtchecom",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

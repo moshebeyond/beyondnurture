@@ -1,0 +1,42 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://vnteggiouapyefgskpkp.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZudGVnZ2lvdWFweWVmZ3NrcGtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzE2MzcsImV4cCI6MjExMTY0NzYzN30.T-JCM6DRRpD4qkwHZtUpBfEgZzAuegczYngoYF_mz24",
+        "EXPO_PUBLIC_API_URL": "https://nurtche.com",
+        "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY": "REPLACE_WITH_pk_live"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://vnteggiouapyefgskpkp.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZudGVnZ2lvdWFweWVmZ3NrcGtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzE2MzcsImV4cCI6MjExMTY0NzYzN30.T-JCM6DRRpD4qkwHZtUpBfEgZzAuegczYngoYF_mz24",
+        "EXPO_PUBLIC_API_URL": "https://nurtche.com",
+        "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY": "REPLACE_WITH_pk_live"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://vnteggiouapyefgskpkp.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZudGVnZ2lvdWFweWVmZ3NrcGtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzE2MzcsImV4cCI6MjExMTY0NzYzN30.T-JCM6DRRpD4qkwHZtUpBfEgZzAuegczYngoYF_mz24",
+        "EXPO_PUBLIC_API_URL": "https://nurtche.com",
+        "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY": "REPLACE_WITH_pk_live"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
