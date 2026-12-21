@@ -7,6 +7,7 @@ import { supabase } from "../lib/supabase";
 import { C } from "../lib/theme";
 import { registerForPush } from "../lib/push";
 import { StripeProvider } from "@stripe/stripe-react-native";
+import * as Notifications from "expo-notifications";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -18,6 +19,15 @@ export default function Root() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Tapping a push opens the matching screen.
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const link = String((r.notification.request.content.data as { link?: string } | undefined)?.link ?? "");
+      router.push(link.includes("message") ? "/(tabs)/messages" : link.includes("booking") || link.includes("dashboard") ? "/(tabs)/bookings" : "/(tabs)/alerts");
+    });
+    return () => sub.remove();
+  }, [router]);
 
   useEffect(() => {
     if (session === undefined) return;

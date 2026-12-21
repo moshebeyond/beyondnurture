@@ -27,10 +27,11 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ tabBarActiveTintColor: C.green, headerStyle: { backgroundColor: C.bg }, headerTitleStyle: { color: C.text, fontWeight: "700" }, tabBarStyle: { backgroundColor: "#fff" } }}>
       <Tabs.Screen name="index" options={{ title: "Find care", tabBarIcon: icon("search") }} />
+      <Tabs.Screen name="work" options={{ title: "My work", href: caregiver ? undefined : null, tabBarIcon: icon("briefcase") }} />
       <Tabs.Screen name="bookings" options={{ title: "Bookings", tabBarIcon: icon("calendar") }} />
       <Tabs.Screen name="messages" options={{ title: "Messages", tabBarIcon: icon("chatbubbles") }} />
       <Tabs.Screen name="alerts" options={{ title: "Alerts", tabBarIcon: icon("notifications"), tabBarBadge: unread > 0 ? unread : undefined }} />
-      <Tabs.Screen name="account" options={{ title: caregiver ? "Account" : "Account", tabBarIcon: icon("person") }} />
+      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("person") }} />
     </Tabs>
   );
 }

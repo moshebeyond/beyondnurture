@@ -2,7 +2,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import { supabase } from "./supabase";
+import { callApi } from "./api";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }),
@@ -21,6 +21,6 @@ export async function registerForPush(userId: string) {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId;
     if (!projectId || String(projectId).startsWith("REPLACE")) return;
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-    await supabase.from("push_tokens").upsert({ user_id: userId, token, platform: Platform.OS }, { onConflict: "token" });
+    await callApi("/api/push/register", { token, platform: Platform.OS });
   } catch {}
 }
