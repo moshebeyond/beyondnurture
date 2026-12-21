@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { supabase, SERVICES, Service } from "../../lib/supabase";
 import { C } from "../../lib/theme";
 import { Button, Card, Chip, Err } from "../../components/ui";
@@ -52,8 +51,7 @@ export default function ProviderScreen() {
     setBusy(false);
     router.push({ pathname: "/thread/[id]", params: { id: cid! } });
   }
-  // Booking opens the website's secure booking page until the native booking screen ships.
-  const book = (listing?: string) => WebBrowser.openBrowserAsync(`https://nurtche.com/book/${id}${listing ? `?listing=${listing}` : ""}`);
+  const book = (listing?: string) => router.push({ pathname: "/book/[id]", params: { id: String(id), ...(listing ? { listing } : {}) } });
 
   if (loading) return <ActivityIndicator style={{ marginTop: 60 }} color={C.green} />;
   if (!p) return <Text style={{ padding: 24, color: C.text }}>This caregiver isn&apos;t available.</Text>;

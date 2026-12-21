@@ -1,0 +1,240 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useStripe } from "@stripe/stripe-react-native";
+import { supabase, SERVICES, Service } from "../../lib/supabase";
+import { callApi } from "../../lib/api";
+import { C } from "../../lib/theme";
+import { Button, Card, Err, Field } from "../../components/ui";
+import { countLabel, countNoun, hasCount, ratePerHour, usdRate } from "../../lib/headcount";
+import { Avail, Day, DAYS, MONTHS, lenText, makeScheduler, nextDays, nyToMs, t12 } from "../../lib/schedule";
+
+type Listing = { id: string; service: Service; hourly_rate: number; min_hours: number; max_count: number | null; extra_rate: number | null; included_count: number | null; min_notice_hours: number | null };
+type Addr = { id: string; label: string | null; street: string; city: string; state: string; zip: string; is_default: boolean };
+type CardRow = { id: string; brand: string; last4: string; exp_month: number; exp_year: number; isDefault: boolean };
+
+const Chipbtn = ({ text, on, off, onPress }: { text: string; on?: boolean; off?: boolean; onPress: () => void }) => (
+  <Pressable disabled={off} onPress={onPress} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: on ? C.green : C.border, backgroundColor: on ? C.green : "#fff", opacity: off ? 0.35 : 1, marginRight: 8, marginBottom: 8 }}>
+    <Text style={{ color: on ? "#fff" : C.text, fontWeight: "600" }}>{text}</Text>
+  </Pressable>
+);
+const H = ({ t }: { t: string }) => <Text style={{ fontSize: 17, fontWeight: "700", color: C.text, marginTop: 18, marginBottom: 8 }}>{t}</Text>;
+
+export default function Book() {
+  const { id, listing: listingParam } = useLocalSearchParams<{ id: string; listing?: string }>();
+  const router = useRouter();
+  const { initPaymentSheet, presentPaymentSheet } = useStripe();
+  const [uid, setUid] = useState("");
+  const [name, setName] = useState("");
+  const [cancelHours, setCancelHours] = useState(5);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [listingId, setListingId] = useState<string | null>(null);
+  const [allAvail, setAllAvail] = useState<(Avail & { listing_id: string | null })[]>([]);
+  const [busyTimes, setBusyTimes] = useState<[number, number][]>([]);
+  const [day, setDay] = useState<Day | null>(null);
+  const [startMin, setStartMin] = useState<number | null>(null);
+  const [endMin, setEndMin] = useState<number | null>(null);
+  const [count, setCount] = useState(1);
+  const [notes, setNotes] = useState("");
+  const [addrs, setAddrs] = useState<Addr[]>([]);
+  const [addrId, setAddrId] = useState("");
+  const [newAddr, setNewAddr] = useState<{ street: string; city: string; state: string; zip: string } | null>(null);
+  const [cards, setCards] = useState<CardRow[]>([]);
+  const [cardId, setCardId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [cardBusy, setCardBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadAddrs = useCallback(async (me: string) => {
+    const { data } = await supabase.from("seeker_addresses").select("id, label, street, city, state, zip, is_default").eq("user_id", me).order("created_at");
+    const list = (data ?? []) as Addr[];
+    setAddrs(list);
+    setAddrId((cur) => cur || list.find((a) => a.is_default)?.id || list[0]?.id || "");
+  }, []);
+  const loadCards = useCallback(async () => {
+    const r = await callApi<{ cards: CardRow[] }>("/api/stripe/cards");
+    const list = r.data.cards ?? [];
+    setCards(list);
+    setCardId((cur) => (cur && list.some((c) => c.id === cur) ? cur : list.find((c) => c.isDefault)?.id || list[0]?.id || ""));
+    return list;
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const { data: s } = await supabase.auth.getSession();
+      const me = s.session?.user.id;
+      if (!me) return;
+      setUid(me);
+      const { data: p } = await supabase.from("provider_profiles").select("display_name, cancel_hours").eq("id", id).eq("status", "approved").maybeSingle();
+      setName(p?.display_name ?? "");
+      setCancelHours(p?.cancel_hours ?? 5);
+      const { data: ls } = await supabase.from("provider_listings").select("id, service, hourly_rate, min_hours, max_count, extra_rate, included_count, min_notice_hours").eq("provider_id", id).order("hourly_rate");
+      const lst = (ls ?? []) as Listing[];
+      setListings(lst);
+      setListingId(lst.find((l) => l.id === listingParam)?.id ?? lst[0]?.id ?? null);
+      const { data: av } = await supabase.from("provider_availability").select("weekday, start_time, end_time, listing_id").eq("provider_id", id);
+      setAllAvail((av ?? []) as (Avail & { listing_id: string | null })[]);
+      await Promise.all([loadAddrs(me), loadCards()]);
+      setLoading(false);
+    })();
+  }, [id, listingParam, loadAddrs, loadCards]);
+
+  const chosen = listings.find((l) => l.id === listingId) ?? null;
+  useEffect(() => {
+    if (!id) return;
+    (async () => {
+      const { data } = await supabase.rpc("provider_busy", { p_provider: id, p_from: new Date().toISOString(), p_to: new Date(Date.now() + 100 * 86400000).toISOString(), p_listing: listingId });
+      setBusyTimes(((data ?? []) as { starts_at: string; ends_at: string }[]).map((r) => [Date.parse(r.starts_at), Date.parse(r.ends_at)]));
+    })();
+    setDay(null); setStartMin(null); setEndMin(null);
+  }, [id, listingId]);
+
+  const sched = useMemo(() => {
+    const own = allAvail.filter((a) => a.listing_id === listingId);
+    const avail = own.length ? own : allAvail.filter((a) => !a.listing_id);
+    return makeScheduler(avail, busyTimes, Number(chosen?.min_hours ?? 1), Number(chosen?.min_notice_hours ?? 1));
+  }, [allAvail, busyTimes, listingId, chosen]);
+  const days = useMemo(() => nextDays(30), []);
+  const hasSlot = (d: Day) => sched.startAll(d).some((x) => x.ok);
+  const startList = day ? sched.startAll(day) : [];
+  const endList = day && startMin !== null ? sched.endAll(day, startMin) : [];
+  const hours = startMin !== null && endMin !== null ? (endMin - startMin) / 60 : 0;
+
+  const useCount = !!chosen && hasCount(chosen.service);
+  const maxCount = useCount ? chosen!.max_count ?? 10 : 1;
+  const n = useCount ? Math.min(Math.max(1, count), maxCount) : 1;
+  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? Number(chosen.extra_rate ?? 0) : 0, n, chosen.included_count ?? 1) : 0;
+  const total = hours > 0 ? eff * hours : 0;
+
+  async function saveAddress() {
+    if (!newAddr) return;
+    const a = { street: newAddr.street.trim(), city: newAddr.city.trim(), state: newAddr.state.trim().toUpperCase(), zip: newAddr.zip.trim() };
+    if (!a.street || !a.city || a.state.length !== 2 || !/^\d{5}$/.test(a.zip)) return setError("Please fill in street, city, 2-letter state and a 5-digit ZIP.");
+    setError("");
+    const first = addrs.length === 0;
+    const { data, error: err } = await supabase.from("seeker_addresses").insert({ ...a, label: "Home", user_id: uid, is_default: first }).select("id").single();
+    if (err || !data) return setError("We couldn't save that address.");
+    if (first) await supabase.from("user_private").upsert({ id: uid, ...a }, { onConflict: "id" });
+    setNewAddr(null); setAddrId(data.id); loadAddrs(uid);
+  }
+
+  // Card entry uses Stripe's own secure sheet: card numbers never touch our servers.
+  async function addCard() {
+    setError(""); setCardBusy(true);
+    const before = new Set(cards.map((c) => c.id));
+    const r = await callApi<{ client_secret?: string }>("/api/stripe/setup-intent");
+    if (!r.ok || !r.data.client_secret) { setCardBusy(false); return setError(r.data.error ?? "Could not open the secure card page."); }
+    const init = await initPaymentSheet({ merchantDisplayName: "Nurtche", setupIntentClientSecret: r.data.client_secret, returnURL: "nurtche://stripe-redirect" });
+    if (init.error) { setCardBusy(false); return setError(init.error.message); }
+    const res = await presentPaymentSheet();
+    if (res.error && res.error.code !== "Canceled") { setCardBusy(false); return setError(res.error.message); }
+    await new Promise((r2) => setTimeout(r2, 800));
+    const list = await loadCards();
+    setCardBusy(false);
+    const fresh = list.find((c) => !before.has(c.id));
+    if (fresh) setCardId(fresh.id);
+  }
+
+  async function submit() {
+    setError("");
+    if (!chosen || !day || startMin === null || endMin === null || hours <= 0) return setError("Please choose a day, a start time and an end time.");
+    const start = new Date(nyToMs(day.y, day.m, day.d, startMin));
+    if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
+    if (!addrId) return setError("Please choose where you need care.");
+    if (!cardId) return setError("Please add a payment card first. You are only charged when the caregiver accepts.");
+    setBusy(true);
+    const { data: created, error: err } = await supabase.from("bookings").insert({
+      customer_id: uid, provider_id: id, listing_id: listingId, starts_at: start.toISOString(), hours, notes: notes.trim() || null,
+      address_id: addrId, head_count: n, payment_method_id: cardId, one_time_card: false,
+    }).select("id").single();
+    if (err) {
+      setBusy(false);
+      return setError(err.message.startsWith("blocked") ? "You can't book this caregiver." : err.message.startsWith("too soon") ? "This caregiver needs more notice for that time. Please choose a later time." : err.message.includes("not available") ? "That caregiver isn't available at that time." : "We couldn't send your request. Please try again.");
+    }
+    callApi("/api/notifications/flush");
+    // Caregivers with auto-accept confirm right away.
+    let auto = false;
+    if (created?.id) { const a = await callApi<{ auto?: boolean }>(`/api/bookings/${created.id}/auto`); auto = !!a.data.auto; }
+    setBusy(false);
+    Alert.alert(auto ? "Booking confirmed" : "Request sent", auto ? `${name} accepted right away.` : `${name} will be notified. You are only charged when they accept.`);
+    router.replace("/(tabs)/bookings");
+  }
+
+  if (loading) return <ActivityIndicator style={{ marginTop: 60 }} color={C.green} />;
+  if (!chosen) return <Text style={{ padding: 24, color: C.text }}>This caregiver has no services available.</Text>;
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Text style={{ fontSize: 22, fontWeight: "800", color: C.text }}>Book {name}</Text>
+        {listings.length > 1 ? (<><H t="Service" /><View style={{ flexDirection: "row", flexWrap: "wrap" }}>{listings.map((l) => <Chipbtn key={l.id} text={`${SERVICES[l.service]} · ${usdRate(Number(l.hourly_rate))}/hr`} on={l.id === listingId} onPress={() => setListingId(l.id)} />)}</View></>) : <Text style={{ color: C.muted, marginTop: 4 }}>{SERVICES[chosen.service]} · {usdRate(Number(chosen.hourly_rate))}/hr · minimum {Number(chosen.min_hours)} hr</Text>}
+
+        <H t="Day" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {days.map((d) => {
+            const sel = !!day && day.y === d.y && day.m === d.m && day.d === d.d;
+            const ok = hasSlot(d);
+            const dw = new Date(Date.UTC(d.y, d.m - 1, d.d)).getUTCDay();
+            return (
+              <Pressable key={`${d.m}-${d.d}`} disabled={!ok} onPress={() => { setDay(d); setStartMin(null); setEndMin(null); }} style={{ width: 62, paddingVertical: 10, marginRight: 8, borderRadius: 14, alignItems: "center", borderWidth: 1, borderColor: sel ? C.green : C.border, backgroundColor: sel ? C.green : "#fff", opacity: ok ? 1 : 0.35 }}>
+                <Text style={{ color: sel ? "#fff" : C.muted, fontSize: 12 }}>{DAYS[dw]}</Text>
+                <Text style={{ color: sel ? "#fff" : C.text, fontSize: 20, fontWeight: "800" }}>{d.d}</Text>
+                <Text style={{ color: sel ? "#fff" : C.muted, fontSize: 12 }}>{MONTHS[d.m - 1]}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {day ? (<>
+          <H t="From" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{startList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={startMin === s.t} off={!s.ok} onPress={() => { setStartMin(s.t); setEndMin(null); }} />)}</View>
+        </>) : <Text style={{ color: C.muted, marginTop: 8 }}>Times are in New York time.</Text>}
+        {startMin !== null ? (<>
+          <H t="To" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{endList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={endMin === s.t} off={!s.ok} onPress={() => setEndMin(s.t)} />)}</View>
+        </>) : null}
+
+        {useCount && chosen ? (<>
+          <H t={countLabel(chosen.service)} />
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Pressable onPress={() => setCount(Math.max(1, n - 1))} style={stepper}><Text style={stepText}>−</Text></Pressable>
+            <Text style={{ fontSize: 20, fontWeight: "800", marginHorizontal: 18, color: C.text }}>{n}</Text>
+            <Pressable onPress={() => setCount(Math.min(maxCount, n + 1))} style={stepper}><Text style={stepText}>+</Text></Pressable>
+          </View>
+          <Text style={{ color: C.muted, marginTop: 6 }}>{usdRate(Number(chosen.hourly_rate))}/hr includes {chosen.included_count ?? 1} {countNoun(chosen.service, chosen.included_count ?? 1)}.{Number(chosen.extra_rate) > 0 ? ` Then +${usdRate(Number(chosen.extra_rate))}/hr for each additional one.` : ""}</Text>
+        </>) : null}
+
+        <H t="Where do you need care?" />
+        {addrs.map((a) => (
+          <Pressable key={a.id} onPress={() => setAddrId(a.id)}>
+            <Card style={{ borderColor: a.id === addrId ? C.green : C.border, borderWidth: a.id === addrId ? 2 : 1, marginBottom: 8 }}><Text style={{ color: C.text, fontWeight: "600" }}>{a.street}</Text><Text style={{ color: C.muted }}>{a.city}, {a.state} {a.zip}</Text></Card>
+          </Pressable>
+        ))}
+        {newAddr ? (<Card>
+          <Field label="Street" value={newAddr.street} onChangeText={(v) => setNewAddr({ ...newAddr, street: v })} />
+          <Field label="City" value={newAddr.city} onChangeText={(v) => setNewAddr({ ...newAddr, city: v })} />
+          <Field label="State (2 letters)" value={newAddr.state} onChangeText={(v) => setNewAddr({ ...newAddr, state: v })} autoCapitalize="characters" maxLength={2} />
+          <Field label="ZIP" value={newAddr.zip} onChangeText={(v) => setNewAddr({ ...newAddr, zip: v })} keyboardType="number-pad" maxLength={5} />
+          <Button title="Save address" onPress={saveAddress} />
+        </Card>) : <Button title="Add an address" kind="line" onPress={() => setNewAddr({ street: "", city: "", state: "", zip: "" })} />}
+
+        <H t="Payment card" />
+        <Text style={{ color: C.muted, marginBottom: 8 }}>You are only charged when the caregiver accepts. Free cancellation up to {cancelHours} hours before.</Text>
+        {cards.map((c) => (
+          <Pressable key={c.id} onPress={() => setCardId(c.id)}>
+            <Card style={{ borderColor: c.id === cardId ? C.green : C.border, borderWidth: c.id === cardId ? 2 : 1, marginBottom: 8 }}><Text style={{ color: C.text, fontWeight: "600" }}>{c.brand.toUpperCase()} •••• {c.last4}</Text><Text style={{ color: C.muted }}>Expires {String(c.exp_month).padStart(2, "0")}/{String(c.exp_year).slice(-2)}</Text></Card>
+          </Pressable>
+        ))}
+        <Button title={cards.length ? "Add another card" : "Add a card"} kind="line" onPress={addCard} busy={cardBusy} />
+
+        <H t="Notes for the caregiver (optional)" />
+        <Field value={notes} onChangeText={setNotes} multiline placeholder="Anything they should know" style={{ minHeight: 80, textAlignVertical: "top" }} />
+
+        {hours > 0 ? <Text style={{ fontSize: 20, fontWeight: "800", color: C.text, marginTop: 8 }}>Total: ${total.toFixed(2)} <Text style={{ fontSize: 14, fontWeight: "400", color: C.muted }}>({lenText(hours)} × {usdRate(eff)}/hr)</Text></Text> : null}
+        <View style={{ marginTop: 12 }}><Err text={error} /></View>
+        <Button title="Send booking request" onPress={submit} busy={busy} disabled={hours <= 0} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+const stepper = { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: C.border, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: "#fff" };
+const stepText = { fontSize: 22, color: C.green, fontWeight: "700" as const };

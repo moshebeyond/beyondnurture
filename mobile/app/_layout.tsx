@@ -6,6 +6,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { C } from "../lib/theme";
 import { registerForPush } from "../lib/push";
+import { StripeProvider } from "@stripe/stripe-react-native";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -30,14 +31,15 @@ export default function Root() {
     return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg }}><ActivityIndicator color={C.green} /></View>;
   }
   return (
-    <>
+    <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} urlScheme="nurtche" merchantIdentifier="merchant.com.nurtche.app">
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerTintColor: C.green, headerStyle: { backgroundColor: C.bg }, headerTitleStyle: { color: C.text }, contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="provider/[id]" options={{ title: "Caregiver" }} />
         <Stack.Screen name="thread/[id]" options={{ title: "Messages" }} />
+        <Stack.Screen name="book/[id]" options={{ title: "Book" }} />
       </Stack>
-    </>
+    </StripeProvider>
   );
 }
