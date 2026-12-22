@@ -15,6 +15,12 @@ export default function Terms() {
         We are not a party to the agreement between a customer and a caregiver, and we do not provide care ourselves. Caregivers
         are independent contractors, not our employees or agents.
       </p>
+      <h2>1A. Profile content</h2>
+      <p>
+        A caregiver&apos;s profile video is only for introducing themselves. It must show only the caregiver, with no other people
+        (including children, clients or family), and no links, contact details or advertising. Profile and listing descriptions may
+        not contain links or web addresses. We may remove content that breaks these rules.
+      </p>
       <h2>2. Eligibility and accounts</h2>
       <ul>
         <li>You must be at least 18 and able to enter a binding contract.</li>

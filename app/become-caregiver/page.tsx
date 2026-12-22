@@ -1,5 +1,7 @@
 "use client";
 
+import { hasLink } from "@/lib/links";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { callApi } from "@/lib/api";
@@ -47,6 +49,7 @@ export default function BecomeCaregiver() {
     setError("");
     if (!(Number(rate) >= 5)) return setError("Hourly rate must be at least $5.");
     setBusy(true);
+    if (/(https?:\/\/|www\.)/i.test(bio) || hasLink(bio)) return setError("Links and web addresses aren't allowed in descriptions. Please remove them.");
     const { error: err } = await supabase.rpc("become_caregiver", { p_service: service, p_rate: Number(rate), p_bio: bio.trim() });
     setBusy(false);
     if (err) return setError("We couldn't create your listing. Please try again.");

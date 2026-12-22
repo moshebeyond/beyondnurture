@@ -157,6 +157,7 @@ export default function MediaManager() {
   const [label, setLabel] = useState("");
   const [recording, setRecording] = useState(false);
 
+  const [ownOnly, setOwnOnly] = useState(false);
   const load = useCallback(async () => {
     const r = await callApi<{ items: Item[] }>("/api/provider/media", { action: "list" });
     if (r.ok) setItems(r.data.items);
@@ -164,6 +165,7 @@ export default function MediaManager() {
   useEffect(() => { load(); }, [load]);
 
   async function upload(kind: "video" | "badge", file: File) {
+    if (kind === "video" && !ownOnly) return setMsg("Please confirm the video is only about you.");
     setBusy(kind); setMsg("");
     const u = await callApi<{ path: string; token: string }>("/api/provider/media", { action: "upload_url", kind, contentType: file.type, size: file.size });
     if (!u.ok) { setBusy(""); return setMsg(u.data.error ?? "Could not upload."); }
@@ -189,8 +191,9 @@ export default function MediaManager() {
   return (
     <div className="divide-y divide-[#DCE6DE]">
       <div className="grid gap-3 py-5 sm:grid-cols-[260px_1fr]">
-        <div><p className="font-semibold">Intro video <span className="ml-1 text-xs font-normal text-[#5B6B5F]">Optional</span></p><p className="mt-0.5 text-sm text-[#5B6B5F]">A short hello, 30 to 60 seconds, under 50 MB. It shows on your profile right away. Please keep it appropriate; we may remove videos that break our rules.</p></div>
+        <div><p className="font-semibold">Intro video <span className="ml-1 text-xs font-normal text-[#5B6B5F]">Optional</span></p><p className="mt-0.5 text-sm text-[#5B6B5F]">A short hello, 30 to 60 seconds, under 50 MB. It shows on your profile right away. It is only for introducing yourself: it must show and feature only you, with no other people, no children or clients, no links, phone numbers or ads. We may remove videos that break these rules.</p></div>
         <div>
+          <label className="mb-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4 accent-[#107C65]" checked={ownOnly} onChange={(e) => setOwnOnly(e.target.checked)} /><span>I confirm this video is only an introduction of me. It shows no other people, no children and no clients, and has no links, contact details or ads.</span></label>
           {video && (
             <div className="mb-3">
               {video.url && <video src={video.url} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" onContextMenu={(e) => e.preventDefault()} className="max-h-64 rounded-lg bg-black" />}

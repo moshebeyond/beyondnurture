@@ -6,6 +6,7 @@ import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import MediaManager from "@/components/MediaManager";
+import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
 import NotificationBell from "@/components/NotificationBell";
 import { cgCache } from "@/lib/cgCache";
@@ -157,6 +158,7 @@ export default function Dashboard() {
     if (!lsvc) return setLmsg("Choose a service.");
     if (!(rate >= 5 && rate <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
     setLbusy(true);
+    if (hasLink(lbio)) return setLmsg(NO_LINKS_MSG);
     const { error: e } = await supabase.rpc("add_listing", { p_service: lsvc, p_rate: rate, p_bio: lbio.trim() || null });
     setLbusy(false);
     if (e) return setLmsg(e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
@@ -175,6 +177,7 @@ export default function Dashboard() {
     if (!(included >= 1 && included <= 20)) return setLmsg("How many are included must be between 1 and 20.");
     if (maxc != null && maxc < included) return setLmsg("The most you can take can't be less than the number included in your price.");
     if (!(extra >= 0 && extra <= 200)) return setLmsg("The extra charge must be between $0 and $200 per hour.");
+    if (hasLink(bio)) return setLmsg(NO_LINKS_MSG);
     const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null, travel_radius_miles: miles, min_hours: minh, max_count: maxc, extra_rate: extra, included_count: included, min_notice_hours: notice }).eq("id", id);
     setLmsg(e ? "Could not save. Please try again." : "Saved.");
     if (!e) await loadListings(uid);
@@ -438,7 +441,7 @@ export default function Dashboard() {
                     {wiz === 3 && (
                       <>
                         <h3 className="font-display mt-5 text-3xl">Tell customers what you offer</h3>
-                        <textarea autoFocus className="mt-4 w-full rounded-xl border border-[#D9DFCB] px-4 py-3" rows={5} placeholder="Your experience, what's included, anything that makes you a great choice" value={lbio} onChange={(e) => setLbio(e.target.value)} />
+                        <textarea autoFocus className="mt-4 w-full rounded-xl border border-[#D9DFCB] px-4 py-3" rows={5} placeholder="Your experience, what's included, anything that makes you a great choice (no links or web addresses)" value={lbio} onChange={(e) => setLbio(e.target.value)} />
                       </>
                     )}
                     {wiz === 4 && (
@@ -879,7 +882,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
               <span className="flex items-center gap-2 font-normal">$<input className={`${inp} w-28`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />/hr</span>
             </label>
             <label className="mt-3 grid gap-1 font-semibold">What you offer
-              <textarea className={`${inp} font-normal`} rows={4} placeholder="Describe this service" value={bio} onChange={(e) => setBio(e.target.value)} />
+              <textarea className={`${inp} font-normal`} rows={4} placeholder="Describe this service (no links or web addresses)" value={bio} onChange={(e) => setBio(e.target.value)} />
             </label>
             <label className="mt-3 grid gap-1 font-semibold">How far you travel
               <span className="flex items-center gap-2 font-normal">Up to <input className={`${inp} w-20`} inputMode="numeric" value={miles} onChange={(e) => setMiles(e.target.value)} /> miles</span>
