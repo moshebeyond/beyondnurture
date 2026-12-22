@@ -118,7 +118,7 @@ export async function POST(req: Request) {
         return ok({ configured: true, nodes: o.nodes, packages: o.packages, defaultPackage: await defaultPackage() });
       }
       case "checkr_checks": {
-        const { data } = await admin.from("background_checks").select("id, package, node, work_state, status, result, invitation_url, report_url, eta, created_at, updated_at").eq("provider_id", str(body.id)).order("created_at", { ascending: false });
+        const { data } = await admin.from("background_checks").select("id, package, node, work_state, status, result, assessment, adjudication, includes_canceled, report_status, invitation_url, report_url, eta, created_at, updated_at").eq("provider_id", str(body.id)).order("created_at", { ascending: false });
         return ok({ checks: data ?? [] });
       }
       case "checkr_start": {
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
         if (!email || !p) return fail("Caregiver not found.", 404);
         const [first, ...rest] = (prof?.full_name || p.display_name || "").trim().split(/\s+/);
         if (!first || !rest.length) return fail("This caregiver needs a first and last name first.");
-        const r = await startCheck({ first_name: first, last_name: rest.join(" "), email, package: pkg, state, city: str(body.city) || p.city || undefined, node: str(body.node) || undefined });
+        const r = await startCheck({ custom_id: id, first_name: first, last_name: rest.join(" "), email, package: pkg, state, city: str(body.city) || p.city || undefined, node: str(body.node) || undefined });
         if (!r.ok) return fail(r.error);
         await admin.from("background_checks").insert({ provider_id: id, candidate_id: r.candidate_id, invitation_id: r.invitation_id, invitation_url: r.invitation_url, package: pkg, node: str(body.node) || null, work_state: state, work_city: str(body.city) || p.city, status: "invitation_sent", started_by: user.id });
         await admin.from("provider_profiles").update({ background_status: "invitation_sent", background_cleared: false }).eq("id", id);
@@ -148,7 +148,7 @@ export async function POST(req: Request) {
         const patch: P = {};
         if (["pending", "approved", "suspended"].includes(str(body.status))) patch.status = body.status;
         if (typeof body.id_verified === "boolean") { patch.id_verified = body.id_verified; patch.id_verified_at = body.id_verified ? new Date().toISOString() : null; }
-        if (["not_started", "invitation_sent", "pending", "clear", "review"].includes(str(body.background_status))) { patch.background_status = body.background_status; patch.background_cleared = body.background_status === "clear"; }
+        if (["not_started", "invitation_sent", "pending", "clear", "review", "not_eligible"].includes(str(body.background_status))) { patch.background_status = body.background_status; patch.background_cleared = body.background_status === "clear"; }
         if (typeof body.display_name === "string" && body.display_name.trim()) patch.display_name = body.display_name.trim();
         if (typeof body.city === "string") patch.city = body.city.trim() || null;
         if (typeof body.cancel_hours === "number") patch.cancel_hours = body.cancel_hours;

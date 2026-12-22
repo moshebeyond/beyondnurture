@@ -219,6 +219,7 @@ export default function Work() {
           {bs === "invitation_sent" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>Invitation sent. Check your email from Checkr and finish the form.</Text> : null}
           {bs === "pending" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>In progress. Checkr is working on your report.</Text> : null}
           {bs === "review" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>Under review. Our team will contact you if we need anything.</Text> : null}
+          {bs === "not_eligible" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>We could not add the Background checked badge. Check your email from Checkr for details.</Text> : null}
           {bs === "clear" ? <Text style={{ color: C.green, fontWeight: "600" }}>✓ Cleared. Your profile shows the Background checked badge.</Text> : null}
         </Card>
       </Section>

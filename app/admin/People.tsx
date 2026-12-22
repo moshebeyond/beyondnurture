@@ -113,7 +113,7 @@ function CaregiverDrawer({ id, onClose, toast }: { id: string; onClose: () => vo
             </div>
             <label className="mt-3 flex items-center gap-2 text-sm font-semibold">Background check
               <select className="rounded-lg border border-[#BFD3C7] bg-white px-2 py-1.5 font-normal" value={d.profile.background_status} onChange={(e) => act("set_caregiver", { background_status: e.target.value })}>
-                {["not_started", "invitation_sent", "pending", "clear", "review"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
+                {["not_started", "invitation_sent", "pending", "clear", "review", "not_eligible"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
               </select>
             </label>
           </Card>
@@ -264,8 +264,8 @@ function CustomerDrawer({ id, onClose, toast }: { id: string; onClose: () => voi
 }
 
 
-type Check = { id: string; package: string | null; node: string | null; work_state: string | null; status: string; result: string | null; invitation_url: string | null; report_url: string | null; eta: string | null; created_at: string; updated_at: string };
-const STATUS_LABEL: Record<string, string> = { invitation_sent: "Invitation sent", pending: "Pending", clear: "Clear", canceled: "Canceled", suspended: "Suspended" };
+type Check = { id: string; package: string | null; node: string | null; work_state: string | null; status: string; result: string | null; assessment: string | null; adjudication: string | null; includes_canceled: boolean; report_status: string | null; invitation_url: string | null; report_url: string | null; eta: string | null; created_at: string; updated_at: string };
+const STATUS_LABEL: Record<string, string> = { invitation_sent: "Invitation sent", pending: "Pending", clear: "Clear", review: "Needs review", pre_adverse_action: "Pre-adverse action", not_eligible: "Not eligible", disputed: "Disputed", canceled: "Canceled", suspended: "Suspended" };
 
 function BackgroundCheck({ id, toast, onChanged }: { id: string; toast: (m: string) => void; onChanged: () => void }) {
   const opts = useAdminData<{ configured: boolean; nodes: { custom_id: string; name: string; packages?: string[] }[]; packages: { slug: string; name: string }[]; defaultPackage: string }>("checkr_options", {});
@@ -319,8 +319,11 @@ function BackgroundCheck({ id, toast, onChanged }: { id: string; toast: (m: stri
           <div key={c.id} className="rounded-xl border border-[#D9DFCB] p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Chip tone={c.status === "clear" ? "green" : undefined}>{STATUS_LABEL[c.status] ?? c.status}</Chip>
-              {c.result === "consider" && <Chip tone="red">Result: consider. Review the report</Chip>}
-              {c.result === "clear" && <Chip tone="green">Result: clear</Chip>}
+              {c.status === "review" && <Chip tone="red">Needs your review in Checkr</Chip>}
+              {c.result && <Chip tone={c.result === "clear" ? "green" : "red"}>Result: {c.result}</Chip>}
+              {c.assessment && <Chip>Assess: {c.assessment}</Chip>}
+              {c.adjudication && <Chip>Adjudication: {c.adjudication.replace(/_/g, " ")}</Chip>}
+              {c.includes_canceled && <Chip tone="red">Some screenings were canceled</Chip>}
               <span className="text-[#5B6B5F]">{c.package ?? "—"} · {c.work_state ?? "—"} · {when(c.updated_at)}</span>
             </div>
             <div className="mt-1 flex flex-wrap gap-3">

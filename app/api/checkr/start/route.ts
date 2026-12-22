@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
   const pkgSlug = await defaultPackage();
   if (!pkgSlug) return Response.json({ error: "Background checks are not set up yet." }, { status: 503 });
-  const r = await startCheck({ first_name: first, last_name: last, email: user.email!, package: pkgSlug, state, city: p.city ?? undefined });
+  const r = await startCheck({ custom_id: user.id, first_name: first, last_name: last, email: user.email!, package: pkgSlug, state, city: p.city ?? undefined });
   if (!r.ok) { console.error("checkr start failed:", r.error); return Response.json({ error: "We couldn't start your check. Please try again later." }, { status: 502 }); }
   await admin.from("background_checks").insert({ provider_id: user.id, candidate_id: r.candidate_id, invitation_id: r.invitation_id, invitation_url: r.invitation_url, package: pkgSlug, work_state: state, work_city: p.city, status: "invitation_sent", started_by: user.id });
   await admin.from("provider_profiles").update({ background_status: "invitation_sent", background_cleared: false }).eq("id", user.id);

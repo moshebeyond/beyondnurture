@@ -645,6 +645,7 @@ export default function Dashboard() {
                       {provider?.background_status === "invitation_sent" && <p className="font-semibold text-[#8A5A00]">Invitation sent. Check your email from Checkr and finish the form to start your check.</p>}
                       {provider?.background_status === "pending" && <p className="font-semibold text-[#8A5A00]">In progress. Checkr is working on your report. We will update this when it is done.</p>}
                       {provider?.background_status === "review" && <p className="font-semibold text-[#8A5A00]">Under review. Our team will contact you if we need anything.</p>}
+                      {provider?.background_status === "not_eligible" && <p className="font-semibold text-[#8A5A00]">We could not add the Background checked badge to your profile. Please check your email from Checkr for details.</p>}
                       {provider?.background_status === "clear" && <p className="font-semibold text-[#107C65]">✓ Cleared. Your profile shows the Background checked badge.</p>}
                     </div>
                   </div>

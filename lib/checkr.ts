@@ -17,11 +17,11 @@ export function checkrConfigured() {
   return !!process.env.CHECKR_API_KEY;
 }
 
-async function call<T = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: T }> {
+async function call<T = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: Record<string, unknown>, idempotencyKey?: string): Promise<{ ok: boolean; status: number; data: T }> {
   const key = process.env.CHECKR_API_KEY ?? "";
   const res = await fetch(`${CHECKR_API}${path}`, {
     method,
-    headers: { Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}`, "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
     cache: "no-store",
   });
@@ -41,12 +41,15 @@ export async function listNodesAndPackages() {
   return { nodes, packages, ok: p.ok, status: p.status };
 }
 
-export type StartInput = { first_name: string; last_name: string; email: string; package: string; state: string; city?: string; node?: string };
+export type StartInput = { first_name: string; last_name: string; email: string; package: string; state: string; city?: string; node?: string; custom_id?: string };
 
 // Steps 1.4 and 1.5: create the candidate, then the invitation. Checkr collects the SSN and consent on its own hosted page.
 export async function startCheck(i: StartInput) {
   const loc = { country: "US", state: i.state, ...(i.city ? { city: i.city } : {}) };
-  const cand = await call<{ id?: string; error?: string }>("POST", "/candidates", { first_name: i.first_name, last_name: i.last_name, email: i.email, no_middle_name: true, work_locations: [loc], ...(i.node ? { node: i.node } : {}) });
+  // Checkr advises against sending no_middle_name (it locks the field on the invitation) and against sending SSN, license or birth date.
+  // The idempotency key stops a double click from creating two candidates (a one-minute window).
+  const idem = `nurtche-${i.custom_id ?? i.email}-${new Date().toISOString().slice(0, 16)}`;
+  const cand = await call<{ id?: string; error?: string }>("POST", "/candidates", { first_name: i.first_name, last_name: i.last_name, email: i.email, work_locations: [loc], ...(i.custom_id ? { custom_id: i.custom_id } : {}), ...(i.node ? { node: i.node } : {}) }, idem);
   if (!cand.ok || !cand.data.id) return { ok: false as const, error: `Checkr could not create the candidate (${cand.status}).` };
   const inv = await call<{ id?: string; invitation_url?: string; error?: string }>("POST", "/invitations", { candidate_id: cand.data.id, package: i.package, work_locations: [loc], ...(i.node ? { node: i.node } : {}) });
   if (!inv.ok || !inv.data.id) return { ok: false as const, error: `Checkr could not create the invitation (${inv.status}).` };
