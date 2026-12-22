@@ -6,6 +6,7 @@ import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import MediaManager from "@/components/MediaManager";
+import ListingOptionsEditor from "@/components/ListingOptionsEditor";
 import NotificationBell from "@/components/NotificationBell";
 import { cgCache } from "@/lib/cgCache";
 import TimeOffEditor from "@/components/TimeOffEditor";
@@ -53,6 +54,9 @@ type Booking = {
   hourly_rate?: number | null;
   head_count?: number | null;
   payout_hold?: boolean | null;
+  options?: { label: string }[] | null;
+  series_index?: number | null;
+  series_total?: number | null;
   extra_rate?: number | null;
   included_count?: number | null;
   service?: Service | null;
@@ -118,7 +122,7 @@ export default function Dashboard() {
     const bookingsQ = supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, options, series_index, series_total, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     const srQ = supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
@@ -702,6 +706,8 @@ export default function Dashboard() {
                           {ss ? `Customer rating: ★ ${ss.avg} (${ss.count})` : "New customer: no reviews yet"}
                         </p>
                       )}
+                      {b.options && b.options.length > 0 && <p className="mt-1 font-semibold">{b.options.map((o) => o.label).join(", ")}</p>}
+                      {b.series_total && b.series_total > 1 && <p className="mt-1 text-sm font-semibold text-[#107C65]">Recurring: visit {b.series_index} of {b.series_total}</p>}
                       {b.notes && <p className="mt-2">{b.notes}</p>}
                       {asProv && b.payout_hold && <p className="mt-2 rounded-xl bg-[#FCEBCB] px-3 py-2 text-sm font-semibold text-[#8A5A00]">The customer reported a problem. Your payment for this job is paused while we review it. We will email you.</p>}
                       {asProv && b.status === "confirmed" && b.payment_status === "paid" && <JobAddress bookingId={b.id} />}
@@ -912,6 +918,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
                 </label>
               </div>
             )}
+            <ListingOptionsEditor listingId={l.id} service={l.service} />
             <div className="mt-4 rounded-2xl border border-[#D9DFCB] p-4">
               <p className="font-semibold">When are you available for this service?</p>
               <label className="mt-2 flex items-center gap-2 text-[15px]">

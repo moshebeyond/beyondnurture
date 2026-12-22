@@ -20,6 +20,9 @@ type Booking = {
   cancel_hours: number;
   status: "requested" | "confirmed" | "completed" | "cancelled" | "expired";
   tip_cents: number | null;
+  options: { label: string }[] | null;
+  series_index: number | null;
+  series_total: number | null;
   amount_cents: number | null;
   hourly_rate: number | null;
   head_count: number | null;
@@ -58,7 +61,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("bookings")
-      .select("id, customer_id, provider_id, tip_cents, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, included_count, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
+      .select("id, customer_id, provider_id, tip_cents, options, series_index, series_total, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, included_count, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
       .eq("customer_id", uid)
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -152,6 +155,8 @@ export default function SeekerBookings({ uid }: { uid: string }) {
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${b.status === "requested" && start <= Date.now() ? TONE.expired : TONE[b.status]}`}>{b.status === "requested" && start <= Date.now() ? LABEL.expired : LABEL[b.status]}</span>
         </div>
         <p className="mt-1 text-[15px] text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}{total ? ` · $${total}` : ""}</p>
+        {b.options && b.options.length > 0 && <p className="mt-1 text-[15px]">{b.options.map((o) => o.label).join(", ")}</p>}
+        {b.series_total && b.series_total > 1 && <p className="mt-1 text-sm font-semibold text-[#107C65]">Recurring: visit {b.series_index} of {b.series_total}</p>}
         {b.notes && <p className="mt-2 text-[15px]">{b.notes}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {b.status === "requested" && start > Date.now() && <button onClick={() => cancelRequest(b.id)} className={line}>Cancel request</button>}

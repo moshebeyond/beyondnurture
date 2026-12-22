@@ -15,6 +15,7 @@ import { badgeName } from "@/lib/media";
 import { reliability } from "@/lib/reliability";
 import ReviewsModal from "@/components/ReviewsModal";
 import { ReportButton } from "@/components/ReportButton";
+import { CATEGORY_ASK, type ListingOption } from "@/lib/options";
 
 type Provider = {
   id: string;
@@ -63,6 +64,11 @@ function BookInner() {
   const [saved, setSaved] = useState<{ startIso: string; hours: number } | null>(null);
   const [showRev, setShowRev] = useState(false);
   const [checkout, setCheckout] = useState(false);
+  const [opts, setOpts] = useState<ListingOption[]>([]);
+  const [optSel, setOptSel] = useState<string[]>([]);
+  const [recurring, setRecurring] = useState(false);
+  const [recDays, setRecDays] = useState(7);
+  const [recCount, setRecCount] = useState(4);
 
   useEffect(() => {
     (async () => {
@@ -166,9 +172,16 @@ function BookInner() {
   const avg = reviews.length ? (reviews.reduce((t, x) => t + x.rating, 0) / reviews.length).toFixed(1) : null;
   const useCount = chosen && hasCount(chosen.service);
   const maxCount = useCount ? chosen!.max_count ?? 10 : 1;
+  useEffect(() => {
+    setOptSel([]);
+    if (!listingId) { setOpts([]); return; }
+    supabase.from("listing_options").select("id, listing_id, category, label, extra_hourly").eq("listing_id", listingId).order("created_at").then(({ data }) => setOpts(((data ?? []) as ListingOption[]).map((o) => ({ ...o, extra_hourly: Number(o.extra_hourly) }))));
+  }, [listingId]);
+  const optExtra = opts.filter((o) => optSel.includes(o.id)).reduce((a, o) => a + o.extra_hourly, 0);
   const n = useCount ? Math.min(Math.max(1, count), maxCount) : 1;
-  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? chosen.extra_rate : 0, n, chosen.included_count) : 0;
+  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? chosen.extra_rate : 0, n, chosen.included_count) + optExtra : 0;
   const total = chosen && h > 0 ? (eff * h).toFixed(2) : null;
+  const visits = recurring ? recCount : 1;
 
   function signUpToBook(mode: "signup" | "login") {
     try {
@@ -208,37 +221,53 @@ function BookInner() {
     const pick = card ?? (payPick && payPick !== "new" ? { id: payPick, oneTime: false } : null);
     if (!pick) return setError("Please choose or add a payment card first. You are only charged when the caregiver accepts.");
     setBusy(true);
-    const { data: created, error: err } = await supabase.from("bookings").insert({
-      customer_id: userId,
-      provider_id: provider.id,
-      listing_id: listingId,
-      starts_at: start.toISOString(),
-      hours: h,
-      notes: notes.trim() || null,
-      address_id: addrId,
-      head_count: n,
-      payment_method_id: pick.id,
-      one_time_card: pick.oneTime,
-    }).select("id").single();
+    const seriesId = recurring ? crypto.randomUUID() : null;
+    const createdIds: string[] = [];
+    const skipped: string[] = [];
+    let err: { message: string } | null = null;
+    for (let k = 0; k < visits; k++) {
+      const at = new Date(start);
+      at.setDate(at.getDate() + k * recDays);
+      const { data: row, error: e1 } = await supabase.from("bookings").insert({
+        customer_id: userId,
+        provider_id: provider.id,
+        listing_id: listingId,
+        starts_at: at.toISOString(),
+        hours: h,
+        notes: notes.trim() || null,
+        address_id: addrId,
+        head_count: n,
+        payment_method_id: pick.id,
+        one_time_card: pick.oneTime,
+        ...(optSel.length ? { option_ids: optSel } : {}),
+        ...(seriesId ? { series_id: seriesId, series_index: k + 1, series_total: visits } : {}),
+      }).select("id").single();
+      if (e1 || !row) {
+        if (k === 0) { err = e1 ?? { message: "failed" }; break; }
+        skipped.push(at.toLocaleDateString("en-US", { month: "short", day: "numeric" }));
+      } else createdIds.push(row.id);
+    }
     setBusy(false);
     if (err) {
+      const m = (err as { message: string }).message;
       return setError(
-        err.message.startsWith("blocked")
+        m.startsWith("blocked")
           ? "You can't book this caregiver."
-          : err.message.startsWith("too soon")
+          : m.startsWith("too soon")
           ? "This caregiver needs more notice for that time. Please choose a later time."
-          : err.message.includes("not available")
+          : m.includes("not available")
           ? "That caregiver isn't available at that time. Please check their hours below."
           : "We couldn't send your request. Please try again.",
       );
     }
     callApi("/api/notifications/flush");
     // Caregivers with auto-accept on confirm right away; wait for that so the next page shows the final status.
-    if (created?.id) {
+    if (createdIds.length) {
       setBusy(true);
-      await callApi(`/api/bookings/${created.id}/auto`);
+      for (const cid of createdIds) await callApi(`/api/bookings/${cid}/auto`);
       setBusy(false);
     }
+    if (skipped.length) window.alert(`Your request was sent. These dates were skipped because the caregiver isn't available: ${skipped.join(", ")}.`);
     router.push("/settings/bookings");
   }
 
@@ -317,6 +346,22 @@ function BookInner() {
                   {chosen.max_count != null && <span className="text-sm font-normal text-[#5B6B5F]">This caregiver takes up to {chosen.max_count} {countNoun(chosen.service, chosen.max_count)} at a time.</span>}
                 </label>
               )}
+              {opts.length > 0 && (["pet_type", "pet_service", "care_type", "age_group"] as const).map((cat) => {
+                const list = opts.filter((o) => o.category === cat);
+                if (!list.length) return null;
+                return (
+                  <fieldset key={cat} className="grid gap-2">
+                    <legend className="font-semibold">{CATEGORY_ASK[cat]}</legend>
+                    {list.map((o) => (
+                      <label key={o.id} className="flex items-center gap-3 rounded-xl border border-[#D9DFCB] p-3">
+                        <input type="checkbox" className="h-5 w-5 accent-[#107C65]" checked={optSel.includes(o.id)} onChange={(e) => setOptSel((cur) => (e.target.checked ? [...cur, o.id] : cur.filter((x) => x !== o.id)))} />
+                        <span className="flex-1">{o.label}</span>
+                        <span className="text-sm text-[#5B6B5F]">{o.extra_hourly > 0 ? `+$${o.extra_hourly}/hr` : "included"}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                );
+              })}
               <label className="grid gap-1 font-semibold">Where do you need care?
                 {addrs.length === 0 ? (
                   <span className="rounded-xl border border-[#D9DFCB] bg-[#FBF8F2] p-3 text-sm font-normal text-[#5B6B5F]">You have no saved address yet. <a href="/settings" className="font-semibold text-[#107C65] underline">Add one in Settings</a>, then come back.</span>
@@ -327,11 +372,26 @@ function BookInner() {
                 )}
                 <span className="text-sm font-normal text-[#5B6B5F]">Shared with the caregiver only after they accept. Hover over the address name to see the full address.</span>
               </label>
+              <div className="rounded-xl border border-[#D9DFCB] p-3">
+                <label className="flex items-center gap-3 font-semibold">
+                  <input type="checkbox" className="h-5 w-5 accent-[#107C65]" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} />
+                  Make this a recurring booking
+                </label>
+                {recurring && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[15px] font-normal">
+                    Repeat
+                    <select className={field} value={recDays} onChange={(e) => setRecDays(Number(e.target.value))}><option value={7}>every week</option><option value={14}>every 2 weeks</option></select>
+                    for
+                    <select className={field} value={recCount} onChange={(e) => setRecCount(Number(e.target.value))}>{[2, 3, 4, 6, 8, 12].map((v) => <option key={v} value={v}>{v} visits</option>)}</select>
+                    <p className="w-full text-sm text-[#5B6B5F]">Each visit is a separate request at the same day and time. The caregiver accepts them, and you are charged for each one only when it is accepted. You can cancel any visit on its own.</p>
+                  </div>
+                )}
+              </div>
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Pet or home details, anything they should know" />
               </label>
               {total && startIso && <p className="text-lg font-extrabold">Total hours: {h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`}</p>}
-              {total && <p className="-mt-2 font-semibold">Estimated total: ${total}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
+              {total && <p className="-mt-2 font-semibold">Estimated total: ${total}{recurring ? ` per visit (${recCount} visits)` : ""}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
                             {error && <p role="alert" className="text-red-700">{error}</p>}
               {guest ? (
                 <>
@@ -393,7 +453,9 @@ function BookInner() {
               <p className="font-bold">{SERVICES[chosen.service]} with {provider.display_name}</p>
               {startIso && <p>{new Date(startIso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET · {h === 1 ? "1 hour" : `${Math.round(h * 100) / 100} hours`}</p>}
               <p>{addrs.find((x) => x.id === addrId)?.label ?? ""}</p>
-              {total && <p className="mt-1 text-lg font-extrabold">Estimated total: ${total}</p>}
+              {optSel.length > 0 && <p>{opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", ")}</p>}
+              {recurring && <p>Repeats {recDays === 7 ? "weekly" : "every 2 weeks"}: {recCount} visits</p>}
+              {total && <p className="mt-1 text-lg font-extrabold">Estimated total: ${total}{recurring ? ` per visit` : ""}</p>}
             </div>
             <p className="mt-4 rounded-xl bg-[#E3F1EA] px-3 py-2 text-[15px] font-semibold text-[#0B5F4D]">You are charged only when the caregiver accepts your request.</p>
             <div className="mt-4">
