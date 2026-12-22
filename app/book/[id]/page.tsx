@@ -115,7 +115,7 @@ function BookInner() {
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
-      setProvider(data as Provider | null);
+      setProvider(data && ((data as Provider).photo_url || String(data.id).startsWith("00000000-0000-4000-8000-")) ? (data as Provider) : null);
       const { data: ls } = await supabase
         .from("provider_listings")
         .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count, min_notice_hours")
@@ -293,7 +293,7 @@ function BookInner() {
               </div>
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
                 <h2 className="text-xl font-extrabold">About {provider.display_name.split(" ")[0]}</h2>
-                {videoUrl && <video src={videoUrl} controls preload="metadata" playsInline className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
+                {videoUrl && <video src={videoUrl} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback preload="metadata" playsInline onContextMenu={(e) => e.preventDefault()} className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
                 <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "This caregiver hasn't added a description yet."}</p>
                 <p className="mt-3 text-xs text-[#5B6B5F]">Caregivers are independent and write their own profiles. Nurtche does not guarantee any caregiver&apos;s identity, qualifications or conduct.</p>
                 <div className="mt-4 grid gap-2 text-[15px] sm:grid-cols-2">

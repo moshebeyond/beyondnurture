@@ -18,7 +18,8 @@ type Booking = {
   hours: number;
   notes: string | null;
   cancel_hours: number;
-  status: "requested" | "confirmed" | "completed" | "cancelled";
+  status: "requested" | "confirmed" | "completed" | "cancelled" | "expired";
+  tip_cents: number | null;
   amount_cents: number | null;
   hourly_rate: number | null;
   head_count: number | null;
@@ -30,8 +31,8 @@ type Booking = {
   service: Service | null;
   provider: { display_name: string; hourly_rate: number } | null;
 };
-const LABEL: Record<Booking["status"], string> = { requested: "Waiting for caregiver", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" };
-const TONE: Record<Booking["status"], string> = { requested: "bg-[#FCEBCB] text-[#8A5A00]", confirmed: "bg-[#DDF1E6] text-[#0B5F4D]", completed: "bg-[#EEF3EE] text-[#26332B]", cancelled: "bg-[#F1ECE6] text-[#5B6B5F]" };
+const LABEL: Record<Booking["status"], string> = { requested: "Waiting for caregiver", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled", expired: "Expired (no charge)" };
+const TONE: Record<Booking["status"], string> = { requested: "bg-[#FCEBCB] text-[#8A5A00]", confirmed: "bg-[#DDF1E6] text-[#0B5F4D]", completed: "bg-[#EEF3EE] text-[#26332B]", cancelled: "bg-[#F1ECE6] text-[#5B6B5F]", expired: "bg-[#F1ECE6] text-[#5B6B5F]" };
 const main = "rounded-full bg-[#107C65] px-4 py-2 text-sm font-semibold text-white";
 const line = "rounded-full border border-[#C9D6CC] px-4 py-2 text-sm font-semibold";
 
@@ -44,15 +45,29 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [rating, setRating] = useState("5");
   const [comment, setComment] = useState("");
+  const [completing, setCompleting] = useState<Booking | null>(null);
+  const [stars, setStars] = useState(0);
+  const [tip, setTip] = useState("0");
+  const [busy, setBusy] = useState(false);
+  const [tipFor, setTipFor] = useState<Booking | null>(null);
+  type Offer = { id: string; starts_at: string; hours: number; hourly_rate: number; notes: string | null; provider_id: string; expires_at: string | null; provider: { display_name: string } | null };
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [addrs, setAddrs] = useState<{ id: string; label: string | null; street: string; city: string }[]>([]);
+  const [offerAddr, setOfferAddr] = useState("");
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("bookings")
-      .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, included_count, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
+      .select("id, customer_id, provider_id, tip_cents, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, included_count, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
       .eq("customer_id", uid)
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
     else setRows((data ?? []) as unknown as Booking[]);
+    const { data: of } = await supabase.from("private_offers").select("id, starts_at, hours, hourly_rate, notes, provider_id, expires_at, provider:provider_profiles!provider_id(display_name)").eq("customer_id", uid).eq("status", "offered").gt("starts_at", new Date().toISOString()).order("starts_at");
+    setOffers((of ?? []) as unknown as Offer[]);
+    const { data: ad } = await supabase.from("seeker_addresses").select("id, label, street, city, is_default").eq("user_id", uid).order("created_at");
+    setAddrs((ad ?? []) as { id: string; label: string | null; street: string; city: string }[]);
+    setOfferAddr((cur) => cur || (ad ?? []).find((a) => (a as { is_default?: boolean }).is_default)?.id || ad?.[0]?.id || "");
     const { data: rv } = await supabase.from("reviews").select("booking_id").eq("customer_id", uid);
     setReviewed(new Set((rv ?? []).map((r) => r.booking_id)));
     setLoaded(true);
@@ -70,6 +85,35 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     setError("");
     const r = await callApi(`/api/bookings/${id}/${action}`);
     if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
+    load();
+  }
+  async function offerAction(id: string, action: "accept" | "decline") {
+    setError("");
+    if (action === "accept" && !offerAddr) return setError("Add an address in Settings first, then accept the offer.");
+    setBusy(true);
+    const r = await callApi(`/api/offers`, { action, id, address_id: offerAddr });
+    setBusy(false);
+    if (!r.ok) return setError(r.data.error ?? "That didn't work.");
+    load();
+  }
+  async function finishJob() {
+    if (!completing) return;
+    if (stars < 1) return setError("Please choose a star rating to complete the job.");
+    setBusy(true); setError("");
+    const r = await callApi(`/api/bookings/${completing.id}/complete`, { rating: stars, comment: comment.trim(), tip_cents: Math.round(Number(tip) * 100) || 0 });
+    setBusy(false);
+    if (!r.ok) return setError(r.data.error ?? "That didn't work. Please try again.");
+    if (r.data.tipError) window.alert(`Your job is complete and your rating was saved. ${r.data.tipError}`);
+    setCompleting(null); setStars(0); setComment(""); setTip("0");
+    load();
+  }
+  async function sendTip() {
+    if (!tipFor) return;
+    setBusy(true); setError("");
+    const r = await callApi(`/api/bookings/${tipFor.id}/tip`, { cents: Math.round(Number(tip) * 100) });
+    setBusy(false);
+    if (!r.ok) return setError(r.data.error ?? "The tip didn't go through.");
+    setTipFor(null); setTip("0");
     load();
   }
   async function sendReview(b: Booking) {
@@ -90,8 +134,9 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     load();
   }
 
-  const upcoming = rows.filter((b) => b.status === "requested" || b.status === "confirmed").sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  const past = rows.filter((b) => b.status === "completed" || b.status === "cancelled");
+  const stale = (b: Booking) => b.status === "requested" && new Date(b.starts_at).getTime() <= Date.now();
+  const upcoming = rows.filter((b) => (b.status === "requested" && !stale(b)) || b.status === "confirmed").sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const past = rows.filter((b) => b.status === "completed" || b.status === "cancelled" || b.status === "expired" || stale(b));
 
   const card = (b: Booking) => {
     const rate = b.hourly_rate ?? b.provider?.hourly_rate ?? null;
@@ -104,20 +149,23 @@ export default function SeekerBookings({ uid }: { uid: string }) {
       <article key={b.id} className="rounded-2xl border border-[#E3E8D8] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold">{b.provider?.display_name ?? "Caregiver"}</h3>
-          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TONE[b.status]}`}>{LABEL[b.status]}</span>
+          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${b.status === "requested" && start <= Date.now() ? TONE.expired : TONE[b.status]}`}>{b.status === "requested" && start <= Date.now() ? LABEL.expired : LABEL[b.status]}</span>
         </div>
         <p className="mt-1 text-[15px] text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}{total ? ` · $${total}` : ""}</p>
         {b.notes && <p className="mt-2 text-[15px]">{b.notes}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {b.status === "requested" && <button onClick={() => cancelRequest(b.id)} className={line}>Cancel request</button>}
+          {b.status === "requested" && start > Date.now() && <button onClick={() => cancelRequest(b.id)} className={line}>Cancel request</button>}
+          {b.status === "requested" && start <= Date.now() && <span className="text-sm text-[#5B6B5F]">The start time passed before the caregiver answered. This request has closed and you were not charged.</span>}
           {b.status === "confirmed" && (
             <>
-              {started && <button onClick={() => payAction(b.id, "complete")} className={main}>Mark job complete</button>}
+              {started && <button onClick={() => { setCompleting(b); setStars(0); setComment(""); setTip("0"); }} className={main}>Mark job complete</button>}
               {cancelOpen ? <button onClick={() => payAction(b.id, "cancel")} className={line}>Cancel booking</button> : !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</span>}
             </>
           )}
           {b.status === "confirmed" && b.payment_status === "paid" && start + b.hours * 3600_000 > Date.now() && <button onClick={() => addHours(b.id)} className={line}>Add hours</button>}
-          {(b.status === "completed" || b.status === "cancelled") && <Link href={`/book/${b.provider_id}${b.listing_id ? `?listing=${b.listing_id}` : ""}`} className={line}>Book again</Link>}
+          {b.status === "completed" && !b.tip_cents && b.payment_status !== "refunded" && <button onClick={() => { setTipFor(b); setTip("5"); }} className={line}>Add a tip</button>}
+          {b.status === "completed" && !!b.tip_cents && <span className="text-sm font-semibold text-[#107C65]">Tip sent: ${(b.tip_cents / 100).toFixed(2)}</span>}
+          {(b.status === "completed" || b.status === "cancelled" || b.status === "expired") && <Link href={`/book/${b.provider_id}${b.listing_id ? `?listing=${b.listing_id}` : ""}`} className={line}>Book again</Link>}
           {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && <button onClick={() => setReviewing(b.id)} className={main}>Leave a review</button>}
           {b.payout_hold
             ? <span className="rounded-full bg-[#FCEBCB] px-3 py-1 text-sm font-semibold text-[#8A5A00]">Problem reported: payment paused while we review</span>
@@ -145,6 +193,25 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   return (
     <div className="grid gap-5">
       {error && <p role="alert" className="text-red-700">{error}</p>}
+      {offers.length > 0 && (
+        <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Private offers for you</h3>
+          {offers.map((o) => (
+            <article key={o.id} className="rounded-2xl border-2 border-[#107C65] bg-[#F3FAF6] p-4">
+              <h4 className="text-lg font-bold">{o.provider?.display_name ?? "Caregiver"} sent you an offer</h4>
+              <p className="mt-1 text-[15px] text-[#5B6B5F]">{new Date(o.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {o.hours} hr · ${Number(o.hourly_rate)}/hr · total ${(Number(o.hourly_rate) * Number(o.hours)).toFixed(2)}</p>
+              {o.notes && <p className="mt-2 text-[15px]">{o.notes}</p>}
+              <label className="mt-3 grid gap-1 text-sm font-semibold">Where do you need care?
+                <select value={offerAddr} onChange={(e) => setOfferAddr(e.target.value)} className="rounded-lg border border-[#C9D6CC] bg-white px-3 py-2 font-normal">
+                  {addrs.length === 0 && <option value="">No address saved</option>}
+                  {addrs.map((a) => <option key={a.id} value={a.id}>{a.label ?? a.street}, {a.city}</option>)}
+                </select>
+              </label>
+              <p className="mt-2 text-sm text-[#5B6B5F]">When you accept, the booking is confirmed and your saved card is charged.</p>
+              <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => offerAction(o.id, "accept")} className={`${main} disabled:opacity-60`}>Accept and pay</button><button disabled={busy} onClick={() => offerAction(o.id, "decline")} className={line}>Decline</button></div>
+            </article>
+          ))}
+        </div>
+      )}
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-[#5B6B5F]">No bookings yet. <Link href="/providers" className="font-semibold text-[#107C65] underline">Find a caregiver</Link> and send your first request.</p>
       ) : (
@@ -152,6 +219,34 @@ export default function SeekerBookings({ uid }: { uid: string }) {
           <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Upcoming</h3>{upcoming.length ? upcoming.map(card) : <p className="text-[15px] text-[#5B6B5F]">Nothing coming up.</p>}</div>
           {past.length > 0 && <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Past</h3>{past.map(card)}</div>}
         </>
+      )}
+
+      {(completing || tipFor) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setCompleting(null); setTipFor(null); }}>
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display text-3xl">{completing ? "Complete the job" : "Add a tip"}</h3>
+            <p className="mt-1 text-[#5B6B5F]">{completing ? `Please rate ${completing.provider?.display_name ?? "your caregiver"} to finish. Your caregiver is paid once you complete.` : `Say thanks to ${tipFor?.provider?.display_name ?? "your caregiver"}. All of the tip goes to them.`}</p>
+            {completing && (
+              <>
+                <div className="mt-4 flex gap-1" role="radiogroup" aria-label="Rating">
+                  {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setStars(n)} className={`text-4xl ${n <= stars ? "text-[#E0A21A]" : "text-[#D9DFCB]"}`}>★</button>)}
+                </div>
+                <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={1000} placeholder="Write a few words (optional)" className="mt-3 w-full rounded-lg border border-[#C9D6CC] bg-white px-3 py-2" />
+              </>
+            )}
+            <p className="mt-4 font-semibold">{completing ? "Add a tip (optional)" : "Tip amount"}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {(completing ? ["0", "5", "10", "20"] : ["5", "10", "20", "50"]).map((v) => <button key={v} type="button" onClick={() => setTip(v)} className={`rounded-full border px-4 py-2 text-sm font-semibold ${tip === v ? "border-[#107C65] bg-[#E3F1EA] text-[#107C65]" : "border-[#C9D6CC]"}`}>{v === "0" ? "No tip" : `$${v}`}</button>)}
+              <span className="flex items-center gap-1 text-sm">Other $<input inputMode="decimal" value={["0", "5", "10", "20", "50"].includes(tip) ? "" : tip} onChange={(e) => setTip(e.target.value.replace(/[^\d.]/g, "").slice(0, 6))} className="w-20 rounded-lg border border-[#C9D6CC] px-2 py-1" /></span>
+            </div>
+            {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+            <div className="mt-5 flex gap-2">
+              <button type="button" disabled={busy} onClick={completing ? finishJob : sendTip} className={`${main} disabled:opacity-60`}>{busy ? "Working…" : completing ? "Complete job" : "Send tip"}</button>
+              <button type="button" onClick={() => { setCompleting(null); setTipFor(null); }} className={line}>Cancel</button>
+            </div>
+            <p className="mt-3 text-xs text-[#5B6B5F]">Tips are charged to the card you booked with and are not refundable by Nurtche.</p>
+          </div>
+        </div>
       )}
     </div>
   );

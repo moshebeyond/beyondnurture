@@ -16,7 +16,7 @@ export function ReportButton({ reportedId, name, bookingId, conversationId, clas
   async function send() {
     if (!reason) return setMsg("Please choose a reason.");
     setBusy(true); setMsg("");
-    const r = await callApi("/api/report", { reported_id: reportedId, booking_id: bookingId, conversation_id: conversationId, reason, details });
+    const r = await callApi("/api/report", { reported_id: reportedId, booking_id: bookingId, conversation_id: conversationId, reason, details, from_listing: !bookingId && !conversationId });
     setBusy(false);
     if (!r.ok) return setMsg(r.data.error ?? "Could not send your report.");
     setDone(true);

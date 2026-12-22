@@ -64,7 +64,7 @@ export async function POST(req: Request) {
           await admin.from("provider_media").delete().in("id", old.map((o) => o.id));
         }
       } else return Response.json({ error: "Unknown type." }, { status: 400 });
-      const { error } = await admin.from("provider_media").insert({ provider_id: user.id, kind, badge_type: kind === "badge" ? badge : null, label: label || null, file_path: path });
+      const { error } = await admin.from("provider_media").insert({ provider_id: user.id, kind, badge_type: kind === "badge" ? badge : null, label: label || null, file_path: path, ...(kind === "video" ? { status: "approved", reviewed_at: new Date().toISOString() } : {}) });
       if (error) return Response.json({ error: "Could not save." }, { status: 500 });
       return Response.json({ ok: true });
     }

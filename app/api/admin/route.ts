@@ -153,6 +153,10 @@ export async function POST(req: Request) {
         if (typeof body.city === "string") patch.city = body.city.trim() || null;
         if (typeof body.cancel_hours === "number") patch.cancel_hours = body.cancel_hours;
         if (!Object.keys(patch).length) return fail("Nothing to change.");
+        if (patch.status === "approved" && !isSample(id)) {
+          const { data: ph } = await admin.from("provider_profiles").select("photo_url").eq("id", id).maybeSingle();
+          if (!ph?.photo_url) return fail("This caregiver needs a profile photo before they can be approved.");
+        }
         const { error } = await admin.from("provider_profiles").update(patch).eq("id", id);
         if (error) return fail(error.message);
         await log("set_caregiver", id, patch);

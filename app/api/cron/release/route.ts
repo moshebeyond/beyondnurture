@@ -5,6 +5,7 @@ import { admin, dropOneTimeCards, stripe, releaseBooking, releaseTimeFor, settin
 // 1) Jobs finished 36+ hours ago that the customer never marked complete are completed automatically.
 // 2) Completed jobs whose release time has passed are paid out to the caregiver.
 export async function GET() {
+  await admin.rpc("expire_stale_requests");
   const st = await settings();
   const { data: open } = await admin.from("bookings").select("*").eq("status", "confirmed").eq("payment_status", "paid");
   let auto = 0;
@@ -14,6 +15,8 @@ export async function GET() {
       const release_after = await releaseTimeFor(b.customer_id, st.holdHours);
       await admin.from("bookings").update({ status: "completed", release_after }).eq("id", b.id).eq("status", "confirmed");
       auto++;
+      await admin.rpc("notify_user", { p_user: b.customer_id, p_kind: "job_complete", p_title: "Your job is complete: please rate it", p_body: "Your booking has finished. Please rate your caregiver and leave a review.", p_link: "/settings/bookings", p_email: true });
+      await admin.rpc("notify_user", { p_user: b.provider_id, p_kind: "job_complete", p_title: "Job complete: how was it?", p_body: "Your job is complete. Please leave the customer a review.", p_link: "/dashboard?view=caregiver&tab=requests", p_email: true });
     }
   }
   const { data: due } = await admin.from("bookings").select("*").eq("status", "completed").eq("payment_status", "paid");

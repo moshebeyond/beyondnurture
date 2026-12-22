@@ -189,11 +189,11 @@ export default function MediaManager() {
   return (
     <div className="divide-y divide-[#DCE6DE]">
       <div className="grid gap-3 py-5 sm:grid-cols-[260px_1fr]">
-        <div><p className="font-semibold">Intro video <span className="ml-1 text-xs font-normal text-[#5B6B5F]">Optional</span></p><p className="mt-0.5 text-sm text-[#5B6B5F]">A short hello, 30 to 60 seconds, under 50 MB. We review it before it shows on your profile.</p></div>
+        <div><p className="font-semibold">Intro video <span className="ml-1 text-xs font-normal text-[#5B6B5F]">Optional</span></p><p className="mt-0.5 text-sm text-[#5B6B5F]">A short hello, 30 to 60 seconds, under 50 MB. It shows on your profile right away. Please keep it appropriate; we may remove videos that break our rules.</p></div>
         <div>
           {video && (
             <div className="mb-3">
-              {video.url && <video src={video.url} controls preload="metadata" className="max-h-64 rounded-lg bg-black" />}
+              {video.url && <video src={video.url} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" onContextMenu={(e) => e.preventDefault()} className="max-h-64 rounded-lg bg-black" />}
               <div className="mt-2 flex flex-wrap items-center gap-2">{chip(video)}<button onClick={() => remove(video.id)} className="text-sm font-semibold text-red-700 underline">Remove</button></div>
               {video.status === "rejected" && video.reject_reason && <p className="mt-1 text-sm text-red-700">{video.reject_reason}</p>}
             </div>

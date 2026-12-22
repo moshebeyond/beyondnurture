@@ -7,7 +7,7 @@ const REASONS = ["Felt unsafe", "Harassment or inappropriate messages", "No-show
 export async function POST(req: Request) {
   const user = await getUser(req);
   if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
-  const b = (await req.json().catch(() => ({}))) as { reported_id?: string; booking_id?: string; conversation_id?: string; reason?: string; details?: string };
+  const b = (await req.json().catch(() => ({}))) as { reported_id?: string; booking_id?: string; conversation_id?: string; from_listing?: boolean; reason?: string; details?: string };
   const reported = String(b.reported_id ?? "");
   const reason = String(b.reason ?? "");
   const details = String(b.details ?? "").trim().slice(0, 2000);
@@ -20,7 +20,10 @@ export async function POST(req: Request) {
     admin.from("conversations").select("id", { count: "exact", head: true }).or(`and(customer_id.eq.${user.id},provider_id.eq.${reported}),and(customer_id.eq.${reported},provider_id.eq.${user.id})`),
     admin.from("reports").select("id", { count: "exact", head: true }).eq("reporter_id", user.id).gte("created_at", new Date(Date.now() - 86400e3).toISOString()),
   ]);
-  if (!(c1 || c2)) return Response.json({ error: "You can only report someone you have messaged or booked." }, { status: 403 });
+  // A caregiver's public listing can be reported by any logged-in person (rate-limited below).
+  let listingOk = false;
+  if (b.from_listing) { const { data: pp } = await admin.from("provider_profiles").select("id").eq("id", reported).maybeSingle(); listingOk = !!pp; }
+  if (!(c1 || c2 || listingOk)) return Response.json({ error: "You can only report someone you have messaged or booked." }, { status: 403 });
   if ((c3 ?? 0) >= 10) return Response.json({ error: "Too many reports today. Please email hello@nurtche.com." }, { status: 429 });
 
   const { error } = await admin.from("reports").insert({

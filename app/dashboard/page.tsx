@@ -4,6 +4,7 @@ import { RewardsCard } from "@/components/RewardsCard";
 import { countNoun, hasCount } from "@/lib/headcount";
 import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
+import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import MediaManager from "@/components/MediaManager";
 import NotificationBell from "@/components/NotificationBell";
 import { cgCache } from "@/lib/cgCache";
@@ -42,7 +43,7 @@ type Booking = {
   hours: number;
   notes: string | null;
   cancel_hours: number;
-  status: "requested" | "confirmed" | "completed" | "cancelled";
+  status: "requested" | "confirmed" | "completed" | "cancelled" | "expired";
   amount_cents: number | null;
   fee_cents: number | null;
   payment_status: string | null;
@@ -62,6 +63,7 @@ const STATUS_LABEL: Record<Booking["status"], string> = {
   confirmed: "Confirmed",
   completed: "Completed",
   cancelled: "Cancelled",
+  expired: "Expired",
 };
 
 const btnMain = "rounded-full bg-[#107C65] px-4 py-2 font-semibold text-white";
@@ -156,7 +158,7 @@ export default function Dashboard() {
     if (e) return setLmsg(e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
     const m = Number(lmiles);
     if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m, min_hours: Number(lmin) || 1, min_notice_hours: Number(lnotice) }).eq("provider_id", uid).eq("service", lsvc);
-    setLsvc(""); setLrate(""); setLbio(""); setLmiles("10"); setLmin("1"); setLnotice("1"); setWiz(null);
+    setLsvc(""); setLrate(""); setLbio(""); setLmiles(String(provider?.travel_radius_miles ?? 10)); setLmin("1"); setLnotice("1"); setWiz(null);
     setLmsg("Your listing is created.");
     await loadListings(uid);
   }
@@ -256,6 +258,13 @@ export default function Dashboard() {
     const r = await callApi(`/api/bookings/${id}/${action}`);
     if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
     if (profile) await load(uid);
+  }
+
+  async function messageSeeker(bookingId: string) {
+    setError("");
+    const r = await callApi<{ id?: string }>("/api/conversations/start", { booking_id: bookingId });
+    if (r.ok && r.data.id) router.push(`/messages/${r.data.id}?as=caregiver`);
+    else setError(r.data.error ?? "Could not open the conversation.");
   }
 
   async function openStripe(path: "/api/stripe/connect" | "/api/stripe/card") {
@@ -379,7 +388,7 @@ export default function Dashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-4xl">My listings</h2>
                   {wiz === null && LAUNCH_SERVICES.some((x) => !listings.some((l) => l.service === x)) && (
-                    <button onClick={() => { setWiz(0); setLmsg(""); }} className="rounded-full bg-[#E0662F] px-6 py-3 font-semibold text-white">+ Create listing</button>
+                    <button onClick={() => { setWiz(0); setLmsg(""); setLmiles(String(provider?.travel_radius_miles ?? 10)); }} className="rounded-full bg-[#E0662F] px-6 py-3 font-semibold text-white">+ Create listing</button>
                   )}
                 </div>
                 {wiz !== null && (
@@ -529,14 +538,16 @@ export default function Dashboard() {
                     </div>
                   );
                 })()}
+                {!provider!.photo_url && <Link href="/dashboard/profile" className="mt-5 block rounded-2xl border-2 border-[#E0662F] bg-[#FFF4EC] px-5 py-4 font-semibold text-[#8A3A12]">A profile photo is required. Customers can&apos;t see or book you until you add one. Add your photo →</Link>}
                 {pend > 0 && <button onClick={() => go("requests")} className="mt-5 w-full rounded-2xl bg-[#E0662F] px-5 py-4 text-left text-lg font-bold text-white">You have {pend} new request{pend === 1 ? "" : "s"}. Review now →</button>}
                 <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
                   <h2 className="font-display text-2xl">Getting set up</h2>
                   <ul className="mt-3 grid gap-2">
                     {([
+                      [!!provider!.photo_url, "Add a profile photo (required)", "settings"],
                       [listings.length > 0, "Create a listing", "listings"],
                       [!!pay?.payoutsEnabled, "Set up payouts", "settings"],
-                      [provider!.status === "approved", "Approved by Nurtche", "overview"],
+                      [provider!.status === "approved", "Your profile is live", "overview"],
                     ] as [boolean, string, typeof tab][]).map(([done, label, t]) => (
                       <li key={label}>
                         <button onClick={() => go(t)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[#F3F7F3]">
@@ -566,6 +577,17 @@ export default function Dashboard() {
                       </div>
                       {lmsg && <p role="status" className="mt-2 text-sm font-semibold text-[#107C65]">{lmsg}</p>}
                     </div>
+                  </div>
+                  <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr]">
+                    <div><p className="font-semibold">How far you will travel</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Your default distance. New services start with this; you can change it for each service.</p></div>
+                    <span className="flex items-center gap-2">Up to
+                      <input className="w-20 rounded-lg border border-[#C9D6CC] bg-white px-3 py-2" inputMode="numeric" defaultValue={provider?.travel_radius_miles ?? 10} onBlur={async (e) => {
+                        const v = Math.round(Number(e.target.value));
+                        if (!(v >= 1 && v <= 100)) { e.target.value = String(provider?.travel_radius_miles ?? 10); return; }
+                        setProvider((p) => (p ? { ...p, travel_radius_miles: v } : p));
+                        await supabase.from("provider_profiles").update({ travel_radius_miles: v }).eq("id", uid);
+                        setLmsg("Default travel distance saved.");
+                      }} /> miles</span>
                   </div>
                   <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr]">
                     <div><p className="font-semibold">Auto-accept bookings</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Confirm requests instantly, with no tapping Accept. You can override this for each service in My listings.</p></div>
@@ -669,7 +691,7 @@ export default function Dashboard() {
                     <article key={b.id} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-lg font-bold">{who}</h3>
-                        <span className="rounded-full bg-[#FBF8F2] px-3 py-1 text-sm font-semibold">{STATUS_LABEL[b.status]}</span>
+                        <span className="rounded-full bg-[#FBF8F2] px-3 py-1 text-sm font-semibold">{b.status === "requested" && started ? "Expired (no response in time)" : STATUS_LABEL[b.status]}</span>
                       </div>
                       <p className="mt-1 text-[#5B6B5F]">
                         {new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}
@@ -685,7 +707,7 @@ export default function Dashboard() {
                       {asProv && b.status === "confirmed" && b.payment_status === "paid" && <JobAddress bookingId={b.id} />}
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {asProv && b.status === "requested" && (
+                        {asProv && b.status === "requested" && !started && (
                           <>
                             <button onClick={() => payAction(b.id, "accept")} className={btnMain}>Accept</button>
                             <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Decline</button>
@@ -694,14 +716,16 @@ export default function Dashboard() {
                         {asProv && b.status === "confirmed" && (
                           <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel</button>
                         )}
+                        {asProv && (b.status === "requested" || b.status === "confirmed" || b.status === "completed") && !(b.status === "requested" && started) && <button onClick={() => messageSeeker(b.id)} className={btnLine}>Message {b.customer?.full_name?.split(" ")[0] ?? "customer"}</button>}
+                        {asProv && b.status !== "expired" && !(b.status === "requested" && started) && <PrivateOfferButton customerId={b.customer_id} customerName={b.customer?.full_name ?? "customer"} listings={listings} />}
                         {asProv && <ReportButton reportedId={b.customer_id} name={b.customer?.full_name ?? "this customer"} bookingId={b.id} />}
                         {asProv && <BlockButton blockedId={b.customer_id} name={b.customer?.full_name ?? "this customer"} />}
-                        {!asProv && b.status === "requested" && (
+                        {!asProv && b.status === "requested" && !started && (
                           <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Cancel request</button>
                         )}
                         {!asProv && b.status === "confirmed" && (
                           <>
-                            {started && <button onClick={() => payAction(b.id, "complete")} className={btnMain}>Mark job complete</button>}
+                            {started && <Link href="/settings/bookings" className={btnMain}>Mark job complete</Link>}
                             {cancelOpen ? (
                               <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel booking</button>
                             ) : (
