@@ -110,8 +110,8 @@ export default function Affiliate() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {qr && <img src={qr} alt="QR code to join Nurtche" className="h-full rounded-xl bg-white p-[1%]" />}
               <div className="min-w-0 flex-1">
-                <p className="text-[clamp(14px,3.4vw,44px)] font-semibold leading-tight" style={{ fontFamily: "var(--font-display), serif" }}>Need trusted care nearby?</p>
-                <p className="mt-[1%] text-[clamp(11px,2vw,26px)] text-[#FF9B6B]">Scan to book a verified neighbour in under 2 minutes.</p>
+                <p className="text-[clamp(14px,3.4vw,44px)] font-semibold leading-tight" style={{ fontFamily: "var(--font-display), serif" }}>Need care nearby?</p>
+                <p className="mt-[1%] text-[clamp(11px,2vw,26px)] text-[#FF9B6B]">Scan to book a neighbour in under 2 minutes.</p>
                 <p className="mt-[1.5%] text-[clamp(10px,1.7vw,22px)]">nurtche.com</p>
               </div>
             </div>

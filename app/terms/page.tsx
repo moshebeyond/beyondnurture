@@ -53,8 +53,8 @@ export default function Terms() {
       <h2>8. Safety and conduct</h2>
       <p>
         Be respectful and never harass, discriminate, threaten, or misuse another person&apos;s information. Do not use the site for
-        anything unlawful. In an emergency, call 911. We screen caregivers, but screening cannot guarantee anyone&apos;s conduct. Use
-        your own judgement, read reviews, and message before you book.
+        anything unlawful. In an emergency, call 911. Caregivers are independent individuals, not employees or agents of Nurtche. Nurtche is a platform that connects people; it does not provide care, supervise caregivers, or guarantee anyone&apos;s identity, qualifications, conduct, or availability. Any screening, badge or review is limited and is not a guarantee or endorsement. Use
+        your own judgement, read reviews, and message before you book. To the fullest extent the law allows, Nurtche is not liable for the acts or omissions of caregivers or customers, or for loss, injury or damage arising from services arranged through the site.
       </p>
       <h2>9. Referral program</h2>
       <p>

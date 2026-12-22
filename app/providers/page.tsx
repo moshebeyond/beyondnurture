@@ -9,6 +9,8 @@ import WhenPicker from "./WhenPicker";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 import { reliability, cancelRate } from "@/lib/reliability";
+import ReviewsModal from "@/components/ReviewsModal";
+import { ReportButton } from "@/components/ReportButton";
 
 type Provider = {
   id: string;
@@ -64,6 +66,7 @@ export default function Providers() {
   const [cnt, setCnt] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [revFor, setRevFor] = useState<{ id: string; name: string } | null>(null);
 
   // Read the search from the homepage form (?service=&where=&date=&time=)
   useEffect(() => {
@@ -311,8 +314,6 @@ export default function Providers() {
           {shown.map((p) => {
             const st = stats[p.id];
             const bits: string[] = [];
-            if (st?.avg_rating != null) bits.push(`★ ${st.avg_rating} (${st.review_count})`);
-            else bits.push("New");
             if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
             const rel = reliability(st?.accepted_count, st?.caregiver_cancels);
@@ -328,17 +329,26 @@ export default function Providers() {
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-xl font-bold leading-tight">{p.display_name}</h2>
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <h2 className="text-xl font-bold leading-tight">{p.display_name}</h2>
+                      {st?.avg_rating != null && st.review_count > 0 ? (
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setRevFor({ id: p.id, name: p.display_name }); }} className="whitespace-nowrap text-sm font-semibold text-[#26332B] underline decoration-dotted underline-offset-2" aria-label={`${st.avg_rating} stars, ${st.review_count} reviews. See recent reviews`}>
+                          <span className="text-[#E0A21F]">★</span> {st.avg_rating} ({st.review_count})
+                        </button>
+                      ) : (
+                        <span className="text-sm font-semibold text-[#5B6B5F]">New</span>
+                      )}
+                    </div>
                     <p className="mt-0.5 text-[15px] font-semibold text-[#26332B]">{SERVICES[p.service]}{p.city ? ` · ${p.city}` : ""}</p>
-                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>ID verified</span>
                   </div>
                 </div>
-                <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>
+                {bits.length > 0 && <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>}
                 {p.background_cleared && <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</p>}
                 {rel && <p className={`mt-1 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#FCEBCB] text-[#8A5A00]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p>}
                 {hasCount(p.service) && p.max_count != null && <p className="mt-1 text-sm text-[#5B6B5F]">Takes up to {p.max_count} {countNoun(p.service, p.max_count)} at a time</p>}
                 <p className="mt-1 text-sm text-[#5B6B5F]">Travels up to {p.travel_radius_miles} mi · Free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}</p>
                 {p.bio && <p className="mt-2 line-clamp-3">{p.bio}</p>}
+                <div className="mt-2 text-right" onClick={(e) => e.stopPropagation()}><ReportButton reportedId={p.id} name={p.display_name} className="text-xs font-semibold text-[#5B6B5F] underline" /></div>
                 <div className="mt-4 flex flex-col gap-3 border-t border-[#EEF0E6] pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-xl font-extrabold">{usdRate(hasCount(p.service) && cnt > 1 ? ratePerHour(p.hourly_rate, p.extra_rate, cnt, p.included_count) : Number(p.hourly_rate))}<span className="text-base font-semibold text-[#5B6B5F]">/hr{hasCount(p.service) && cnt > 1 ? ` for ${cnt} ${countNoun(p.service, cnt)}` : ""}</span></p>
@@ -356,6 +366,7 @@ export default function Providers() {
           </>
         )}
       </section>
+      {revFor && <ReviewsModal providerId={revFor.id} name={revFor.name} onClose={() => setRevFor(null)} />}
     </main>
   );
 }

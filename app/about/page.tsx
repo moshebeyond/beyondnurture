@@ -6,7 +6,7 @@ export default function About() {
   return (
     <PageShell title="About Nurtche" intro="A neighbourhood marketplace for the people and pets you care about most.">
       <p>
-        Nurtche connects people who need care with trusted caregivers who live nearby. We offer pet sitting, housekeeping,
+        Nurtche connects people who need care with independent caregivers who live nearby. We offer pet sitting, housekeeping,
         babysitting and senior assistance, and one account lets you both book care and give care.
       </p>
       <h2>Why we built it</h2>

@@ -37,7 +37,7 @@ const SERVICES = [
     key: "child",
     service: "child",
     name: "Babysitting",
-    text: "Trusted childcare for infants to school-age, focused on safety and learning.",
+    text: "Childcare for infants to school-age, from caregivers in your neighbourhood.",
     soon: false,
     tint: "linear-gradient(135deg,#E3EAD6,#E3EAD6)",
     icon: (
@@ -167,7 +167,7 @@ export default function Home() {
             Why families choose Nurtche
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-[#3E4D43]">
-            Care from people in your neighbourhood, with the safeguards that make it easy to say yes.
+            Care from people in your neighbourhood, with tools that help you choose.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-5">
             {[
@@ -176,7 +176,7 @@ export default function Home() {
               ["Your money is protected", "Caregivers are paid after the job. If something goes wrong, report a problem and we pause the payout while we review it.", "M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z M8.5 12.5l2.5 2.5 4.5-5"],
               ["Clear prices for more than one", "See what the hourly rate includes and exactly what each additional child, pet or person costs, before you book.", "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"],
               ["Your address stays private", "Caregivers see where to go only after they accept, and it is hidden again once the job is done.", "M5 11l7-6 7 6v8H5z M10 19v-5h4v5"],
-              ["Approved caregivers", "Every caregiver is reviewed and approved by us before they appear. Criminal background checks are coming soon and will show as a badge on profiles.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
+              ["Caregiver profiles", "Caregivers create their own profiles and we review them before they appear. Where available, background-check status shows as a badge. We do not guarantee any caregiver's conduct, so please read reviews and message before you book.", "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"],
             ].map(([title, text, d]) => (
               <div key={title} className="w-full rounded-3xl border border-[#D9DFCB] bg-white p-6 sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] shadow-[0_12px_24px_-18px_rgba(18,65,63,.5)] transition hover:-translate-y-1 hover:border-[#107C65]">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E3F1EA]">

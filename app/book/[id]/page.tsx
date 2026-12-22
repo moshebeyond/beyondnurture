@@ -13,6 +13,8 @@ import { loginHref } from "@/lib/redirect";
 import CardForm, { type ChosenCard } from "@/components/CardForm";
 import { badgeName } from "@/lib/media";
 import { reliability } from "@/lib/reliability";
+import ReviewsModal from "@/components/ReviewsModal";
+import { ReportButton } from "@/components/ReportButton";
 
 type Provider = {
   id: string;
@@ -59,6 +61,8 @@ function BookInner() {
   const [badges, setBadges] = useState<{ id: string; badge_type: string | null; label: string | null }[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ startIso: string; hours: number } | null>(null);
+  const [showRev, setShowRev] = useState(false);
+  const [checkout, setCheckout] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -185,6 +189,14 @@ function BookInner() {
     }
   }
 
+  function openCheckout() {
+    setError("");
+    if (!startIso) return setError("Please choose a day and a start time.");
+    if (!(new Date(startIso).getTime() > Date.now())) return setError("Please choose a time in the future.");
+    if (!addrId) return setError("Please choose where you need care. Add an address in Settings first.");
+    setCheckout(true);
+  }
+
   async function submit(e: React.FormEvent | null, card?: { id: string; oneTime: boolean }) {
     e?.preventDefault();
     setError("");
@@ -255,12 +267,18 @@ function BookInner() {
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-3xl font-semibold text-white sm:h-24 sm:w-24 sm:text-4xl">{provider.display_name.charAt(0).toUpperCase()}</div>
                   )}
                   <div className="min-w-0">
-                    <h1 className="text-2xl font-extrabold sm:text-3xl">{provider.display_name}</h1>
+                    <div className="flex flex-wrap items-baseline gap-x-3">
+                      <h1 className="text-2xl font-extrabold sm:text-3xl">{provider.display_name}</h1>
+                      {avg != null ? (
+                        <button type="button" onClick={() => setShowRev(true)} className="text-base font-semibold underline decoration-dotted underline-offset-2" aria-label={`${avg} stars from ${reviews.length} reviews. See recent reviews`}>
+                          <span className="text-[#E0A21F]">★</span> {avg} <span className="font-normal text-[#5B6B5F]">({reviews.length} review{reviews.length === 1 ? "" : "s"})</span>
+                        </button>
+                      ) : <span className="text-base text-[#5B6B5F]">New caregiver</span>}
+                    </div>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-semibold text-[#107C65]"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Approved by Nurtche</span>
                       {provider.background_cleared && <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</span>}
                       {badges.map((b) => <span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-[#FCEBCB] px-2.5 py-0.5 text-[13px] font-semibold text-[#8A5A00]">★ {badgeName(b.badge_type, b.label)}</span>)}
-                      {avg != null ? <span className="text-sm font-semibold">★ {avg} <span className="font-normal text-[#5B6B5F]">({reviews.length} review{reviews.length === 1 ? "" : "s"})</span></span> : <span className="text-sm text-[#5B6B5F]">New caregiver</span>}
+                      
                     </div>
                     {(() => { const rel = reliability(rstats?.accepted_count, rstats?.caregiver_cancels); return rel ? <p className={`mt-2 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#FCEBCB] text-[#8A5A00]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p> : null; })()}
                     <p className="mt-1 text-[#5B6B5F]">{provider.city ?? ""}{provider.city ? " · " : ""}travels up to {provider.travel_radius_miles} miles</p>
@@ -277,12 +295,12 @@ function BookInner() {
                 <h2 className="text-xl font-extrabold">About {provider.display_name.split(" ")[0]}</h2>
                 {videoUrl && <video src={videoUrl} controls preload="metadata" playsInline className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
                 <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "This caregiver hasn't added a description yet."}</p>
+                <p className="mt-3 text-xs text-[#5B6B5F]">Caregivers are independent and write their own profiles. Nurtche does not guarantee any caregiver&apos;s identity, qualifications or conduct.</p>
                 <div className="mt-4 grid gap-2 text-[15px] sm:grid-cols-2">
-                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Reviewed and approved by Nurtche</p>
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Free cancellation up to {provider.cancel_hours} hr before</p>
-                  <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Charged only when they accept</p>
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Message before you book</p>
                 </div>
+                {userId && <div className="mt-3 text-right"><ReportButton reportedId={provider.id} name={provider.display_name} className="text-sm font-semibold text-[#5B6B5F] underline" /></div>}
               </div>
             </div>
             <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
@@ -314,8 +332,7 @@ function BookInner() {
               </label>
               {total && startIso && <p className="text-lg font-extrabold">Total hours: {h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`}</p>}
               {total && <p className="-mt-2 font-semibold">Estimated total: ${total}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
-              <p className="text-sm text-[#5B6B5F]">This sends a request. The caregiver must accept before you are charged.</p>
-              {error && <p role="alert" className="text-red-700">{error}</p>}
+                            {error && <p role="alert" className="text-red-700">{error}</p>}
               {guest ? (
                 <>
                   <button type="button" disabled={!startIso} onClick={() => signUpToBook("signup")} className="rounded-full bg-[#E0662F] py-3 text-lg font-semibold text-white disabled:opacity-60">
@@ -330,34 +347,7 @@ function BookInner() {
                   <p className="-mt-2 text-center text-sm text-[#5B6B5F]">You only add a card at the last step, and you are charged only when the caregiver accepts.</p>
                 </>
               ) : startIso ? (
-                <div className="grid gap-3">
-                  <p className="text-lg font-extrabold">Pay with</p>
-                  <div className="grid gap-2">
-                    {cards.map((c) => (
-                      <label key={c.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payPick === c.id ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB] bg-white"}`}>
-                        <input type="radio" name="pay" className="h-5 w-5 accent-[#107C65]" checked={payPick === c.id} onChange={() => setPayPick(c.id)} />
-                        <span className="font-semibold capitalize">{c.brand} •••• {c.last4}</span>
-                        <span className="text-sm text-[#5B6B5F]">expires {String(c.exp_month).padStart(2, "0")}/{String(c.exp_year).slice(-2)}{c.isDefault ? " · default" : ""}</span>
-                      </label>
-                    ))}
-                    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payPick === "new" ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB] bg-white"}`}>
-                      <input type="radio" name="pay" className="h-5 w-5 accent-[#107C65]" checked={payPick === "new"} onChange={() => setPayPick("new")} />
-                      <span className="font-semibold">{cards.length ? "Use a different card" : "Add a card"}</span>
-                    </label>
-                  </div>
-                  {payPick === "new" ? (
-                    <div className="rounded-2xl border border-[#D9DFCB] bg-[#FBF8F2] p-4">
-                      <CardForm
-                        label="Save card"
-                        booking={{ busy, onPick: (c: ChosenCard, keep: boolean) => { if (keep) setCards((l) => [{ id: c.id, brand: c.brand, last4: c.last4, exp_month: 0, exp_year: 0, isDefault: true }, ...l.map((x) => ({ ...x, isDefault: false }))]); submit(null, { id: c.id, oneTime: !keep }); } }}
-                      />
-                    </div>
-                  ) : (
-                    <button disabled={busy || !payPick} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
-                      {busy ? "Sending..." : "Book now"}
-                    </button>
-                  )}
-                </div>
+                <button type="button" onClick={openCheckout} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white">Book now</button>
               ) : (
                 <button disabled className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">Choose a time to continue</button>
               )}
@@ -392,6 +382,55 @@ function BookInner() {
           </>
         )}
       </section>
+      {checkout && provider && chosen && (
+        <div role="dialog" aria-modal="true" aria-label="Checkout" onClick={() => !busy && setCheckout(false)} className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-6">
+          <div onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 text-[#26332B] sm:rounded-3xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-2xl font-extrabold">Checkout</h2>
+              <button type="button" onClick={() => setCheckout(false)} disabled={busy} aria-label="Close" className="rounded-full border border-[#D9DFCB] px-3 py-1 text-lg font-semibold">×</button>
+            </div>
+            <div className="mt-4 rounded-2xl bg-[#F3EFE4] p-4 text-[15px]">
+              <p className="font-bold">{SERVICES[chosen.service]} with {provider.display_name}</p>
+              {startIso && <p>{new Date(startIso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET · {h === 1 ? "1 hour" : `${Math.round(h * 100) / 100} hours`}</p>}
+              <p>{addrs.find((x) => x.id === addrId)?.label ?? ""}</p>
+              {total && <p className="mt-1 text-lg font-extrabold">Estimated total: ${total}</p>}
+            </div>
+            <p className="mt-4 rounded-xl bg-[#E3F1EA] px-3 py-2 text-[15px] font-semibold text-[#0B5F4D]">You are charged only when the caregiver accepts your request.</p>
+            <div className="mt-4">
+                <div className="grid gap-3">
+                  <p className="text-lg font-extrabold">Pay with</p>
+                  <div className="grid gap-2">
+                    {cards.map((c) => (
+                      <label key={c.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payPick === c.id ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB] bg-white"}`}>
+                        <input type="radio" name="pay" className="h-5 w-5 accent-[#107C65]" checked={payPick === c.id} onChange={() => setPayPick(c.id)} />
+                        <span className="font-semibold capitalize">{c.brand} •••• {c.last4}</span>
+                        <span className="text-sm text-[#5B6B5F]">expires {String(c.exp_month).padStart(2, "0")}/{String(c.exp_year).slice(-2)}{c.isDefault ? " · default" : ""}</span>
+                      </label>
+                    ))}
+                    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payPick === "new" ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB] bg-white"}`}>
+                      <input type="radio" name="pay" className="h-5 w-5 accent-[#107C65]" checked={payPick === "new"} onChange={() => setPayPick("new")} />
+                      <span className="font-semibold">{cards.length ? "Use a different card" : "Add a card"}</span>
+                    </label>
+                  </div>
+                  {payPick === "new" ? (
+                    <div className="rounded-2xl border border-[#D9DFCB] bg-[#FBF8F2] p-4">
+                      <CardForm
+                        label="Save card"
+                        booking={{ busy, onPick: (c: ChosenCard, keep: boolean) => { if (keep) setCards((l) => [{ id: c.id, brand: c.brand, last4: c.last4, exp_month: 0, exp_year: 0, isDefault: true }, ...l.map((x) => ({ ...x, isDefault: false }))]); submit(null, { id: c.id, oneTime: !keep }); } }}
+                      />
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => submit(null)} disabled={busy || !payPick} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
+                      {busy ? "Sending..." : "Book now"}
+                    </button>
+                  )}
+                </div>
+            </div>
+            {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
+          </div>
+        </div>
+      )}
+      {showRev && provider && <ReviewsModal providerId={provider.id} name={provider.display_name} onClose={() => setShowRev(false)} />}
     </main>
   );
 }

@@ -59,6 +59,7 @@ function Inner({ onSaved, onCancel, label, booking }: { onSaved: (c: SavedCard |
   const elements = useElements();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [keepCard, setKeepCard] = useState(true);
 
   async function save(keep = true) {
     if (!stripe || !elements) return;
@@ -86,9 +87,12 @@ function Inner({ onSaved, onCancel, label, booking }: { onSaved: (c: SavedCard |
       <PaymentElement options={{ layout: "tabs" }} />
       {err && <p role="alert" className="text-sm font-semibold text-red-700">{err}</p>}
       {booking ? (
-        <div className="grid gap-2">
-          <button type="button" disabled={busy || booking.busy || !stripe} onClick={() => save(true)} className="rounded-full bg-[#E0662F] px-6 py-3 text-lg font-semibold text-white disabled:opacity-60">{busy || booking.busy ? "Please wait..." : "Save card and book now"}</button>
-          <button type="button" disabled={busy || booking.busy || !stripe} onClick={() => save(false)} className="rounded-full border-2 border-[#E0662F] bg-white px-6 py-3 text-lg font-semibold text-[#E0662F] disabled:opacity-60">Book now without saving the card</button>
+        <div className="grid gap-3">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-[#26332B]">
+            <input type="checkbox" className="h-4 w-4 accent-[#107C65]" checked={keepCard} onChange={(e) => setKeepCard(e.target.checked)} />
+            Save this card for future bookings
+          </label>
+          <button type="button" disabled={busy || booking.busy || !stripe} onClick={() => save(keepCard)} className="rounded-full bg-[#E0662F] px-6 py-3 text-lg font-semibold text-white disabled:opacity-60">{busy || booking.busy ? "Please wait..." : "Book now"}</button>
           {onCancel && <button type="button" onClick={onCancel} className="font-semibold text-[#107C65] underline">Cancel</button>}
         </div>
       ) : (

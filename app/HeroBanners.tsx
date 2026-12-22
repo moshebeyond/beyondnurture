@@ -41,7 +41,7 @@ function slides(p: Photos, tab: (k: number) => number): React.ReactNode[] {
       <div>
         <h2 className="max-w-[460px] text-[34px] font-medium leading-[1.05] text-[#8A3A12] sm:text-[54px]" style={serif}>Neighbours you can trust.</h2>
         <ul className="mt-5 flex flex-col gap-2.5 text-[16px] font-medium text-[#8A3A12]">
-          {["ID-verified caregivers", "Honest ratings and reviews", "Message before you book"].map((t) => (
+          {["Caregiver profiles and reviews", "Honest ratings and reviews", "Message before you book"].map((t) => (
             <li key={t} className="flex items-center gap-2"><Check c="#E0662F" />{t}</li>
           ))}
         </ul>
