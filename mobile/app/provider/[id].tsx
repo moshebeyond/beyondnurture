@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } fr
 import { VideoView, useVideoPlayer } from "expo-video";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase, SERVICES, Service } from "../../lib/supabase";
 import { C } from "../../lib/theme";
 import { Button, Card, Chip, Err, Field } from "../../components/ui";
@@ -14,7 +15,7 @@ const REASONS = ["Felt unsafe", "Harassment or inappropriate messages", "No-show
 
 function Intro({ url }: { url: string }) {
   const player = useVideoPlayer(url, (pl) => { pl.loop = false; });
-  return <VideoView player={player} style={{ width: "100%", height: 220, borderRadius: 16, backgroundColor: "#000", marginBottom: 14 }} nativeControls contentFit="contain" allowsPictureInPicture={false} />;
+  return <VideoView player={player} style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 320, borderRadius: 16, backgroundColor: "#000", marginTop: 10 }} nativeControls contentFit="contain" allowsPictureInPicture={false} />;
 }
 
 type Provider = { id: string; display_name: string; city: string | null; photo_url: string | null; cancel_hours: number; background_cleared: boolean | null; travel_radius_miles: number | null };
@@ -24,7 +25,9 @@ type Listing = { id: string; service: Service; hourly_rate: number; bio: string 
 type Review = { rating: number; comment: string | null; created_at: string; reviewer?: string | null };
 
 export default function ProviderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, listing: listingParam } = useLocalSearchParams<{ id: string; listing?: string }>();
+  const insets = useSafeAreaInsets();
+  const [sel, setSel] = useState<string | null>(null);
   const router = useRouter();
   const [p, setP] = useState<Provider | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
@@ -95,52 +98,77 @@ export default function ProviderScreen() {
 
   if (loading) return <ActivityIndicator style={{ marginTop: 60 }} color={C.green} />;
   if (!p) return <Text style={{ padding: 24, color: C.text }}>This caregiver isn&apos;t available.</Text>;
-  const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
+  const avg = reviews.length ? reviews.reduce((x, r) => x + r.rating, 0) / reviews.length : 0;
+  const chosen = listings.find((l) => l.id === (sel ?? listingParam)) ?? listings[0];
+  const first = p.display_name.split(" ")[0];
+  const chosenOpts = chosen ? opts.filter((o) => o.listing_id === chosen.id) : [];
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
-      <View style={{ alignItems: "center", marginBottom: 14 }}>
-        <Image source={p.photo_url ? { uri: p.photo_url } : undefined} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: C.greenSoft }} contentFit="cover" />
-        <Text style={{ fontSize: 24, fontWeight: "800", color: C.text, marginTop: 10 }}>{p.display_name}</Text>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Text style={{ color: C.muted }}>{p.city ?? ""}{reviews.length && p.city ? "  ·  " : ""}</Text>
-          {reviews.length ? <Pressable onPress={() => setShowReviews(true)}><Text style={{ color: C.green, fontWeight: "700", textDecorationLine: "underline" }}>★ {avg.toFixed(1)} ({reviews.length})</Text></Pressable> : null}
+    <View style={{ flex: 1 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, maxWidth: 720, width: "100%", alignSelf: "center" }}>
+      <Card style={{ padding: 18 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <Image source={p.photo_url ? { uri: p.photo_url } : undefined} style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: C.greenSoft }} contentFit="cover" />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 22, fontWeight: "800", color: C.text }}>{p.display_name}</Text>
+            {reviews.length ? (
+              <Pressable onPress={() => setShowReviews(true)}><Text style={{ color: C.text, fontWeight: "600", textDecorationLine: "underline" }}><Text style={{ color: "#E0A21F" }}>★</Text> {avg.toFixed(1)} <Text style={{ color: C.muted, fontWeight: "400" }}>({reviews.length} review{reviews.length === 1 ? "" : "s"})</Text></Text></Pressable>
+            ) : <Text style={{ color: C.muted }}>New caregiver</Text>}
+            <Text style={{ color: C.muted, marginTop: 4 }}>{p.city ?? ""}{p.city && p.travel_radius_miles ? " · " : ""}{p.travel_radius_miles ? `travels up to ${p.travel_radius_miles} miles` : ""}</Text>
+          </View>
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10, justifyContent: "center" }}>
-          <Chip text="Approved by Nurtche" />
-          {p.background_cleared ? <Chip text="✓ Background checked" /> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+          {p.background_cleared ? <Chip text="✓ Background checked" bg="#E6EEF7" color="#1F4F82" /> : null}
           {badges.map((b) => <Chip key={b.id} text={`★ ${b.text}`} bg={C.amberBg} color={C.amberText} />)}
           {rel ? <Chip text={rel.text} bg={rel.tone === "good" ? C.greenSoft : C.amberBg} color={rel.tone === "good" ? C.greenDark : C.amberText} /> : null}
         </View>
-        {p.travel_radius_miles ? <Text style={{ color: C.muted, marginTop: 8 }}>Travels up to {p.travel_radius_miles} miles</Text> : null}
-      </View>
-      {videoUrl ? <Intro url={videoUrl} /> : null}
-      <Err text={error} />
-      <Button title="Send a message" kind="line" onPress={message} busy={busy} />
-      <Text style={{ fontSize: 18, fontWeight: "700", color: C.text, marginTop: 20, marginBottom: 10 }}>Services</Text>
-      {listings.map((l) => (
-        <Card key={l.id}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ fontWeight: "700", fontSize: 16, color: C.text }}>{SERVICES[l.service]}</Text>
-            <Text style={{ fontWeight: "800", color: C.green }}>${Number(l.hourly_rate).toFixed(0)}/hr</Text>
-          </View>
-          {l.bio ? <Text style={{ color: C.muted, marginVertical: 8 }}>{l.bio}</Text> : null}
-          {opts.filter((o) => o.listing_id === l.id).length ? (
-            <View style={{ marginBottom: 8 }}>
-              {opts.filter((o) => o.listing_id === l.id).map((o) => (
-                <Text key={o.id} style={{ color: C.text }}>• {o.label}{o.extra_hourly > 0 ? `  (+$${o.extra_hourly.toFixed(0)}/hr)` : ""}</Text>
-              ))}
+        {listings.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }} contentContainerStyle={{ gap: 8 }}>
+            {listings.map((l) => {
+              const on = l.id === chosen?.id;
+              return (
+                <Pressable key={l.id} onPress={() => setSel(l.id)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: on ? C.green : C.border, backgroundColor: on ? C.green : "#fff" }}>
+                  <Text style={{ color: on ? "#fff" : C.text, fontWeight: "700" }}>{SERVICES[l.service]}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+        {chosen ? (
+          <View style={{ marginTop: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F3EFE4", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 }}>
+            <Text style={{ fontSize: 17, fontWeight: "800", color: C.text }}>{SERVICES[chosen.service]}</Text>
+            <View style={{ alignItems: "flex-end" }}>
+              <Text style={{ fontSize: 22, fontWeight: "800", color: C.green }}>${Number(chosen.hourly_rate).toFixed(0)}<Text style={{ fontSize: 14, color: C.muted, fontWeight: "600" }}>/hr</Text></Text>
+              <Text style={{ color: C.muted, fontSize: 13 }}>{Number(chosen.min_hours) > 1 ? `${Number(chosen.min_hours)} hour minimum` : "1 hour minimum"}</Text>
             </View>
-          ) : null}
-          <Text style={{ color: C.muted, marginBottom: 10 }}>Minimum {Number(l.min_hours)} hr{Number(l.min_hours) === 1 ? "" : "s"}. Free cancellation up to {p.cancel_hours} hrs before.</Text>
-          <Button title="Request this service" onPress={() => book(l.id)} />
-        </Card>
-      ))}
-      <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>✓ Message before you book. Caregivers are independent and write their own profiles. Nurtche does not guarantee any caregiver&apos;s identity, qualifications or conduct.</Text>
-      <Text style={{ fontSize: 18, fontWeight: "700", color: C.text, marginTop: 16, marginBottom: 10 }}>Reviews</Text>
-      {reviews.length === 0 ? <Text style={{ color: C.muted }}>No reviews yet.</Text> : reviews.map((r, i) => (
-        <Card key={i}><Text style={{ fontWeight: "700", color: C.text }}>{"★".repeat(r.rating)}{r.reviewer ? `  ${r.reviewer}` : ""}</Text>{r.comment ? <Text style={{ color: C.text, marginTop: 4 }}>{r.comment}</Text> : null}</Card>
-      ))}
-      <Pressable onPress={() => setShowReport(true)} style={{ marginTop: 18, alignSelf: "center" }}><Text style={{ color: "#B4421A", fontWeight: "600", textDecorationLine: "underline" }}>Report this caregiver</Text></Pressable>
+          </View>
+        ) : null}
+      </Card>
+      <Card style={{ padding: 18 }}>
+        <Text style={{ fontSize: 19, fontWeight: "800", color: C.text }}>About {first}</Text>
+        {videoUrl ? <Intro url={videoUrl} /> : null}
+        <Text style={{ color: C.text, fontSize: 16, lineHeight: 24, marginTop: 10 }}>{chosen?.bio || "This caregiver hasn't added a description yet."}</Text>
+        {chosenOpts.length ? (
+          <View style={{ marginTop: 10 }}>
+            {chosenOpts.map((o) => <Text key={o.id} style={{ color: C.text }}>• {o.label}{o.extra_hourly > 0 ? `  (+$${o.extra_hourly.toFixed(0)}/hr)` : ""}</Text>)}
+          </View>
+        ) : null}
+        <Text style={{ color: C.muted, fontSize: 12, marginTop: 12 }}>Caregivers are independent and write their own profiles. Nurtche does not guarantee any caregiver&apos;s identity, qualifications or conduct.</Text>
+        <View style={{ marginTop: 12, gap: 8 }}>
+          <Text style={{ backgroundColor: "#F3EFE4", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: C.text }}>✓ Free cancellation up to {p.cancel_hours} hr before</Text>
+          <Text style={{ backgroundColor: "#F3EFE4", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: C.text }}>✓ Message before you book</Text>
+        </View>
+        <Pressable onPress={() => setShowReport(true)} style={{ marginTop: 12, alignSelf: "flex-end" }}><Text style={{ color: C.muted, fontWeight: "600", textDecorationLine: "underline", fontSize: 13 }}>Report</Text></Pressable>
+      </Card>
+      <Err text={error} />
+      <Card style={{ padding: 18 }}>
+        <Text style={{ fontSize: 19, fontWeight: "800", color: C.text, marginBottom: 6 }}>Reviews</Text>
+        {reviews.length === 0 ? <Text style={{ color: C.muted }}>No reviews yet.</Text> : reviews.map((r, i) => (
+          <View key={i} style={{ borderTopWidth: i ? 1 : 0, borderColor: C.border, paddingVertical: 10 }}>
+            <Text style={{ fontWeight: "700", color: C.text }}>{"★".repeat(r.rating)}{r.reviewer ? `  ${r.reviewer}` : ""}</Text>
+            {r.comment ? <Text style={{ color: C.text, marginTop: 4 }}>{r.comment}</Text> : null}
+          </View>
+        ))}
+      </Card>
       <Modal visible={showReviews} animationType="slide" transparent onRequestClose={() => setShowReviews(false)}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }} onPress={() => setShowReviews(false)}>
           <Pressable onPress={() => {}} style={{ backgroundColor: "#fff", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: "80%" }}>
@@ -178,5 +206,10 @@ export default function ProviderScreen() {
         </Pressable>
       </Modal>
     </ScrollView>
+    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 10, padding: 12, paddingBottom: 12 + insets.bottom, backgroundColor: C.bg ?? "#FBF8F2", borderTopWidth: 1, borderColor: C.border }}>
+      <View style={{ flex: 1 }}><Button title="Message" kind="line" onPress={message} busy={busy} /></View>
+      <View style={{ flex: 1.4 }}><Button title="Book now" onPress={() => book(chosen?.id)} /></View>
+    </View>
+    </View>
   );
 }
