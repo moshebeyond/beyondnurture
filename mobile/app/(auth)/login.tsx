@@ -10,6 +10,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
+  const [stay, setStay] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,6 +23,7 @@ export default function Login() {
     setBusy(false);
     if (err) return setError("Wrong email or password, or your email isn't confirmed yet.");
     if (remember) AsyncStorage.setItem("email", em); else AsyncStorage.removeItem("email");
+    await AsyncStorage.setItem("stay_signed_in", stay ? "1" : "0");
   }
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -34,6 +36,10 @@ export default function Login() {
         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
           <Switch value={remember} onValueChange={setRemember} trackColor={{ true: C.green }} />
           <Text style={{ marginLeft: 8, color: C.text }}>Remember my email</Text>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
+          <Switch value={stay} onValueChange={setStay} trackColor={{ true: C.green }} />
+          <Text style={{ marginLeft: 8, color: C.text }}>Stay signed in</Text>
         </View>
         <Err text={error} />
         <Button title="Log in" onPress={go} busy={busy} />

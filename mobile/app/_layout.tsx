@@ -3,6 +3,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, View } from "react-native";
 import type { Session } from "@supabase/supabase-js";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../lib/supabase";
 import { C } from "../lib/theme";
 import { registerForPush } from "../lib/push";
@@ -15,7 +16,16 @@ export default function Root() {
   const router = useRouter();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    // "Stay signed in" off: sign out when the app is opened again.
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session && (await AsyncStorage.getItem("stay_signed_in")) === "0") {
+        await supabase.auth.signOut();
+        setSession(null);
+        return;
+      }
+      setSession(data.session);
+    })();
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
