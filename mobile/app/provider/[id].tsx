@@ -17,7 +17,9 @@ function Intro({ url }: { url: string }) {
   return <VideoView player={player} style={{ width: "100%", height: 220, borderRadius: 16, backgroundColor: "#000", marginBottom: 14 }} nativeControls contentFit="contain" allowsPictureInPicture={false} />;
 }
 
-type Provider = { id: string; display_name: string; city: string | null; photo_url: string | null; cancel_hours: number; background_cleared: boolean | null };
+type Provider = { id: string; display_name: string; city: string | null; photo_url: string | null; cancel_hours: number; background_cleared: boolean | null; travel_radius_miles: number | null };
+const BADGES: Record<string, string> = { cpr: "CPR certified", first_aid: "First aid certified", pet_first_aid: "Pet first aid certified", childcare: "Childcare training", senior_care: "Senior care training", nursing: "Nursing license (CNA, LPN, RN)", education: "Teaching or early education" };
+const badgeName = (t: string | null, l: string | null) => (t === "other" && l ? l : BADGES[t ?? ""] ?? l ?? "Certificate");
 type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number | null; included_count: number | null };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer?: string | null };
 
@@ -33,6 +35,7 @@ export default function ProviderScreen() {
   const [busy, setBusy] = useState(false);
   const [opts, setOpts] = useState<Opt[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [badges, setBadges] = useState<{ id: string; text: string }[]>([]);
   const [showReviews, setShowReviews] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [reason, setReason] = useState("");
@@ -41,7 +44,7 @@ export default function ProviderScreen() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("provider_profiles").select("id, display_name, city, cancel_hours, photo_url, background_cleared").eq("id", id).eq("status", "approved").maybeSingle();
+      const { data } = await supabase.from("provider_profiles").select("id, display_name, city, cancel_hours, photo_url, background_cleared, travel_radius_miles").eq("id", id).eq("status", "approved").maybeSingle();
       setP(data as Provider | null);
       const { data: ls } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count").eq("provider_id", id).order("hourly_rate");
       setListings((ls ?? []) as Listing[]);
@@ -54,7 +57,8 @@ export default function ProviderScreen() {
         const { data: o } = await supabase.from("listing_options").select("id, listing_id, label, extra_hourly").in("listing_id", lid).order("created_at");
         setOpts(((o ?? []) as Opt[]).map((x) => ({ ...x, extra_hourly: Number(x.extra_hourly) })));
       }
-      const { data: md } = await supabase.from("provider_media").select("id, kind").eq("provider_id", id).eq("status", "approved");
+      const { data: md } = await supabase.from("provider_media").select("id, kind, badge_type, label").eq("provider_id", id).eq("status", "approved");
+      setBadges((md ?? []).filter((m) => m.kind === "badge").map((m) => ({ id: m.id, text: badgeName(m.badge_type, m.label) })));
       if ((md ?? []).some((m) => m.kind === "video")) {
         const vr = await callApi<{ url: string | null }>("/api/provider/media", { action: "public_video", provider_id: id });
         setVideoUrl(vr.data.url ?? null);
@@ -104,8 +108,10 @@ export default function ProviderScreen() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10, justifyContent: "center" }}>
           <Chip text="Approved by Nurtche" />
           {p.background_cleared ? <Chip text="✓ Background checked" /> : null}
+          {badges.map((b) => <Chip key={b.id} text={`★ ${b.text}`} bg={C.amberBg} color={C.amberText} />)}
           {rel ? <Chip text={rel.text} bg={rel.tone === "good" ? C.greenSoft : C.amberBg} color={rel.tone === "good" ? C.greenDark : C.amberText} /> : null}
         </View>
+        {p.travel_radius_miles ? <Text style={{ color: C.muted, marginTop: 8 }}>Travels up to {p.travel_radius_miles} miles</Text> : null}
       </View>
       {videoUrl ? <Intro url={videoUrl} /> : null}
       <Err text={error} />
@@ -129,7 +135,8 @@ export default function ProviderScreen() {
           <Button title="Request this service" onPress={() => book(l.id)} />
         </Card>
       ))}
-      <Text style={{ fontSize: 18, fontWeight: "700", color: C.text, marginTop: 12, marginBottom: 10 }}>Reviews</Text>
+      <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>✓ Message before you book. Caregivers are independent and write their own profiles. Nurtche does not guarantee any caregiver&apos;s identity, qualifications or conduct.</Text>
+      <Text style={{ fontSize: 18, fontWeight: "700", color: C.text, marginTop: 16, marginBottom: 10 }}>Reviews</Text>
       {reviews.length === 0 ? <Text style={{ color: C.muted }}>No reviews yet.</Text> : reviews.map((r, i) => (
         <Card key={i}><Text style={{ fontWeight: "700", color: C.text }}>{"★".repeat(r.rating)}{r.reviewer ? `  ${r.reviewer}` : ""}</Text>{r.comment ? <Text style={{ color: C.text, marginTop: 4 }}>{r.comment}</Text> : null}</Card>
       ))}
