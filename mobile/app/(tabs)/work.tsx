@@ -11,6 +11,8 @@ import { Button, Card, Chip, Err, Field } from "../../components/ui";
 import ListingEditor, { Listing } from "../../components/ListingEditor";
 import HoursEditor from "../../components/HoursEditor";
 import TimeOffEditor from "../../components/TimeOffEditor";
+import MediaEditor from "../../components/MediaEditor";
+import RewardsCard from "../../components/RewardsCard";
 
 const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 type Prov = { lat: number | null; display_name: string; status: string; photo_url: string | null; cancel_hours: number; auto_accept: boolean | null; background_status: string | null; background_cleared: boolean | null };
@@ -181,6 +183,8 @@ export default function Work() {
         </Card>
       </Section>
 
+      <Section t="Rewards"><RewardsCard /></Section>
+
       <Section t="Bookings">
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -210,6 +214,8 @@ export default function Work() {
       <Section t="My weekly hours"><HoursEditor uid={uid} /></Section>
 
       <Section t="Days off"><TimeOffEditor uid={uid} /></Section>
+
+      <Section t="Intro video and badges"><MediaEditor /></Section>
 
       <Section t="Profile">
         <Card>

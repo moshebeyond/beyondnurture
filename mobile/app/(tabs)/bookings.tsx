@@ -1,3 +1,4 @@
+import PrivateOfferSheet from "../../components/PrivateOfferSheet";
 import { ReactNode, useCallback, useState } from "react";
 import { Alert, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -68,6 +69,7 @@ export default function Bookings() {
   const [extra, setExtra] = useState(1);
   const [working, setWorking] = useState(false);
   const [sheetErr, setSheetErr] = useState("");
+  const [offerFor, setOfferFor] = useState<B | null>(null);
 
   const load = useCallback(async () => {
     const { data: s } = await supabase.auth.getSession();
@@ -184,6 +186,8 @@ export default function Bookings() {
             <Button title="Accept" onPress={() => act(b.id, "accept")} busy={busy} />
             <Button title="Decline" kind="line" onPress={() => sure("Decline this request?", "The customer will be told.", () => decline(b.id))} disabled={busy} />
           </>) : null}
+          {mine && status !== "expired" && !(status === "requested" && started) ? <Button title="Make a private offer" kind="line" onPress={() => setOfferFor(b)} /> : null}
+          {mine && status !== "expired" && !(status === "requested" && started) ? <Button title="Make a private offer" kind="line" onPress={() => setOfferFor(b)} /> : null}
           {mine && status === "confirmed" ? <Button title="Cancel booking" kind="danger" onPress={() => sure("Cancel this booking?", "The customer will be refunded in full, and the cancellation will show on your public profile.", () => act(b.id, "cancel"))} disabled={busy} /> : null}
 
           {!mine && status === "requested" ? <Button title="Cancel request" kind="line" onPress={() => sure("Cancel this request?", "You have not been charged.", () => decline(b.id))} disabled={busy} /> : null}
@@ -238,6 +242,7 @@ export default function Bookings() {
         {past.length ? (<><H t="Past" />{past.map(card)}</>) : null}
       </ScrollView>
 
+      {offerFor ? <PrivateOfferSheet uid={uid} customerId={offerFor.customer_id} customerName={offerFor.customer?.full_name ?? "customer"} onClose={() => setOfferFor(null)} /> : null}
       {sheet ? (
         <Sheet
           onClose={close}
