@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Alert, Image, Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import * as Updates from "expo-updates";
 import { supabase } from "../../lib/supabase";
 import { C, SERIF } from "../../lib/theme";
 import { Button, Divider, Err, Field, Group, Row } from "../../components/ui";
@@ -18,6 +19,7 @@ export default function Account() {
   const [edit, setEdit] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [upd, setUpd] = useState("");
 
   useFocusEffect(useCallback(() => {
     (async () => {
@@ -42,6 +44,16 @@ export default function Account() {
     setBusy(false);
     if (e1 || e2) return setError("We couldn't save. Please try again.");
     setEdit(false);
+  }
+  async function checkUpdate() {
+    setUpd("Checking…");
+    try {
+      const u = await Updates.checkForUpdateAsync();
+      if (!u.isAvailable) return setUpd("You have the latest version.");
+      setUpd("Downloading…");
+      await Updates.fetchUpdateAsync();
+      await Updates.reloadAsync();
+    } catch (e) { setUpd(`Could not check: ${e instanceof Error ? e.message : "unknown error"}`); }
   }
   const logout = () => Alert.alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => supabase.auth.signOut() }]);
   const initial = (name || email || "?").trim()[0]?.toUpperCase();
@@ -89,6 +101,14 @@ export default function Account() {
       </Group>
 
       <Group><Row icon="log-out-outline" label="Log out" danger onPress={logout} /></Group>
+
+      <Pressable onPress={checkUpdate} style={{ alignItems: "center", paddingVertical: 6 }}>
+        <Text style={{ color: C.muted, fontSize: 12 }}>Nurtche · tap to check for updates</Text>
+        <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>
+          {Updates.channel ?? "no channel"} · {Updates.runtimeVersion ?? "?"} · {Updates.isEmbeddedLaunch ? "built-in version" : `update ${String(Updates.updateId ?? "").slice(0, 8)}`}
+        </Text>
+        {upd ? <Text style={{ color: C.text, fontSize: 12, marginTop: 4 }}>{upd}</Text> : null}
+      </Pressable>
 
       <Modal visible={edit} animationType="slide" transparent onRequestClose={() => setEdit(false)}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,.35)" }} onPress={() => setEdit(false)} />
