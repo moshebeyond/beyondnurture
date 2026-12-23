@@ -7,4 +7,5 @@ jobs:
     type: update
     params:
       branch: preview
+      platform: android
       message: "Update from main"
