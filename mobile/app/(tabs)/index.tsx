@@ -7,6 +7,12 @@ import { C } from "../../lib/theme";
 import { Card, Chip, Empty, Field } from "../../components/ui";
 import { reliability, cancelRate } from "../../lib/reliability";
 
+const CARDS: { key: Service; art: number }[] = [
+  { key: "senior", art: require("../../assets/art-elderly.webp") },
+  { key: "child", art: require("../../assets/art-child.webp") },
+  { key: "pet", art: require("../../assets/art-pet.webp") },
+  { key: "house", art: require("../../assets/art-house.webp") },
+];
 type Row = { id: string; listing_id: string; service: Service; hourly_rate: number; bio: string | null; provider: { id: string; display_name: string; city: string | null; photo_url: string | null; background_cleared: boolean | null; status: string } };
 type Stats = { provider_id: string; review_count: number | null; avg_rating: number | null; accepted_count: number | null; caregiver_cancels: number | null };
 
@@ -14,7 +20,7 @@ export default function FindCare() {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);
   const [stats, setStats] = useState<Record<string, Stats>>({});
-  const [service, setService] = useState<Service | "all">("all");
+  const [service, setService] = useState<Service | null>(null);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,7 +50,7 @@ export default function FindCare() {
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     return rows
-      .filter((r) => (service === "all" || r.service === service) && (!t || `${r.provider.display_name} ${r.provider.city ?? ""}`.toLowerCase().includes(t)))
+      .filter((r) => (r.service === service) && (!t || `${r.provider.display_name} ${r.provider.city ?? ""}`.toLowerCase().includes(t)))
       .sort((a, b) => {
         const f = (r: Row) => (cancelRate(stats[r.provider.id]?.accepted_count, stats[r.provider.id]?.caregiver_cancels) >= 0.2 ? 1 : 0);
         return f(a) - f(b);
@@ -53,12 +59,30 @@ export default function FindCare() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {service === null ? (
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+          <Text style={{ fontSize: 13, fontWeight: "700", letterSpacing: 2.5, color: "#E0662F" }}>NURTCHE</Text>
+          <Text style={{ fontSize: 26, fontWeight: "800", color: C.green, marginTop: 4, marginBottom: 14 }}>Choose the service you need now</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+            {CARDS.map((c) => (
+              <Pressable key={c.key} onPress={() => setService(c.key)} style={{ width: "48.5%", marginBottom: 12, borderRadius: 22, borderWidth: 2, borderColor: "rgba(255,155,107,0.6)", backgroundColor: "#fff", padding: 8 }}>
+                <View style={{ height: 120, borderRadius: 14, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", padding: 6 }}>
+                  <Image source={c.art} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+                </View>
+                <Text style={{ fontSize: 17, fontWeight: "800", color: C.green, textAlign: "center", marginTop: 10 }}>{SERVICES[c.key]}</Text>
+                <View style={{ marginTop: 8, backgroundColor: "#E0662F", borderRadius: 999, paddingVertical: 9, alignItems: "center" }}><Text style={{ color: "#fff", fontWeight: "700" }}>Choose →</Text></View>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+      ) : (<>
       <View style={{ padding: 16, paddingBottom: 4 }}>
+        <Pressable onPress={() => { setService(null); setQ(""); }} style={{ marginBottom: 10 }}><Text style={{ color: C.green, fontWeight: "700" }}>← All services</Text></Pressable>
         <Field placeholder="Search by name or city" value={q} onChangeText={setQ} autoCapitalize="none" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {(["all", ...Object.keys(SERVICES)] as (Service | "all")[]).map((k) => (
-            <Pressable key={k} onPress={() => setService(k)} style={{ marginRight: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: service === k ? C.green : "#fff", borderWidth: 1, borderColor: service === k ? C.green : C.border }}>
-              <Text style={{ color: service === k ? "#fff" : C.text, fontWeight: "600" }}>{k === "all" ? "All" : SERVICES[k]}</Text>
+          {CARDS.map((c) => (
+            <Pressable key={c.key} onPress={() => setService(c.key)} style={{ marginRight: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: service === c.key ? C.green : "#fff", borderWidth: 1, borderColor: service === c.key ? C.green : C.border }}>
+              <Text style={{ color: service === c.key ? "#fff" : C.text, fontWeight: "600" }}>{SERVICES[c.key]}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -95,6 +119,7 @@ export default function FindCare() {
           );
         }}
       />
+      </>)}
     </View>
   );
 }
