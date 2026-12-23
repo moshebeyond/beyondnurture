@@ -9,6 +9,7 @@ import { C } from "../lib/theme";
 import { registerForPush } from "../lib/push";
 import { StripeProvider } from "@stripe/stripe-react-native";
 import * as Notifications from "expo-notifications";
+import * as Updates from "expo-updates";
 import { useFonts, DMSerifDisplay_400Regular } from "@expo-google-fonts/dm-serif-display";
 import { SERIF } from "../lib/theme";
 
@@ -16,6 +17,16 @@ export default function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const segments = useSegments();
   const router = useRouter();
+  // Fetch and apply a new version of the app as soon as it is opened.
+  useEffect(() => {
+    if (__DEV__) return;
+    (async () => {
+      try {
+        const u = await Updates.checkForUpdateAsync();
+        if (u.isAvailable) { await Updates.fetchUpdateAsync(); await Updates.reloadAsync(); }
+      } catch {}
+    })();
+  }, []);
   const [fontsReady, fontErr] = useFonts({ DMSerifDisplay_400Regular });
 
   useEffect(() => {
