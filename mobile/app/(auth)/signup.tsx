@@ -33,7 +33,7 @@ export default function Signup() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 70 }} keyboardShouldPersistTaps="handled">
         <Text style={{ fontSize: 28, fontWeight: "800", color: C.text, marginBottom: 4 }}>Create your account</Text>
-        <Text style={{ color: C.muted, marginBottom: 20 }}>Find trusted care near you.</Text>
+        <Text style={{ color: C.muted, marginBottom: 20 }}>Find care near you.</Text>
         <Field label="Full name" value={f.name} onChangeText={set("name")} autoComplete="name" />
         <Field label="Email" value={f.email} onChangeText={set("email")} autoCapitalize="none" keyboardType="email-address" />
         <Field label="Phone" value={f.phone} onChangeText={set("phone")} keyboardType="phone-pad" />

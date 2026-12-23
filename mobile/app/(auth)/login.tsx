@@ -27,10 +27,13 @@ export default function Login() {
   }
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 90 }} keyboardShouldPersistTaps="handled">
-        <Image source={require("../../assets/icon.png")} style={{ width: 72, height: 72, borderRadius: 16, alignSelf: "center", marginBottom: 14 }} />
-        <Text style={{ fontSize: 28, fontWeight: "800", color: C.text, textAlign: "center" }}>Welcome back</Text>
-        <Text style={{ color: C.muted, textAlign: "center", marginBottom: 24 }}>Trusted care, close to home</Text>
+      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 64 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 6 }}>
+          <Image source={require("../../assets/logo-mark.png")} style={{ width: 30, height: 30 }} resizeMode="contain" />
+          <Text style={{ fontSize: 26, fontWeight: "800", color: C.green, marginLeft: 8, letterSpacing: -0.3 }}>Nurtche</Text>
+        </View>
+        <Text style={{ color: C.muted, textAlign: "center", marginBottom: 26 }}>Care, close to home</Text>
+        <Text style={{ fontSize: 24, fontWeight: "800", color: C.text, marginBottom: 14 }}>Log in</Text>
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>

@@ -10,6 +10,7 @@ import { countLabel, countNoun, hasCount, ratePerHour, usdRate } from "../../lib
 import { Avail, Day, DAYS, MONTHS, lenText, makeScheduler, nextDays, nyToMs, t12 } from "../../lib/schedule";
 
 type Listing = { id: string; service: Service; hourly_rate: number; min_hours: number; max_count: number | null; extra_rate: number | null; included_count: number | null; min_notice_hours: number | null };
+type Opt = { id: string; listing_id: string; category: string; label: string; extra_hourly: number };
 type Addr = { id: string; label: string | null; street: string; city: string; state: string; zip: string; is_default: boolean };
 type CardRow = { id: string; brand: string; last4: string; exp_month: number; exp_year: number; isDefault: boolean };
 
@@ -18,6 +19,7 @@ const Chipbtn = ({ text, on, off, onPress }: { text: string; on?: boolean; off?:
     <Text style={{ color: on ? "#fff" : C.text, fontWeight: "600" }}>{text}</Text>
   </Pressable>
 );
+const ASK: Record<string, string> = { pet_type: "What kind of pet?", pet_service: "What do you need?", care_type: "What kind of care?", age_group: "Age" };
 const H = ({ t }: { t: string }) => <Text style={{ fontSize: 17, fontWeight: "700", color: C.text, marginTop: 18, marginBottom: 8 }}>{t}</Text>;
 
 export default function Book() {
@@ -45,6 +47,11 @@ export default function Book() {
   const [busy, setBusy] = useState(false);
   const [cardBusy, setCardBusy] = useState(false);
   const [error, setError] = useState("");
+  const [opts, setOpts] = useState<Opt[]>([]);
+  const [optSel, setOptSel] = useState<string[]>([]);
+  const [recurring, setRecurring] = useState(false);
+  const [recDays, setRecDays] = useState(7);
+  const [recCount, setRecCount] = useState(4);
 
   const loadAddrs = useCallback(async (me: string) => {
     const { data } = await supabase.from("seeker_addresses").select("id, label, street, city, state, zip, is_default").eq("user_id", me).order("created_at");
@@ -88,6 +95,9 @@ export default function Book() {
       setBusyTimes(((data ?? []) as { starts_at: string; ends_at: string }[]).map((r) => [Date.parse(r.starts_at), Date.parse(r.ends_at)]));
     })();
     setDay(null); setStartMin(null); setEndMin(null);
+    setOptSel([]);
+    if (listingId) supabase.from("listing_options").select("id, listing_id, category, label, extra_hourly").eq("listing_id", listingId).order("created_at").then(({ data }) => setOpts(((data ?? []) as Opt[]).map((o) => ({ ...o, extra_hourly: Number(o.extra_hourly) }))));
+    else setOpts([]);
   }, [id, listingId]);
 
   const sched = useMemo(() => {
@@ -104,8 +114,10 @@ export default function Book() {
   const useCount = !!chosen && hasCount(chosen.service);
   const maxCount = useCount ? chosen!.max_count ?? 10 : 1;
   const n = useCount ? Math.min(Math.max(1, count), maxCount) : 1;
-  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? Number(chosen.extra_rate ?? 0) : 0, n, chosen.included_count ?? 1) : 0;
+  const optExtra = opts.filter((o) => optSel.includes(o.id)).reduce((a, o) => a + o.extra_hourly, 0);
+  const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? Number(chosen.extra_rate ?? 0) : 0, n, chosen.included_count ?? 1) + optExtra : 0;
   const total = hours > 0 ? eff * hours : 0;
+  const visits = recurring ? recCount : 1;
 
   async function saveAddress() {
     if (!newAddr) return;
@@ -136,28 +148,59 @@ export default function Book() {
     if (fresh) setCardId(fresh.id);
   }
 
-  async function submit() {
+  function submit() {
     setError("");
     if (!chosen || !day || startMin === null || endMin === null || hours <= 0) return setError("Please choose a day, a start time and an end time.");
     const start = new Date(nyToMs(day.y, day.m, day.d, startMin));
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
     if (!addrId) return setError("Please choose where you need care.");
     if (!cardId) return setError("Please add a payment card first. You are only charged when the caregiver accepts.");
+    const a = addrs.find((x) => x.id === addrId);
+    const c = cards.find((x) => x.id === cardId);
+    const lines = [
+      `${SERVICES[chosen.service]} with ${name}`,
+      `${DAYS[new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()]} ${MONTHS[day.m - 1]} ${day.d}, ${t12(startMin)} to ${t12(endMin)} (${lenText(hours)})`,
+      a ? `${a.street}, ${a.city}` : "",
+      c ? `${c.brand.toUpperCase()} •••• ${c.last4}` : "",
+      opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", "),
+      recurring ? `Repeats ${recDays === 7 ? "weekly" : "every 2 weeks"}: ${recCount} visits` : "",
+      `Estimated total: $${total.toFixed(2)}${recurring ? " per visit" : ""}`,
+      `You are only charged when ${name} accepts. Free cancellation up to ${cancelHours} hours before.`,
+    ].filter(Boolean);
+    Alert.alert("Review your request", lines.join("\n"), [{ text: "Edit", style: "cancel" }, { text: "Send request", onPress: () => void send(start) }]);
+  }
+
+  async function send(start: Date) {
+    if (!chosen) return;
     setBusy(true);
-    const { data: created, error: err } = await supabase.from("bookings").insert({
-      customer_id: uid, provider_id: id, listing_id: listingId, starts_at: start.toISOString(), hours, notes: notes.trim() || null,
-      address_id: addrId, head_count: n, payment_method_id: cardId, one_time_card: false,
-    }).select("id").single();
-    if (err) {
+    const seriesId = recurring ? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => { const r = Math.floor(Math.random() * 16); return (ch === "x" ? r : (r & 3) | 8).toString(16); }) : null;
+    const createdIds: string[] = [];
+    const skipped: string[] = [];
+    let failure: string | null = null;
+    for (let k = 0; k < visits; k++) {
+      const at = new Date(start.getTime() + k * recDays * 86400000);
+      const { data: row, error: err } = await supabase.from("bookings").insert({
+        customer_id: uid, provider_id: id, listing_id: listingId, starts_at: at.toISOString(), hours, notes: notes.trim() || null,
+        address_id: addrId, head_count: n, payment_method_id: cardId, one_time_card: false,
+        ...(optSel.length ? { option_ids: optSel } : {}),
+        ...(seriesId ? { series_id: seriesId, series_index: k + 1, series_total: visits } : {}),
+      }).select("id").single();
+      if (err || !row) {
+        if (k === 0) { failure = err?.message ?? "failed"; break; }
+        skipped.push(`${MONTHS[at.getMonth()]} ${at.getDate()}`);
+      } else createdIds.push(row.id);
+    }
+    if (failure) {
       setBusy(false);
-      return setError(err.message.startsWith("blocked") ? "You can't book this caregiver." : err.message.startsWith("too soon") ? "This caregiver needs more notice for that time. Please choose a later time." : err.message.includes("not available") ? "That caregiver isn't available at that time." : "We couldn't send your request. Please try again.");
+      return setError(failure.startsWith("blocked") ? "You can't book this caregiver." : failure.startsWith("too soon") ? "This caregiver needs more notice for that time. Please choose a later time." : failure.includes("not available") ? "That caregiver isn't available at that time." : "We couldn't send your request. Please try again.");
     }
     callApi("/api/notifications/flush");
     // Caregivers with auto-accept confirm right away.
     let auto = false;
-    if (created?.id) { const a = await callApi<{ auto?: boolean }>(`/api/bookings/${created.id}/auto`); auto = !!a.data.auto; }
+    for (const cid of createdIds) { const a = await callApi<{ auto?: boolean }>(`/api/bookings/${cid}/auto`); auto = auto || !!a.data.auto; }
     setBusy(false);
-    Alert.alert(auto ? "Booking confirmed" : "Request sent", auto ? `${name} accepted right away.` : `${name} will be notified. You are only charged when they accept.`);
+    const extra = skipped.length ? `\nSkipped because the caregiver isn't available: ${skipped.join(", ")}.` : "";
+    Alert.alert(auto ? "Booking confirmed" : "Request sent", (auto ? `${name} accepted right away.` : `${name} will be notified. You are only charged when they accept.`) + extra);
     router.replace("/(tabs)/bookings");
   }
 
@@ -203,6 +246,29 @@ export default function Book() {
           <Text style={{ color: C.muted, marginTop: 6 }}>{usdRate(Number(chosen.hourly_rate))}/hr includes {chosen.included_count ?? 1} {countNoun(chosen.service, chosen.included_count ?? 1)}.{Number(chosen.extra_rate) > 0 ? ` Then +${usdRate(Number(chosen.extra_rate))}/hr for each additional one.` : ""}</Text>
         </>) : null}
 
+        {opts.length ? (["pet_type", "pet_service", "care_type", "age_group"] as const).filter((cat) => opts.some((o) => o.category === cat)).map((cat) => (
+          <View key={cat}>
+            <H t={ASK[cat]} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+              {opts.filter((o) => o.category === cat).map((o) => (
+                <Chipbtn key={o.id} text={`${o.label}${o.extra_hourly > 0 ? ` +$${o.extra_hourly.toFixed(0)}/hr` : ""}`} on={optSel.includes(o.id)} onPress={() => setOptSel((cur) => (cur.includes(o.id) ? cur.filter((x) => x !== o.id) : [...cur, o.id]))} />
+              ))}
+            </View>
+          </View>
+        )) : null}
+
+        <H t="Repeat" />
+        <Chipbtn text={recurring ? "Recurring booking: on" : "Make this a recurring booking"} on={recurring} onPress={() => setRecurring((v) => !v)} />
+        {recurring ? (<>
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+            <Chipbtn text="Every week" on={recDays === 7} onPress={() => setRecDays(7)} />
+            <Chipbtn text="Every 2 weeks" on={recDays === 14} onPress={() => setRecDays(14)} />
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+            {[2, 3, 4, 6, 8, 12].map((v) => <Chipbtn key={v} text={`${v} visits`} on={recCount === v} onPress={() => setRecCount(v)} />)}
+          </View>
+        </>) : null}
+
         <H t="Where do you need care?" />
         {addrs.map((a) => (
           <Pressable key={a.id} onPress={() => setAddrId(a.id)}>
@@ -229,7 +295,7 @@ export default function Book() {
         <H t="Notes for the caregiver (optional)" />
         <Field value={notes} onChangeText={setNotes} multiline placeholder="Anything they should know" style={{ minHeight: 80, textAlignVertical: "top" }} />
 
-        {hours > 0 ? <Text style={{ fontSize: 20, fontWeight: "800", color: C.text, marginTop: 8 }}>Total: ${total.toFixed(2)} <Text style={{ fontSize: 14, fontWeight: "400", color: C.muted }}>({lenText(hours)} × {usdRate(eff)}/hr)</Text></Text> : null}
+        {hours > 0 ? <Text style={{ fontSize: 20, fontWeight: "800", color: C.text, marginTop: 8 }}>Total: ${total.toFixed(2)} <Text style={{ fontSize: 14, fontWeight: "400", color: C.muted }}>({lenText(hours)} × {usdRate(eff)}/hr){recurring ? ` per visit, ${recCount} visits` : ""}</Text></Text> : null}
         <View style={{ marginTop: 12 }}><Err text={error} /></View>
         <Button title="Send booking request" onPress={submit} busy={busy} disabled={hours <= 0} />
       </ScrollView>
