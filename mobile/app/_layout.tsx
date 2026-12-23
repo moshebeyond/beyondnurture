@@ -42,7 +42,7 @@ export default function Root() {
   useEffect(() => {
     if (session === undefined) return;
     const inAuth = segments[0] === "(auth)";
-    if (!session && !inAuth) router.replace("/(auth)/login");
+    if (!session && !inAuth) router.replace("/(auth)/welcome");
     else if (session && inAuth) router.replace("/(tabs)");
     if (session) registerForPush(session.user.id);
   }, [session, segments, router]);
