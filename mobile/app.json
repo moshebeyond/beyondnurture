@@ -82,6 +82,10 @@
     "owner": "nurtchecom",
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/06fdac52-840e-4430-8277-e2f11b2b5e21",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
