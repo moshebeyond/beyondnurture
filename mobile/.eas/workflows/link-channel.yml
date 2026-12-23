@@ -1,0 +1,14 @@
+name: Link preview channel
+on:
+  workflow_dispatch: {}
+jobs:
+  link:
+    name: Link channel to branch
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Show and fix the channel link
+        run: |
+          npx eas-cli channel:view preview --non-interactive || true
+          npx eas-cli channel:edit preview --branch preview --non-interactive || true
+          npx eas-cli channel:view preview --non-interactive || true
