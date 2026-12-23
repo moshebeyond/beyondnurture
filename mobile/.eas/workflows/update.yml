@@ -1,0 +1,10 @@
+name: Publish update
+on:
+  workflow_dispatch: {}
+jobs:
+  publish:
+    name: Publish OTA update
+    type: update
+    params:
+      branch: preview
+      message: "Update from main"
