@@ -6,6 +6,6 @@ jobs:
     name: Publish OTA update
     type: update
     params:
-      branch: preview
+      channel: preview
       platform: android
       message: "Update from main"
