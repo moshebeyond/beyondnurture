@@ -12,7 +12,7 @@ import ListingEditor, { Listing } from "../../components/ListingEditor";
 import HoursEditor from "../../components/HoursEditor";
 
 const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
-type Prov = { display_name: string; status: string; photo_url: string | null; cancel_hours: number; auto_accept: boolean | null; background_status: string | null; background_cleared: boolean | null };
+type Prov = { lat: number | null; display_name: string; status: string; photo_url: string | null; cancel_hours: number; auto_accept: boolean | null; background_status: string | null; background_cleared: boolean | null };
 type Pay = { payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean };
 type Payout = { id: string; amount: number; status: string; created: number };
 const Section = ({ t, children }: { t: string; children: React.ReactNode }) => <><Text style={{ fontSize: 13, fontWeight: "800", color: C.muted, letterSpacing: 1, textTransform: "uppercase", marginTop: 22, marginBottom: 8 }}>{t}</Text>{children}</>;
@@ -47,7 +47,7 @@ export default function Work() {
       const me = s.session?.user.id;
       if (!me) return;
       setUid(me);
-      const { data } = await supabase.from("provider_profiles").select("display_name, status, photo_url, cancel_hours, auto_accept, background_status, background_cleared").eq("id", me).maybeSingle();
+      const { data } = await supabase.from("provider_profiles").select("lat, display_name, status, photo_url, cancel_hours, auto_accept, background_status, background_cleared").eq("id", me).maybeSingle();
       const pr = data as Prov | null;
       setP(pr);
       if (pr) { setName(pr.display_name); setCancelHours(String(pr.cancel_hours ?? 5)); }
@@ -145,6 +145,23 @@ export default function Work() {
           <Pressable onPress={pickPhoto}><Text style={{ color: C.green, fontWeight: "600", marginTop: 6 }}>{busy === "photo" ? "Uploading…" : "Change photo"}</Text></Pressable>
         </View>
       </View>
+      {(() => {
+        const checks: [boolean, string][] = [
+          [p.status === "approved", "Approved by Nurtche"],
+          [!!p.photo_url, "Profile photo added"],
+          [p.lat != null, "ZIP code set"],
+          [listings.length > 0, "At least one service listed"],
+        ];
+        const live = checks.every(([ok]) => ok);
+        return (
+          <Card style={{ marginTop: 14, borderColor: live ? C.green : "#E0662F", backgroundColor: live ? "#F3FAF6" : "#FFF4EC" }}>
+            <Text style={{ fontWeight: "800", fontSize: 17, color: live ? C.greenDark : "#8A3A12" }}>{live ? "● You're visible to customers" : "Customers can't see you yet"}</Text>
+            {checks.map(([ok, label]) => (
+              <Text key={label} style={{ marginTop: 6, color: ok ? C.muted : C.text, fontWeight: ok ? "400" : "700" }}>{ok ? "✓ " : "✗ "}{label}{!ok && label.startsWith("Profile photo") ? ": tap your photo above" : ""}</Text>
+            ))}
+          </Card>
+        );
+      })()}
       {msg ? <Text style={{ color: C.green, fontWeight: "600", marginTop: 10 }}>{msg}</Text> : null}
       <View style={{ marginTop: 10 }}><Err text={err} /></View>
 

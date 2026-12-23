@@ -552,9 +552,11 @@ export default function Dashboard() {
                   <ul className="mt-3 grid gap-2">
                     {([
                       [!!provider!.photo_url, "Add a profile photo (required)", "settings"],
+                      [provider!.lat != null, "Set your ZIP code (customers only see caregivers near them)", "settings"],
                       [listings.length > 0, "Create a listing", "listings"],
                       [!!pay?.payoutsEnabled, "Set up payouts", "settings"],
-                      [provider!.status === "approved", "Your profile is live", "overview"],
+                      [provider!.status === "approved", "Your profile is approved", "overview"],
+                      [provider!.status === "approved" && !!provider!.photo_url && provider!.lat != null && listings.length > 0, "Visible to customers now", "overview"],
                     ] as [boolean, string, typeof tab][]).map(([done, label, t]) => (
                       <li key={label}>
                         <button onClick={() => go(t)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[#F3F7F3]">
