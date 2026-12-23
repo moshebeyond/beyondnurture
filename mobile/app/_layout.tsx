@@ -9,11 +9,14 @@ import { C } from "../lib/theme";
 import { registerForPush } from "../lib/push";
 import { StripeProvider } from "@stripe/stripe-react-native";
 import * as Notifications from "expo-notifications";
+import { useFonts, DMSerifDisplay_400Regular } from "@expo-google-fonts/dm-serif-display";
+import { SERIF } from "../lib/theme";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const segments = useSegments();
   const router = useRouter();
+  const [fontsReady, fontErr] = useFonts({ DMSerifDisplay_400Regular });
 
   useEffect(() => {
     // "Stay signed in" off: sign out when the app is opened again.
@@ -34,7 +37,7 @@ export default function Root() {
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       const link = String((r.notification.request.content.data as { link?: string } | undefined)?.link ?? "");
-      router.push(link.includes("message") ? "/(tabs)/messages" : link.includes("booking") || link.includes("dashboard") ? "/(tabs)/bookings" : "/(tabs)/alerts");
+      router.push(link.includes("message") ? "/(tabs)/messages" : link.includes("booking") || link.includes("dashboard") ? "/(tabs)/bookings" : "/alerts");
     });
     return () => sub.remove();
   }, [router]);
@@ -47,18 +50,19 @@ export default function Root() {
     if (session) registerForPush(session.user.id);
   }, [session, segments, router]);
 
-  if (session === undefined) {
+  if (session === undefined || (!fontsReady && !fontErr)) {
     return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg }}><ActivityIndicator color={C.green} /></View>;
   }
   return (
     <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} urlScheme="nurtche" merchantIdentifier="merchant.com.nurtche.app">
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerTintColor: C.green, headerStyle: { backgroundColor: C.bg }, headerTitleStyle: { color: C.text }, contentStyle: { backgroundColor: C.bg } }}>
+      <Stack screenOptions={{ headerTintColor: C.green, headerStyle: { backgroundColor: C.bg }, headerTitleStyle: { color: C.text, fontFamily: SERIF, fontSize: 20 }, contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="provider/[id]" options={{ title: "Caregiver" }} />
         <Stack.Screen name="thread/[id]" options={{ title: "Messages" }} />
         <Stack.Screen name="book/[id]" options={{ title: "Book" }} />
+        <Stack.Screen name="alerts" options={{ title: "Notifications" }} />
       </Stack>
     </StripeProvider>
   );

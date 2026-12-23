@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { supabase } from "../../lib/supabase";
-import { C, ago } from "../../lib/theme";
-import { Card, Empty } from "../../components/ui";
+import { supabase } from "../lib/supabase";
+import { C, ago } from "../lib/theme";
+import { Card, Empty } from "../components/ui";
 
 type N = { id: string; title: string; body: string | null; link: string | null; is_read: boolean; created_at: string };
 

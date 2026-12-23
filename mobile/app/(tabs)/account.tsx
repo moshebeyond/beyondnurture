@@ -1,16 +1,21 @@
 import { useCallback, useState } from "react";
-import { Alert, Linking, ScrollView, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { Alert, Image, Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "../../lib/supabase";
-import { C } from "../../lib/theme";
-import { Button, Card, Err, Field } from "../../components/ui";
+import { C, SERIF } from "../../lib/theme";
+import { Button, Divider, Err, Field, Group, Row } from "../../components/ui";
+
+const web = (p: string) => Linking.openURL(`https://nurtche.com${p}`);
 
 export default function Account() {
+  const router = useRouter();
   const [uid, setUid] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [msg, setMsg] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [giver, setGiver] = useState(false);
+  const [edit, setEdit] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -20,42 +25,83 @@ export default function Account() {
       const u = s.session?.user;
       if (!u) return;
       setUid(u.id); setEmail(u.email ?? "");
-      const { data: p } = await supabase.from("profiles").select("full_name").eq("id", u.id).maybeSingle();
-      const { data: a } = await supabase.from("user_private").select("phone").eq("id", u.id).maybeSingle();
-      setName(p?.full_name ?? ""); setPhone(a?.phone ?? "");
+      const [{ data: p }, { data: a }, { data: g }] = await Promise.all([
+        supabase.from("profiles").select("full_name").eq("id", u.id).maybeSingle(),
+        supabase.from("user_private").select("phone").eq("id", u.id).maybeSingle(),
+        supabase.from("provider_profiles").select("photo_url").eq("id", u.id).maybeSingle(),
+      ]);
+      setName(p?.full_name ?? ""); setPhone(a?.phone ?? ""); setPhoto(g?.photo_url ?? null); setGiver(!!g);
     })();
   }, []));
 
   async function save() {
-    setMsg(""); setError(""); setBusy(true);
+    setError(""); setBusy(true);
     const ph = phone.trim();
     const { error: e2 } = await supabase.from("user_private").upsert({ id: uid, phone: ph }, { onConflict: "id" });
     const { error: e1 } = await supabase.from("profiles").update({ full_name: name.trim(), phone: ph }).eq("id", uid);
     setBusy(false);
     if (e1 || e2) return setError("We couldn't save. Please try again.");
-    setMsg("Saved.");
+    setEdit(false);
   }
   const logout = () => Alert.alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => supabase.auth.signOut() }]);
+  const initial = (name || email || "?").trim()[0]?.toUpperCase();
 
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <Card>
-        <Text style={{ color: C.muted, marginBottom: 10 }}>{email}</Text>
-        <Field label="Full name" value={name} onChangeText={setName} />
-        <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <Err text={error} />
-        {msg ? <Text style={{ color: C.green, marginBottom: 8, fontWeight: "600" }}>{msg}</Text> : null}
-        <Button title="Save" onPress={save} busy={busy} />
-      </Card>
-      <Card>
-        <Text style={{ fontWeight: "700", color: C.text, marginBottom: 10 }}>Help and legal</Text>
-        <View style={{ gap: 8 }}>
-          <Button title="Contact us" kind="line" onPress={() => Linking.openURL("https://nurtche.com/contact")} />
-          <Button title="Terms" kind="line" onPress={() => Linking.openURL("https://nurtche.com/terms")} />
-          <Button title="Privacy policy" kind="line" onPress={() => Linking.openURL("https://nurtche.com/privacy")} />
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 20 }}>
+        {photo ? <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: 32 }} /> : (
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.greenSoft, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 28, color: C.green }}>{initial}</Text>
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: SERIF, fontSize: 24, color: C.text }}>{name || "Your account"}</Text>
+          <Text style={{ color: C.muted }}>{email}</Text>
         </View>
-      </Card>
-      <Button title="Log out" kind="line" onPress={logout} />
+      </View>
+
+      <Group>
+        <Row icon="person-outline" label="Profile" hint="Name and phone" onPress={() => setEdit(true)} />
+        <Divider />
+        <Row icon="calendar-outline" label="My bookings" onPress={() => router.push("/(tabs)/bookings")} />
+        <Divider />
+        <Row icon="chatbubble-ellipses-outline" label="Messages" onPress={() => router.push("/(tabs)/messages")} />
+        <Divider />
+        <Row icon="card-outline" label="Payment" hint="Saved cards and receipts" onPress={() => web("/settings/payment")} />
+        <Divider />
+        <Row icon="lock-closed-outline" label="Security" hint="Password and sign-in" onPress={() => web("/settings/security")} />
+      </Group>
+
+      <Group>
+        {giver
+          ? <Row icon="briefcase-outline" label="Caregiver dashboard" hint="Requests, earnings, profile" onPress={() => router.push("/(tabs)/work")} />
+          : <Row icon="heart-outline" label="Become a caregiver" hint="Earn by helping neighbours" onPress={() => web("/become-caregiver")} />}
+        <Divider />
+        <Row icon="gift-outline" label="Refer a friend" hint="Earn rewards" onPress={() => web("/dashboard/affiliate")} />
+      </Group>
+
+      <Group>
+        <Row icon="help-circle-outline" label="Help and FAQ" onPress={() => web("/faq")} />
+        <Divider />
+        <Row icon="mail-outline" label="Contact us" onPress={() => web("/contact")} />
+        <Divider />
+        <Row icon="document-text-outline" label="Terms and privacy" onPress={() => web("/terms")} />
+      </Group>
+
+      <Group><Row icon="log-out-outline" label="Log out" danger onPress={logout} /></Group>
+
+      <Modal visible={edit} animationType="slide" transparent onRequestClose={() => setEdit(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,.35)" }} onPress={() => setEdit(false)} />
+        <View style={{ backgroundColor: C.bg, padding: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+          <Text style={{ fontFamily: SERIF, fontSize: 24, color: C.text, marginBottom: 14 }}>Your profile</Text>
+          <Field label="Full name" value={name} onChangeText={setName} />
+          <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+          <Err text={error} />
+          <Button title="Save" onPress={save} busy={busy} />
+          <View style={{ height: 8 }} />
+          <Button title="Close" kind="line" onPress={() => setEdit(false)} />
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
