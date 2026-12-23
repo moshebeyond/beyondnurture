@@ -5,6 +5,7 @@ import * as Updates from "expo-updates";
 import { supabase } from "../../lib/supabase";
 import { C, SERIF } from "../../lib/theme";
 import { Button, Divider, Err, Field, Group, Row } from "../../components/ui";
+import { callApi } from "../../lib/api";
 
 const web = (p: string) => Linking.openURL(`https://nurtche.com${p}`);
 
@@ -56,6 +57,15 @@ export default function Account() {
     } catch (e) { setUpd(`Could not check: ${e instanceof Error ? e.message : "unknown error"}`); }
   }
   const logout = () => Alert.alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => supabase.auth.signOut() }]);
+  const removeAccount = () => Alert.alert(
+    "Delete your account?",
+    "This erases your profile, saved cards and messages. It can't be undone.",
+    [{ text: "Keep my account", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => {
+      const r = await callApi("/api/account/delete");
+      if (!r.ok) return Alert.alert("Could not delete", r.data.error ?? "Please try again.");
+      await supabase.auth.signOut();
+    } }],
+  );
   const initial = (name || email || "?").trim()[0]?.toUpperCase();
 
   return (
@@ -100,7 +110,11 @@ export default function Account() {
         <Row icon="document-text-outline" label="Terms and privacy" onPress={() => web("/terms")} />
       </Group>
 
-      <Group><Row icon="log-out-outline" label="Log out" danger onPress={logout} /></Group>
+      <Group>
+        <Row icon="log-out-outline" label="Log out" danger onPress={logout} />
+        <Divider />
+        <Row icon="trash-outline" label="Delete my account" danger onPress={removeAccount} />
+      </Group>
 
       <Pressable onPress={checkUpdate} style={{ alignItems: "center", paddingVertical: 6 }}>
         <Text style={{ color: C.muted, fontSize: 12 }}>Nurtche · tap to check for updates</Text>
