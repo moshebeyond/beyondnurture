@@ -10,6 +10,7 @@ import { C, money } from "../../lib/theme";
 import { Button, Card, Chip, Err, Field } from "../../components/ui";
 import ListingEditor, { Listing } from "../../components/ListingEditor";
 import HoursEditor from "../../components/HoursEditor";
+import TimeOffEditor from "../../components/TimeOffEditor";
 
 const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 type Prov = { lat: number | null; display_name: string; status: string; photo_url: string | null; cancel_hours: number; auto_accept: boolean | null; background_status: string | null; background_cleared: boolean | null };
@@ -22,6 +23,7 @@ export default function Work() {
   const [p, setP] = useState<Prov | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [pay, setPay] = useState<Pay | null>(null);
+  const [payFail, setPayFail] = useState(false);
   const [bal, setBal] = useState<{ available: number; pending: number } | null>(null);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [keep, setKeep] = useState({ pending: 0, done: 0 });
@@ -60,7 +62,7 @@ export default function Work() {
         pending: (bk ?? []).filter((b) => b.status === "confirmed" && b.payment_status === "paid").reduce((t, b) => t + net(b), 0),
         done: (bk ?? []).filter((b) => b.status === "completed").reduce((t, b) => t + net(b), 0),
       });
-      callApi<Pay>("/api/stripe/sync").then((r) => r.ok && setPay(r.data as Pay));
+      callApi<Pay>("/api/stripe/sync").then((r) => { if (r.ok) { setPay(r.data as Pay); setPayFail(false); } else setPayFail(true); });
       callApi<{ payouts: Payout[]; balance: { available: number; pending: number } | null }>("/api/stripe/payouts").then((r) => { if (r.ok) { setPayouts(r.data.payouts ?? []); setBal(r.data.balance ?? null); } });
     })();
   }, [loadListings]));
@@ -174,8 +176,8 @@ export default function Work() {
         </Card>
         <Card>
           <Text style={{ fontWeight: "700", color: C.text }}>Payouts</Text>
-          <Text style={{ color: pay?.payoutsEnabled ? C.green : C.muted, marginVertical: 6 }}>{pay === null ? "Checking…" : pay.payoutsEnabled ? "✓ Payouts are on. Earnings go to your bank automatically." : pay.hasConnect ? "Finish setting up so you can get paid." : "Set up payouts so you can get paid."}</Text>
-          {!pay?.payoutsEnabled && pay ? <Button title={pay.hasConnect ? "Continue payout setup" : "Set up payouts"} onPress={setupPayouts} busy={busy === "pay"} /> : null}
+          <Text style={{ color: pay?.payoutsEnabled ? C.green : C.muted, marginVertical: 6 }}>{pay === null ? (payFail ? "We couldn't check your payout status. Pull down to refresh, or set up payouts below." : "Checking…") : pay.payoutsEnabled ? "✓ Payouts are on. Earnings go to your bank automatically." : pay.hasConnect ? "Finish setting up so you can get paid." : "Set up payouts so you can get paid."}</Text>
+          {!pay?.payoutsEnabled && (pay || payFail) ? <Button title={pay?.hasConnect ? "Continue payout setup" : "Set up payouts"} onPress={setupPayouts} busy={busy === "pay"} /> : null}
         </Card>
       </Section>
 
@@ -206,6 +208,8 @@ export default function Work() {
       </Section>
 
       <Section t="My weekly hours"><HoursEditor uid={uid} /></Section>
+
+      <Section t="Days off"><TimeOffEditor uid={uid} /></Section>
 
       <Section t="Profile">
         <Card>

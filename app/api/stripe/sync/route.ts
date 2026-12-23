@@ -57,9 +57,14 @@ export async function POST(req: Request) {
       patch.payouts_enabled = status === "active";
       patch.details_submitted = status === "active" || !(a.requirements?.entries ?? []).length;
     } catch {
-      const a = await stripe.accounts.retrieve(row.connect_account_id);
-      patch.payouts_enabled = a.capabilities?.transfers === "active" && !!a.payouts_enabled;
-      patch.details_submitted = !!a.details_submitted;
+      try {
+        const a = await stripe.accounts.retrieve(row.connect_account_id);
+        patch.payouts_enabled = a.capabilities?.transfers === "active" && !!a.payouts_enabled;
+        patch.details_submitted = !!a.details_submitted;
+      } catch (e) {
+        // Stripe can't be reached or the account isn't readable: keep what we already know instead of failing the whole check.
+        console.error("stripe account lookup failed:", e instanceof Error ? e.message : e);
+      }
     }
   }
   if (Object.keys(patch).length) {
