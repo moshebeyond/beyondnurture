@@ -101,7 +101,9 @@ export default function ProviderScreen() {
   if (loading) return <ActivityIndicator style={{ marginTop: 60 }} color={C.green} />;
   if (!p) return <Text style={{ padding: 24, color: C.text }}>This caregiver isn&apos;t available.</Text>;
   const avg = reviews.length ? reviews.reduce((x, r) => x + r.rating, 0) / reviews.length : 0;
-  const chosen = listings.find((l) => l.id === (sel ?? listingParam)) ?? listings[0];
+  // Only the service the customer came for (like the website); all of them only if they opened the profile directly.
+  const shownListings = listings.some((l) => l.id === listingParam) ? listings.filter((l) => l.id === listingParam) : listings;
+  const chosen = shownListings.find((l) => l.id === sel) ?? shownListings[0];
   const first = p.display_name.split(" ")[0];
   const chosenOpts = chosen ? opts.filter((o) => o.listing_id === chosen.id) : [];
   return (
@@ -123,9 +125,9 @@ export default function ProviderScreen() {
           {badges.map((b) => <Chip key={b.id} text={`★ ${b.text}`} bg={C.amberBg} color={C.amberText} />)}
           {rel ? <Chip text={rel.text} bg={rel.tone === "good" ? C.greenSoft : C.amberBg} color={rel.tone === "good" ? C.greenDark : C.amberText} /> : null}
         </View>
-        {listings.length > 1 ? (
+        {shownListings.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }} contentContainerStyle={{ gap: 8 }}>
-            {listings.map((l) => {
+            {shownListings.map((l) => {
               const on = l.id === chosen?.id;
               return (
                 <Pressable key={l.id} onPress={() => setSel(l.id)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: on ? C.green : C.border, backgroundColor: on ? C.green : "#fff" }}>

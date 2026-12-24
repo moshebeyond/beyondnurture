@@ -20,6 +20,50 @@ const Chipbtn = ({ text, on, off, onPress }: { text: string; on?: boolean; off?:
   </Pressable>
 );
 const ASK: Record<string, string> = { pet_type: "What kind of pet?", pet_service: "What do you need?", care_type: "What kind of care?", age_group: "Age" };
+
+const CheckRow = ({ text, right, on, onPress }: { text: string; right?: string; on: boolean; onPress: () => void }) => (
+  <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: on ? C.green : C.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14, marginBottom: 10, backgroundColor: "#fff" }}>
+    <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: on ? C.green : "#8A978D", backgroundColor: on ? C.green : "#fff", alignItems: "center", justifyContent: "center", marginRight: 12 }}>{on ? <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>✓</Text> : null}</View>
+    <Text style={{ flex: 1, color: C.text, fontSize: 17, fontWeight: "600" }}>{text}</Text>
+    {right ? <Text style={{ color: C.muted, fontSize: 15 }}>{right}</Text> : null}
+  </Pressable>
+);
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function MonthCal({ days, day, ok, onPick }: { days: Day[]; day: Day | null; ok: (d: Day) => boolean; onPick: (d: Day) => void }) {
+  const first = days[0];
+  const [view, setView] = useState({ y: first.y, m: first.m });
+  const lead = new Date(Date.UTC(view.y, view.m - 1, 1)).getUTCDay();
+  const count = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate();
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
+  const step = (n: number) => setView((v) => { const t = new Date(Date.UTC(v.y, v.m - 1 + n, 1)); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 }; });
+  const atStart = view.y === first.y && view.m === first.m;
+  return (
+    <View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <Pressable disabled={atStart} onPress={() => step(-1)} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center", opacity: atStart ? 0.4 : 1 }}><Text style={{ fontSize: 20, color: C.text }}>‹</Text></Pressable>
+        <Text style={{ fontWeight: "800", fontSize: 18, color: C.text }}>{MN[view.m - 1]} {view.y}</Text>
+        <Pressable onPress={() => step(1)} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 20, color: C.text }}>›</Text></Pressable>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        {WD.map((w) => <Text key={w} style={{ width: "14.2857%", textAlign: "center", color: C.muted, fontSize: 13, paddingVertical: 4 }}>{w}</Text>)}
+        {cells.map((d, i) => {
+          if (d == null) return <View key={`b${i}`} style={{ width: "14.2857%", height: 46 }} />;
+          const cand = days.find((x) => x.y === view.y && x.m === view.m && x.d === d);
+          const can = !!cand && ok(cand);
+          const sel = !!day && day.y === view.y && day.m === view.m && day.d === d;
+          return (
+            <View key={d} style={{ width: "14.2857%", height: 46, padding: 2 }}>
+              <Pressable disabled={!can} onPress={() => cand && onPick(cand)} style={{ flex: 1, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: sel ? C.green : can ? "#fff" : "#EFEBE0", borderWidth: can ? 1.5 : 0, borderColor: C.green }}>
+                <Text style={{ fontWeight: "700", fontSize: 16, color: sel ? "#fff" : can ? C.green : "#A9B0A4" }}>{d}</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 const H = ({ t }: { t: string }) => <Text style={{ fontSize: 17, fontWeight: "700", color: C.text, marginTop: 18, marginBottom: 8 }}>{t}</Text>;
 
 export default function Book() {
@@ -208,32 +252,20 @@ export default function Book() {
   if (!chosen) return <Text style={{ padding: 24, color: C.text }}>This caregiver has no services available.</Text>;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Text style={{ fontSize: 22, fontWeight: "800", color: C.text }}>Book {name}</Text>
-        {listings.length > 1 ? (<><H t="Service" /><View style={{ flexDirection: "row", flexWrap: "wrap" }}>{listings.map((l) => <Chipbtn key={l.id} text={`${SERVICES[l.service]} · ${usdRate(Number(l.hourly_rate))}/hr`} on={l.id === listingId} onPress={() => setListingId(l.id)} />)}</View></>) : <Text style={{ color: C.muted, marginTop: 4 }}>{SERVICES[chosen.service]} · {usdRate(Number(chosen.hourly_rate))}/hr · minimum {Number(chosen.min_hours)} hr</Text>}
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
+       <View style={{ backgroundColor: "#fff", borderRadius: 24, borderWidth: 1, borderColor: C.border, padding: 18 }}>
+        <Text style={{ fontSize: 26, fontWeight: "800", color: C.text }}>Book {name}</Text>
+        {listings.length > 1 && !listings.some((l) => l.id === listingParam) ? (<><H t="Service" /><View style={{ flexDirection: "row", flexWrap: "wrap" }}>{listings.map((l) => <Chipbtn key={l.id} text={`${SERVICES[l.service]} · ${usdRate(Number(l.hourly_rate))}/hr`} on={l.id === listingId} onPress={() => setListingId(l.id)} />)}</View></>) : <Text style={{ color: C.muted, marginTop: 4 }}>{SERVICES[chosen.service]} · {usdRate(Number(chosen.hourly_rate))}/hr · minimum {Number(chosen.min_hours)} hr</Text>}
 
         <H t="Day" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {days.map((d) => {
-            const sel = !!day && day.y === d.y && day.m === d.m && day.d === d.d;
-            const ok = hasSlot(d);
-            const dw = new Date(Date.UTC(d.y, d.m - 1, d.d)).getUTCDay();
-            return (
-              <Pressable key={`${d.m}-${d.d}`} disabled={!ok} onPress={() => { setDay(d); setStartMin(null); setEndMin(null); }} style={{ width: 62, paddingVertical: 10, marginRight: 8, borderRadius: 14, alignItems: "center", borderWidth: 1, borderColor: sel ? C.green : C.border, backgroundColor: sel ? C.green : "#fff", opacity: ok ? 1 : 0.35 }}>
-                <Text style={{ color: sel ? "#fff" : C.muted, fontSize: 12 }}>{DAYS[dw]}</Text>
-                <Text style={{ color: sel ? "#fff" : C.text, fontSize: 20, fontWeight: "800" }}>{d.d}</Text>
-                <Text style={{ color: sel ? "#fff" : C.muted, fontSize: 12 }}>{MONTHS[d.m - 1]}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <MonthCal days={days} day={day} ok={hasSlot} onPick={(d) => { setDay(d); setStartMin(null); setEndMin(null); }} />
         {day ? (<>
           <H t="From" />
-          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{startList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={startMin === s.t} off={!s.ok} onPress={() => { setStartMin(s.t); setEndMin(null); }} />)}</View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>{startList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={startMin === s.t} off={!s.ok} onPress={() => { setStartMin(s.t); setEndMin(null); }} />)}</ScrollView>
         </>) : <Text style={{ color: C.muted, marginTop: 8 }}>Times are in New York time.</Text>}
         {startMin !== null ? (<>
           <H t="To" />
-          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{endList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={endMin === s.t} off={!s.ok} onPress={() => setEndMin(s.t)} />)}</View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>{endList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={endMin === s.t} off={!s.ok} onPress={() => setEndMin(s.t)} />)}</ScrollView>
         </>) : null}
 
         {useCount && chosen ? (<>
@@ -249,16 +281,14 @@ export default function Book() {
         {opts.length ? (["pet_type", "pet_service", "care_type", "age_group"] as const).filter((cat) => opts.some((o) => o.category === cat)).map((cat) => (
           <View key={cat}>
             <H t={ASK[cat]} />
-            <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-              {opts.filter((o) => o.category === cat).map((o) => (
-                <Chipbtn key={o.id} text={`${o.label}${o.extra_hourly > 0 ? ` +$${o.extra_hourly.toFixed(0)}/hr` : ""}`} on={optSel.includes(o.id)} onPress={() => setOptSel((cur) => (cur.includes(o.id) ? cur.filter((x) => x !== o.id) : [...cur, o.id]))} />
-              ))}
-            </View>
+            {opts.filter((o) => o.category === cat).map((o) => (
+              <CheckRow key={o.id} text={o.label} right={o.extra_hourly > 0 ? `+$${o.extra_hourly.toFixed(0)}/hr` : "included"} on={optSel.includes(o.id)} onPress={() => setOptSel((cur) => (cur.includes(o.id) ? cur.filter((x) => x !== o.id) : [...cur, o.id]))} />
+            ))}
           </View>
         )) : null}
 
-        <H t="Repeat" />
-        <Chipbtn text={recurring ? "Recurring booking: on" : "Make this a recurring booking"} on={recurring} onPress={() => setRecurring((v) => !v)} />
+        <View style={{ height: 18 }} />
+        <CheckRow text="Make this a recurring booking" on={recurring} onPress={() => setRecurring((v) => !v)} />
         {recurring ? (<>
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
             <Chipbtn text="Every week" on={recDays === 7} onPress={() => setRecDays(7)} />
@@ -270,6 +300,7 @@ export default function Book() {
         </>) : null}
 
         <H t="Where do you need care?" />
+        {!addrs.length && !newAddr ? <Text style={{ color: C.muted, marginBottom: 8 }}>Shared with the caregiver only after they accept.</Text> : null}
         {addrs.map((a) => (
           <Pressable key={a.id} onPress={() => setAddrId(a.id)}>
             <Card style={{ borderColor: a.id === addrId ? C.green : C.border, borderWidth: a.id === addrId ? 2 : 1, marginBottom: 8 }}><Text style={{ color: C.text, fontWeight: "600" }}>{a.street}</Text><Text style={{ color: C.muted }}>{a.city}, {a.state} {a.zip}</Text></Card>
@@ -292,12 +323,14 @@ export default function Book() {
         ))}
         <Button title={cards.length ? "Add another card" : "Add a card"} kind="line" onPress={addCard} busy={cardBusy} />
 
-        <H t="Notes for the caregiver (optional)" />
-        <Field value={notes} onChangeText={setNotes} multiline placeholder="Anything they should know" style={{ minHeight: 80, textAlignVertical: "top" }} />
+        <H t="Details for the provider" />
+        <Field value={notes} onChangeText={setNotes} multiline placeholder="Pet or home details, anything they should know" style={{ minHeight: 80, textAlignVertical: "top" }} />
 
         {hours > 0 ? <Text style={{ fontSize: 20, fontWeight: "800", color: C.text, marginTop: 8 }}>Total: ${total.toFixed(2)} <Text style={{ fontSize: 14, fontWeight: "400", color: C.muted }}>({lenText(hours)} × {usdRate(eff)}/hr){recurring ? ` per visit, ${recCount} visits` : ""}</Text></Text> : null}
         <View style={{ marginTop: 12 }}><Err text={error} /></View>
-        <Button title="Send booking request" onPress={submit} busy={busy} disabled={hours <= 0} />
+        <Button title={hours > 0 ? "Send booking request" : "Choose a time to continue"} onPress={submit} busy={busy} disabled={hours <= 0} />
+        <Text style={{ color: C.muted, textAlign: "center", marginTop: 12 }}>You are charged only when the caregiver accepts.</Text>
+       </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
