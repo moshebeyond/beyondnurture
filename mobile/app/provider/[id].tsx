@@ -25,7 +25,7 @@ type Listing = { id: string; service: Service; hourly_rate: number; bio: string 
 type Review = { rating: number; comment: string | null; created_at: string; reviewer?: string | null };
 
 export default function ProviderScreen() {
-  const { id, listing: listingParam } = useLocalSearchParams<{ id: string; listing?: string }>();
+  const { id, listing: listingParam, report: reportParam } = useLocalSearchParams<{ id: string; listing?: string; report?: string }>();
   const insets = useSafeAreaInsets();
   const [sel, setSel] = useState<string | null>(null);
   const router = useRouter();
@@ -69,6 +69,8 @@ export default function ProviderScreen() {
       setLoading(false);
     })();
   }, [id]);
+
+  useEffect(() => { if (reportParam === "1") setShowReport(true); }, [reportParam]);
 
   async function message() {
     setError(""); setBusy(true);
