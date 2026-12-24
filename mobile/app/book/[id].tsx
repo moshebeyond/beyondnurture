@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useStripe } from "@stripe/stripe-react-native";
@@ -20,12 +20,29 @@ const Chipbtn = ({ text, on, off, onPress }: { text: string; on?: boolean; off?:
   </Pressable>
 );
 
-// A framed, visibly scrollable box of time buttons (scrolls up and down inside the page).
-function TimeGrid({ count, children }: { count: number; children: React.ReactNode }) {
+// One swipeable row of time buttons with arrow buttons at both ends.
+function TimeGrid({ children }: { count?: number; children: React.ReactNode }) {
+  const ref = useRef<any>(null);
+  const x = useRef(0);
+  const [pos, setPos] = useState({ x: 0, w: 0, c: 0 });
+  const go = (d: number) => ref.current?.scrollTo({ x: Math.max(0, x.current + d), animated: true });
+  const canL = pos.x > 4, canR = pos.x + pos.w < pos.c - 4;
+  const Arrow = ({ side, on }: { side: "left" | "right"; on: boolean }) => (
+    <Pressable onPress={() => go(side === "left" ? -220 : 220)} style={{ position: "absolute", top: 0, bottom: 8, [side]: 0, width: 38, alignItems: "center", justifyContent: "center", opacity: on ? 1 : 0 }} pointerEvents={on ? "auto" : "none"}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.green, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 4, elevation: 4 }}>
+        <Text style={{ color: "#fff", fontSize: 20, fontWeight: "800", marginTop: -2 }}>{side === "left" ? "‹" : "›"}</Text>
+      </View>
+    </Pressable>
+  );
   return (
-    <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 14, backgroundColor: "#FBF8F2", overflow: "hidden" }}>
-      <ScrollView nestedScrollEnabled persistentScrollbar showsVerticalScrollIndicator style={{ maxHeight: 190 }} contentContainerStyle={{ padding: 10, paddingBottom: 2, flexDirection: "row", flexWrap: "wrap" }}>{children}</ScrollView>
-      {count > 12 ? <View style={{ backgroundColor: "#E3F1EA", paddingVertical: 6, alignItems: "center" }}><Text style={{ color: C.green, fontWeight: "700", fontSize: 13 }}>↕ Scroll inside this box to see more times</Text></View> : null}
+    <View>
+      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={32}
+        onScroll={(e) => { x.current = e.nativeEvent.contentOffset.x; setPos({ x: x.current, w: e.nativeEvent.layoutMeasurement.width, c: e.nativeEvent.contentSize.width }); }}
+        onContentSizeChange={(w) => setPos((p) => ({ ...p, c: w }))} onLayout={(e) => setPos((p) => ({ ...p, w: e.nativeEvent.layout.width }))}>
+        {children}
+      </ScrollView>
+      <Arrow side="left" on={canL} />
+      <Arrow side="right" on={canR} />
     </View>
   );
 }
@@ -200,6 +217,8 @@ export default function Book() {
   const total = hours > 0 ? eff * hours : 0;
   const visits = recurring ? recCount : 1;
 
+  const [review, setReview] = useState<{ start: Date; card: string; rows: string[][]; total: string } | null>(null);
+
   async function saveAddress() {
     if (!newAddr) return;
     const a = { street: newAddr.street.trim(), city: newAddr.city.trim(), state: newAddr.state.trim().toUpperCase(), zip: newAddr.zip.trim() };
@@ -241,17 +260,18 @@ export default function Book() {
     if (!useCard) { useCard = await addCard(); if (!useCard) return; }
     const a = addrs.find((x) => x.id === addrId);
     const c = cards.find((x) => x.id === useCard) ?? { brand: "card", last4: "" };
-    const lines = [
-      `${SERVICES[chosen.service]} with ${name}`,
-      `${DAYS[new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()]} ${MONTHS[day.m - 1]} ${day.d}, ${t12(startMin)} to ${t12(endMin)} (${lenText(hours)})`,
-      a ? `${a.street}, ${a.city}` : "",
-      c && c.last4 ? `${c.brand.toUpperCase()} •••• ${c.last4}` : "",
-      opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", "),
-      recurring ? `Repeats ${recDays === 7 ? "weekly" : "every 2 weeks"}: ${recCount} visits` : "",
-      `Estimated total: $${total.toFixed(2)}${recurring ? " per visit" : ""}`,
-      `You are only charged when ${name} accepts. Free cancellation up to ${cancelHours} hours before.`,
-    ].filter(Boolean);
-    Alert.alert("Review your request", lines.join("\n"), [{ text: "Edit", style: "cancel" }, { text: "Send request", onPress: () => void send(start, useCard) }]);
+    setReview({
+      start, card: useCard,
+      rows: [
+        ["Service", `${SERVICES[chosen.service]} with ${name}`],
+        ["When", `${DAYS[new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()]}, ${MONTHS[day.m - 1]} ${day.d} · ${t12(startMin)} – ${t12(endMin)} (${lenText(hours)})`],
+        ...(a ? [["Where", `${a.street}, ${a.city}`]] : []),
+        ...(c && c.last4 ? [["Card", `${c.brand.toUpperCase()} •••• ${c.last4}`]] : []),
+        ...(optSel.length ? [["Options", opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", ")]] : []),
+        ...(recurring ? [["Repeats", `${recDays === 7 ? "Weekly" : "Every 2 weeks"} · ${recCount} visits`]] : []),
+      ] as string[][],
+      total: `$${total.toFixed(2)}${recurring ? " per visit" : ""}`,
+    });
   }
 
   async function send(start: Date, payCard: string) {
@@ -276,7 +296,7 @@ export default function Book() {
     }
     if (failure) {
       setBusy(false);
-      return setError(failure.startsWith("blocked") ? "You can't book this caregiver." : failure.startsWith("too soon") ? "This caregiver needs more notice for that time. Please choose a later time." : failure.includes("not available") ? "That caregiver isn't available at that time." : "We couldn't send your request. Please try again.");
+      return setError(failure.includes("row-level security") ? "This caregiver isn't approved for bookings yet." : failure.startsWith("blocked") ? "You can't book this caregiver." : failure.startsWith("too soon") ? "This caregiver needs more notice for that time. Please choose a later time." : failure.includes("not available") ? "That caregiver isn't available at that time." : "We couldn't send your request. Please try again.");
     }
     callApi("/api/notifications/flush");
     // Caregivers with auto-accept confirm right away.
@@ -359,6 +379,31 @@ export default function Book() {
         <Text style={{ color: C.muted, textAlign: "center", marginTop: 12 }}>You are charged only when the caregiver accepts.</Text>
        </View>
       </ScrollView>
+      <Modal visible={!!review} transparent animationType="slide" onRequestClose={() => setReview(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }} onPress={() => setReview(null)}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: "#fff", borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: 30, width: "100%", maxWidth: 560, alignSelf: "center" }}>
+            <Text style={{ fontSize: 24, fontWeight: "800", color: C.text }}>Review your request</Text>
+            <View style={{ marginTop: 12 }}>
+              {review?.rows.map(([k, v]) => (
+                <View key={k} style={{ flexDirection: "row", paddingVertical: 11, borderTopWidth: 1, borderColor: "#EEF0E6" }}>
+                  <Text style={{ width: 80, color: C.muted, fontSize: 15 }}>{k}</Text>
+                  <Text style={{ flex: 1, color: C.text, fontSize: 15, fontWeight: "600" }}>{v}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#EEF6F1", borderRadius: 14, padding: 14, marginTop: 6 }}>
+              <Text style={{ color: C.text, fontSize: 16, fontWeight: "600" }}>Estimated total</Text>
+              <Text style={{ color: C.green, fontSize: 24, fontWeight: "800" }}>{review?.total}</Text>
+            </View>
+            <Text style={{ color: C.muted, marginTop: 12, lineHeight: 20 }}>You are only charged when {name} accepts. Free cancellation up to {cancelHours} hours before.</Text>
+            <View style={{ marginTop: 16 }}>
+              <Button title="Send request" onPress={() => { const r = review; setReview(null); if (r) void send(r.start, r.card); }} />
+              <View style={{ height: 8 }} />
+              <Button title="Edit" kind="line" onPress={() => setReview(null)} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
