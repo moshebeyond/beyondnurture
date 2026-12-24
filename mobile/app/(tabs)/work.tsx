@@ -1,13 +1,14 @@
 import { useCallback, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { supabase, SERVICES, Service } from "../../lib/supabase";
 import { callApi } from "../../lib/api";
 import { C, money } from "../../lib/theme";
-import { Button, Card, Chip, Err, Field } from "../../components/ui";
+import { Button, Card as BaseCard, Chip, Err, Field } from "../../components/ui";
 import ListingEditor, { Listing } from "../../components/ListingEditor";
 import HoursEditor from "../../components/HoursEditor";
 import TimeOffEditor from "../../components/TimeOffEditor";
@@ -18,9 +19,15 @@ const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","
 type Prov = { lat: number | null; display_name: string; status: string; photo_url: string | null; cancel_hours: number; auto_accept: boolean | null; background_status: string | null; background_cleared: boolean | null };
 type Pay = { payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean };
 type Payout = { id: string; amount: number; status: string; created: number };
+const CG = { bg: "#EEF3EE", dark: "#0B4F40", border: "#BFD3C7" };
+const Card = ({ children, style }: { children: React.ReactNode; style?: object }) => <BaseCard style={{ borderColor: CG.border, ...style }}>{children}</BaseCard>;
 const Section = ({ t, children }: { t: string; children: React.ReactNode }) => <><Text style={{ fontSize: 13, fontWeight: "800", color: C.muted, letterSpacing: 1, textTransform: "uppercase", marginTop: 22, marginBottom: 8 }}>{t}</Text>{children}</>;
 
 export default function Work() {
+  const router = useRouter();
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<"overview" | "listings" | "settings">(tabParam === "listings" || tabParam === "settings" ? tabParam : "overview");
+  const [counts, setCounts] = useState({ req: 0, up: 0, done: 0 });
   const [uid, setUid] = useState("");
   const [p, setP] = useState<Prov | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
@@ -59,6 +66,7 @@ export default function Work() {
       const { data: up } = await supabase.from("user_private").select("zip").eq("id", me).maybeSingle();
       setZip(String(up?.zip ?? "").slice(0, 5));
       const { data: bk } = await supabase.from("bookings").select("status, payment_status, amount_cents, fee_cents").eq("provider_id", me);
+      setCounts({ req: (bk ?? []).filter((b) => b.status === "requested").length, up: (bk ?? []).filter((b) => b.status === "confirmed").length, done: (bk ?? []).filter((b) => b.status === "completed").length });
       const net = (b: { amount_cents: number | null; fee_cents: number | null }) => (b.amount_cents ?? 0) - (b.fee_cents ?? 0);
       setKeep({
         pending: (bk ?? []).filter((b) => b.status === "confirmed" && b.payment_status === "paid").reduce((t, b) => t + net(b), 0),
@@ -137,7 +145,32 @@ export default function Work() {
   const bs = p.background_status ?? "not_started";
   const have = new Set(listings.map((l) => l.service));
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: CG.bg }}>
+    <View style={{ backgroundColor: CG.dark, paddingHorizontal: 12, paddingVertical: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {([["overview", "Overview"], ["requests", counts.req ? `Requests (${counts.req})` : "Requests"], ["listings", "My listings"], ["settings", "Settings"]] as const).map(([k, label]) => {
+          const on = tab === k;
+          return (
+            <Pressable key={k} onPress={() => (k === "requests" ? router.push("/(tabs)/bookings") : setTab(k))} style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, marginRight: 6, backgroundColor: on ? "#fff" : "transparent" }}>
+              <Text style={{ color: on ? CG.dark : "#fff", fontWeight: "700", fontSize: 16 }}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60, maxWidth: 900, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
+      {tab === "overview" ? (<>
+      <Text style={{ fontSize: 32, fontWeight: "800", color: CG.dark }}>Welcome back, {p.display_name.split(" ")[0]}</Text>
+      <Text style={{ color: C.muted, marginTop: 2, marginBottom: 14 }}>Here is how your work is going.</Text>
+      <View style={{ flexDirection: "row", gap: 10, marginBottom: 14 }}>
+        {([["New requests", counts.req], ["Upcoming jobs", counts.up], ["Jobs done", counts.done]] as const).map(([l, v]) => (
+          <View key={l} style={{ flex: 1, backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: CG.border, paddingVertical: 14, paddingHorizontal: 12 }}>
+            <Text style={{ fontSize: 30, fontWeight: "800", color: CG.dark }}>{v}</Text>
+            <Text style={{ color: C.muted, fontSize: 13 }}>{l}</Text>
+          </View>
+        ))}
+      </View>
+      {counts.req > 0 ? <Pressable onPress={() => router.push("/(tabs)/bookings")} style={{ backgroundColor: "#E0662F", borderRadius: 16, padding: 16, marginBottom: 14 }}><Text style={{ color: "#fff", fontWeight: "800", fontSize: 17 }}>You have {counts.req} new request{counts.req === 1 ? "" : "s"}. Review now →</Text></Pressable> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <Pressable onPress={pickPhoto}><Image source={p.photo_url ? { uri: p.photo_url } : undefined} style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: C.greenSoft }} contentFit="cover" /></Pressable>
         <View style={{ flex: 1 }}>
@@ -184,6 +217,12 @@ export default function Work() {
       </Section>
 
       <Section t="Rewards"><RewardsCard /></Section>
+      </>) : null}
+
+      {tab === "listings" ? (<>
+      <Text style={{ fontSize: 32, fontWeight: "800", color: CG.dark, marginBottom: 6 }}>My listings</Text>
+      {msg ? <Text style={{ color: C.green, fontWeight: "600", marginBottom: 10 }}>{msg}</Text> : null}
+      <Err text={err} />
 
       <Section t="Bookings">
         <Card>
@@ -215,6 +254,12 @@ export default function Work() {
 
       <Section t="Days off"><TimeOffEditor uid={uid} /></Section>
 
+      </>) : null}
+
+      {tab === "settings" ? (<>
+      <Text style={{ fontSize: 32, fontWeight: "800", color: CG.dark, marginBottom: 6 }}>Settings</Text>
+      {msg ? <Text style={{ color: C.green, fontWeight: "600", marginBottom: 10 }}>{msg}</Text> : null}
+      <Err text={err} />
       <Section t="Intro video and badges"><MediaEditor /></Section>
 
       <Section t="Profile">
@@ -250,6 +295,8 @@ export default function Work() {
           {bs === "clear" ? <Text style={{ color: C.green, fontWeight: "600" }}>✓ Cleared. Your profile shows the Background checked badge.</Text> : null}
         </Card>
       </Section>
+      </>) : null}
     </ScrollView>
+    </View>
   );
 }
