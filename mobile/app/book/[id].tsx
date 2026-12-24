@@ -267,7 +267,6 @@ export default function Book() {
         ["Service", `${SERVICES[chosen.service]} with ${name}`],
         ["When", `${DAYS[new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()]}, ${MONTHS[day.m - 1]} ${day.d} · ${t12(startMin)} – ${t12(endMin)} (${lenText(hours)})`],
         ...(a ? [["Where", `${a.street}, ${a.city}`]] : []),
-        ...(c && c.last4 ? [["Card", `${c.brand.toUpperCase()} •••• ${c.last4}`]] : []),
         ...(optSel.length ? [["Options", opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", ")]] : []),
         ...(recurring ? [["Repeats", `${recDays === 7 ? "Weekly" : "Every 2 weeks"} · ${recCount} visits`]] : []),
       ] as string[][],
@@ -392,6 +391,22 @@ export default function Book() {
                   <Text style={{ flex: 1, color: C.text, fontSize: 15, fontWeight: "600" }}>{v}</Text>
                 </View>
               ))}
+            </View>
+            <View style={{ borderTopWidth: 1, borderColor: "#EEF0E6", paddingTop: 11, paddingBottom: 12 }}>
+              <Text style={{ color: C.muted, fontSize: 15, marginBottom: 6 }}>Pay with</Text>
+              {cards.map((c) => {
+                const on = review?.card === c.id;
+                return (
+                  <Pressable key={c.id} onPress={() => { setCardId(c.id); setReview((r) => (r ? { ...r, card: c.id } : r)); }} style={{ flexDirection: "row", alignItems: "center", borderWidth: 1.5, borderColor: on ? C.green : C.border, backgroundColor: on ? "#EEF6F1" : "#fff", borderRadius: 12, padding: 12, marginBottom: 8 }}>
+                    <Text style={{ color: C.green, fontSize: 18, width: 26 }}>{on ? "●" : "○"}</Text>
+                    <Text style={{ flex: 1, color: C.text, fontWeight: "600", fontSize: 15 }}>{c.brand.toUpperCase()} •••• {c.last4}</Text>
+                    <Text style={{ color: C.muted, fontSize: 13 }}>Exp {String(c.exp_month).padStart(2, "0")}/{String(c.exp_year).slice(-2)}</Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable disabled={cardBusy} onPress={async () => { const snap = review; if (!snap) return; setReview(null); const nid = await addCard(); setReview({ ...snap, card: nid || snap.card }); }} style={{ borderWidth: 1, borderColor: C.green, borderRadius: 12, paddingVertical: 12, alignItems: "center", opacity: cardBusy ? 0.6 : 1 }}>
+                <Text style={{ color: C.green, fontWeight: "700", fontSize: 15 }}>{cardBusy ? "Opening checkout…" : "+ Add a new card"}</Text>
+              </Pressable>
             </View>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#EEF6F1", borderRadius: 14, padding: 14, marginTop: 6 }}>
               <Text style={{ color: C.text, fontSize: 16, fontWeight: "600" }}>Estimated total</Text>
