@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import type { Session } from "@supabase/supabase-js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../lib/supabase";
@@ -76,7 +77,7 @@ export default function Root() {
   return (
     <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} urlScheme="nurtche" merchantIdentifier="merchant.com.nurtche.app">
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerTintColor: C.green, headerStyle: { backgroundColor: C.bg }, headerTitleStyle: { color: C.text, fontFamily: SERIF, fontSize: 20 }, contentStyle: { backgroundColor: C.bg } }}>
+      <Stack screenOptions={{ headerRight: () => (<Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={10} accessibilityLabel="My account"><Ionicons name="person-circle-outline" size={30} color={C.green} /></Pressable>), headerTintColor: C.green, headerStyle: { backgroundColor: C.bg }, headerTitleStyle: { color: C.text, fontFamily: SERIF, fontSize: 20 }, contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="provider/[id]" options={{ title: "Caregiver" }} />
