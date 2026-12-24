@@ -8,8 +8,8 @@ export function AuthTabs({ active }: { active: "signup" | "login" }) {
   const tab = (key: "signup" | "login", label: string) => {
     const on = active === key;
     return (
-      <Pressable onPress={() => !on && router.replace(key === "signup" ? "/(auth)/signup" : "/(auth)/login")} style={{ flex: 1, borderRadius: 999, paddingVertical: 14, alignItems: "center", backgroundColor: on ? C.green : "transparent" }}>
-        <Text style={{ color: on ? "#fff" : C.green, fontWeight: "700", fontSize: 17 }}>{label}</Text>
+      <Pressable onPress={() => !on && router.replace(key === "signup" ? "/(auth)/signup" : "/(auth)/login")} style={{ flex: 1, borderRadius: 999, paddingVertical: 18, alignItems: "center", backgroundColor: on ? C.green : "transparent" }}>
+        <Text style={{ color: on ? "#fff" : C.green, fontWeight: "700", fontSize: 19 }}>{label}</Text>
       </Pressable>
     );
   };
@@ -18,8 +18,8 @@ export function AuthTabs({ active }: { active: "signup" | "login" }) {
 
 export function GreenButton({ title, onPress, busy }: { title: string; onPress: () => void; busy?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={busy} style={{ backgroundColor: C.green, borderRadius: 999, paddingVertical: 17, alignItems: "center", opacity: busy ? 0.6 : 1 }}>
-      <Text style={{ color: "#fff", fontWeight: "700", fontSize: 18 }}>{busy ? "Please wait…" : title}</Text>
+    <Pressable onPress={onPress} disabled={busy} style={{ backgroundColor: C.green, borderRadius: 999, minHeight: 64, paddingVertical: 20, justifyContent: "center", alignItems: "center", opacity: busy ? 0.6 : 1, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
+      <Text style={{ color: "#fff", fontWeight: "800", fontSize: 22 }}>{busy ? "Please wait…" : title}</Text>
     </Pressable>
   );
 }

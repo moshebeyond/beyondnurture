@@ -32,7 +32,7 @@ export default function Signup() {
   if (sent) return <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 120 }}><Text style={{ fontSize: 24, fontWeight: "800", color: C.text }}>Check your email</Text><Text style={{ color: C.muted, marginTop: 10 }}>We sent a link to confirm your email. Open it, then come back and log in.</Text><Link href="/(auth)/login" asChild><Pressable style={{ marginTop: 20 }}><Text style={{ color: C.green, fontWeight: "700" }}>Back to log in</Text></Pressable></Link></ScrollView>;
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56, maxWidth: 560, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
         <AuthTabs active="signup" />
         <Text style={{ fontSize: 36, fontWeight: "800", color: C.text, marginBottom: 10 }}>Create your account</Text>
         <Text style={{ color: C.muted, fontSize: 17, marginBottom: 20 }}>One account for everything. Book care any time, and become a caregiver later from the menu if you want to give care too.</Text>
