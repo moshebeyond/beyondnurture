@@ -1,5 +1,5 @@
 import { admin } from "@/lib/server";
-import { sendMail } from "@/lib/mail";
+import { sendMail, notificationEmailHtml } from "@/lib/mail";
 
 // Email every alert that was created by the database (new request, accepted, message, ...) but not yet emailed.
 // Safe to call as often as you like: each alert is claimed once, so nobody gets a duplicate.
@@ -15,7 +15,7 @@ export async function flushNotificationEmails(limit = 40) {
       const to = u.user?.email;
       if (!to) continue;
       const text = `${n.body ? `${n.body}\n\n` : ""}${n.link ? `Open it here: https://nurtche.com${n.link}\n\n` : ""}Nurtche`;
-      const res = await sendMail({ to, subject: n.title as string, text });
+      const res = await sendMail({ to, subject: n.title as string, text, html: notificationEmailHtml({ title: n.title as string, body: n.body as string | null, link: n.link as string | null }) });
       if (!res.ok) await admin.from("notifications").update({ emailed_at: null }).eq("id", n.id); // try again next time
     }
   } catch (e) {

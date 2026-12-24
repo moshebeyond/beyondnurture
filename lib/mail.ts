@@ -21,7 +21,7 @@ export async function fetchReceived(id: string) {
 
 export type MailFile = { filename: string; content: string }; // content = base64
 
-export async function sendMail(p: { to: string; subject: string; text: string; inReplyTo?: string | null; attachments?: MailFile[] }) {
+export async function sendMail(p: { to: string; subject: string; text: string; html?: string; inReplyTo?: string | null; attachments?: MailFile[] }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false as const, error: "RESEND_API_KEY isn't set yet." };
   const r = await fetch("https://api.resend.com/emails", {
@@ -32,6 +32,7 @@ export async function sendMail(p: { to: string; subject: string; text: string; i
       to: [p.to],
       subject: p.subject,
       text: p.text,
+      ...(p.html ? { html: p.html } : {}),
       ...(p.attachments?.length ? { attachments: p.attachments } : {}),
       ...(p.inReplyTo ? { headers: { "In-Reply-To": p.inReplyTo, References: p.inReplyTo } } : {}),
     }),
@@ -39,6 +40,33 @@ export async function sendMail(p: { to: string; subject: string; text: string; i
   const j = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
   if (!r.ok) return { ok: false as const, error: j.message ?? "Couldn't send the email." };
   return { ok: true as const, id: j.id ?? "" };
+}
+
+
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// The branded HTML wrapper for every alert email: green header, white card, one clear button, business footer.
+export function notificationEmailHtml(p: { title: string; body?: string | null; link?: string | null }) {
+  const paras = (p.body ?? "").split(/\n{2,}/).map((t) => t.trim()).filter(Boolean)
+    .map((t) => `<p style="margin:0 0 14px;font-size:16px;line-height:24px;color:#33433A;">${esc(t).replace(/\n/g, "<br>")}</p>`).join("");
+  const url = p.link ? `https://nurtche.com${p.link}` : "https://nurtche.com";
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#FBF8F2;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(p.body ?? p.title).slice(0, 120)}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FBF8F2;padding:28px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;">
+    <tr><td style="padding:0 4px 16px;font-family:Georgia,'Times New Roman',serif;font-size:28px;color:#107C65;letter-spacing:.2px;">Nurtche</td></tr>
+    <tr><td style="background:#ffffff;border:1px solid #D9DFCB;border-radius:20px;padding:30px 28px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <h1 style="margin:0 0 16px;font-size:24px;line-height:30px;color:#0B2B22;">${esc(p.title)}</h1>
+      ${paras}
+      <table role="presentation" cellspacing="0" cellpadding="0" style="margin:22px 0 6px;"><tr><td style="background:#107C65;border-radius:999px;"><a href="${esc(url)}" style="display:inline-block;padding:15px 30px;font-size:17px;font-weight:700;color:#ffffff;text-decoration:none;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Open in Nurtche</a></td></tr></table>
+    </td></tr>
+    <tr><td style="padding:18px 8px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#6B7A70;text-align:center;">
+      You are receiving this because of activity on your Nurtche account.<br>
+      Nurtche Inc &middot; 193 Bates Dr, Monsey, NY 10952 &middot; <a href="mailto:hello@nurtche.com" style="color:#6B7A70;">hello@nurtche.com</a>
+    </td></tr>
+  </table>
+</td></tr></table></body></html>`;
 }
 
 // Tell every admin by email that something new arrived in the Email tab.
