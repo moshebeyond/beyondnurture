@@ -1,15 +1,7 @@
 import { NextResponse } from "next/server";
+import { APP_RELEASE } from "@/lib/appRelease";
 
-// The newest Android app build. When a new app file is released, raise `latest` and point `url` at the new file.
-// The app compares its own build number to this and shows an "Update" banner when it is older.
-const LATEST = {
-  latest: 3,
-  required: false,
-  // Interim link to the build from the Expo build service (expires Jan 7 2027); move to nurtche.com/downloads/nurtche.apk once hosted.
-  url: "https://expo.dev/artifacts/eas/6G2qbQjq7I_CpVa9JXhbCzGCObPns76w14NED-V7zoI.apk",
-  notes: "New: booking review, care options, search by options, and more.",
-};
-
+// The app compares its own build number to this and shows an "Update now" banner when it is older.
 export async function GET() {
-  return NextResponse.json(LATEST, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ latest: APP_RELEASE.build, required: false, url: APP_RELEASE.url, notes: APP_RELEASE.notes }, { headers: { "Cache-Control": "no-store" } });
 }
