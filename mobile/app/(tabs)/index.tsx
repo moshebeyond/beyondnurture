@@ -6,6 +6,7 @@ import { supabase, SERVICES, Service } from "../../lib/supabase";
 import { C, SERIF } from "../../lib/theme";
 import { Chip } from "../../components/ui";
 import { SelectField, WhenField, Label } from "../../components/Pickers";
+import { CATEGORY_ASK, SERVICE_CATEGORIES, presetsFor, OptCategory } from "../../lib/options";
 import { hasCount, countLabel, countNoun, ratePerHour, usdRate } from "../../lib/headcount";
 import { Ionicons } from "@expo/vector-icons";
 import { reliability, cancelRate } from "../../lib/reliability";
@@ -43,6 +44,9 @@ export default function FindCare() {
   const [until, setUntil] = useState("");
   const [hrs, setHrs] = useState("");
   const [cnt, setCnt] = useState("1");
+  const [optsBy, setOptsBy] = useState<Record<string, { category: string; label: string }[]>>({});
+  const [picks, setPicks] = useState<Record<string, string[]>>({});
+  useEffect(() => { setPicks({}); }, [service]);
   const [here, setHere] = useState<{ zip: string; lat: number; lng: number } | null>(null);
   const [zipBad, setZipBad] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -60,6 +64,12 @@ export default function FindCare() {
       .filter((r) => r.provider && r.provider.status === "approved" && (!!r.provider.photo_url || r.provider.id.startsWith("00000000-0000-4000-8000-")))
       .map((r) => ({ ...r, min_hours: Number(r.min_hours), extra_rate: Number(r.extra_rate ?? 0), included_count: Number(r.included_count ?? 1), listing_id: r.id, provider: r.provider! })) as Row[];
     setRows(list);
+    if (list.length) {
+      const { data: lo } = await supabase.from("listing_options").select("listing_id, category, label").in("listing_id", list.map((r) => r.listing_id));
+      const by: Record<string, { category: string; label: string }[]> = {};
+      for (const o of (lo ?? []) as { listing_id: string; category: string; label: string }[]) (by[o.listing_id] ??= []).push({ category: o.category, label: o.label });
+      setOptsBy(by);
+    }
     const ids = Array.from(new Set(list.map((r) => r.provider.id)));
     if (ids.length) {
       const { data: st } = await supabase.from("provider_stats").select("provider_id, review_count, avg_rating, accepted_count, caregiver_cancels, response_rate, avg_response_minutes").in("provider_id", ids);
@@ -111,6 +121,9 @@ export default function FindCare() {
         if (r.service !== service || p.lat == null || p.lng == null) return false;
         if (miles(here.lat, here.lng, p.lat, p.lng) > Number(r.travel_radius_miles ?? p.travel_radius_miles ?? 10)) return false;
         if (hrs && Number(r.min_hours) > Number(hrs)) return false;
+        for (const [cat, labels] of Object.entries(picks)) {
+          if (labels.length && !(optsBy[r.listing_id] ?? []).some((o) => o.category === cat && labels.includes(o.label))) return false;
+        }
         if (hasCount(r.service) && r.max_count != null && n > r.max_count) return false;
         if (date) {
           const mine = windows[p.id] ?? [];
@@ -129,7 +142,7 @@ export default function FindCare() {
         const f = (r: Row) => (cancelRate(stats[r.provider.id]?.accepted_count, stats[r.provider.id]?.caregiver_cancels) >= 0.2 ? 1 : 0);
         return f(a) - f(b);
       });
-  }, [rows, stats, windows, service, here, hrs, n, date, time, until]);
+  }, [rows, stats, windows, service, here, hrs, n, date, time, until, picks, optsBy]);
 
   async function startChat(providerId: string) {
     setChatBusy(providerId); setError("");
@@ -146,7 +159,7 @@ export default function FindCare() {
     setChatBusy("");
     router.push({ pathname: "/thread/[id]", params: { id: cid! } });
   }
-  const clearFilters = () => { setZip(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt("1"); };
+  const clearFilters = () => { setZip(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt("1"); setPicks({}); };
   const open = (r: Row, extra?: Record<string, string>) => router.push({ pathname: "/provider/[id]", params: { id: r.provider.id, listing: r.listing_id, ...(n > 1 ? { count: String(n) } : {}), ...extra } });
 
   return (
@@ -199,6 +212,31 @@ export default function FindCare() {
             {service && hasCount(service) ? <SelectField label={countLabel(service)} value={cnt} options={COUNTS} onChange={setCnt} /> : null}
             <Pressable onPress={clearFilters} style={{ borderRadius: 999, borderWidth: 1, borderColor: C.border, paddingVertical: 12, alignItems: "center" }}><Text style={{ fontWeight: "700", color: C.text }}>Clear filters</Text></Pressable>
           </View>
+
+          {service && (SERVICE_CATEGORIES[service] ?? []).length > 0 ? (
+            <View style={{ marginTop: 12, borderRadius: 18, borderWidth: 1, borderColor: C.border, backgroundColor: "#fff", padding: 16 }}>
+              {(SERVICE_CATEGORIES[service] ?? []).map((cat: OptCategory, i) => {
+                const seen = new Set<string>(presetsFor(cat, service));
+                for (const r of rows) if (r.service === service) for (const o of optsBy[r.listing_id] ?? []) if (o.category === cat) seen.add(o.label);
+                const mine = picks[cat] ?? [];
+                return (
+                  <View key={cat} style={{ marginTop: i ? 14 : 0 }}>
+                    <Text style={{ fontWeight: "700", color: C.text }}>{CATEGORY_ASK[cat]} <Text style={{ fontWeight: "400", color: C.muted }}>(pick any)</Text></Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 8 }}>
+                      {[...seen].map((l) => {
+                        const on = mine.includes(l);
+                        return (
+                          <Pressable key={l} onPress={() => setPicks((pk) => ({ ...pk, [cat]: on ? mine.filter((x) => x !== l) : [...mine, l] }))} style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? C.green : C.border, backgroundColor: on ? C.green : "#fff", paddingHorizontal: 14, paddingVertical: 9, marginRight: 8, marginBottom: 8 }}>
+                            <Text style={{ color: on ? "#fff" : C.text, fontWeight: "600" }}>{l}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
 
           {zipBad ? <Text style={{ color: C.red, marginTop: 18 }}>We couldn&apos;t find that ZIP code. Please check it.</Text> : null}
           {error ? <Text style={{ color: C.red, marginTop: 18 }}>{error}</Text> : null}

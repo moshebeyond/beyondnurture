@@ -2,6 +2,7 @@
 
 import { countLabel, countNoun, hasCount, ratePerHour, usdRate } from "@/lib/headcount";
 import { useEffect, useState } from "react";
+import { CATEGORY_ASK, SERVICE_CATEGORIES, presetsFor, type OptCategory } from "@/lib/options";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
@@ -64,6 +65,9 @@ export default function Providers() {
   const [until, setUntil] = useState("");
   const [hrs, setHrs] = useState("");
   const [cnt, setCnt] = useState(1);
+  const [optsBy, setOptsBy] = useState<Record<string, { category: string; label: string }[]>>({});
+  const [picks, setPicks] = useState<Record<string, string[]>>({});
+  useEffect(() => { setPicks({}); }, [service]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revFor, setRevFor] = useState<{ id: string; name: string } | null>(null);
@@ -115,6 +119,12 @@ export default function Providers() {
         .filter((r) => r.provider && r.provider.status === "approved" && (!!r.provider.photo_url || r.provider.id.startsWith("00000000-0000-4000-8000-")))
         .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), max_count: r.max_count, extra_rate: Number(r.extra_rate ?? 0), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
       setList(rows);
+      if (rows.length) {
+        const { data: lo } = await supabase.from("listing_options").select("listing_id, category, label").in("listing_id", rows.map((r) => r.listing_id));
+        const by: Record<string, { category: string; label: string }[]> = {};
+        for (const o of (lo ?? []) as { listing_id: string; category: string; label: string }[]) (by[o.listing_id] ??= []).push({ category: o.category, label: o.label });
+        setOptsBy(by);
+      }
       if (rows.length) {
         const ids = Array.from(new Set(rows.map((r) => r.id)));
         const { data: st } = await supabase
@@ -199,6 +209,9 @@ export default function Providers() {
     if (miles(here.lat, here.lng, p.lat, p.lng) > p.travel_radius_miles) return false;
     if (service !== "all" && p.service !== service) return false;
     if (hrs && Number(p.min_hours) > Number(hrs)) return false;
+    for (const [cat, labels] of Object.entries(picks)) {
+      if (labels.length && !(optsBy[p.listing_id] ?? []).some((o) => o.category === cat && labels.includes(o.label))) return false;
+    }
     if (hasCount(p.service) && p.max_count != null && cnt > p.max_count) return false;
     if (date) {
       const mine = windows[p.id] ?? [];
@@ -288,12 +301,33 @@ export default function Providers() {
             </label>
           )}
           <button
-            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt(1); }}
+            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt(1); setPicks({}); }}
             className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
           >
             Clear filters
           </button>
         </div>
+
+        {(SERVICE_CATEGORIES[service] ?? []).length > 0 && (
+          <div className="mt-3 grid gap-4 rounded-2xl border border-[#D9DFCB] bg-white p-4">
+            {(SERVICE_CATEGORIES[service] ?? []).map((cat: OptCategory) => {
+              const seen = new Set<string>(presetsFor(cat, service));
+              for (const p of list) if (p.service === service) for (const o of optsBy[p.listing_id] ?? []) if (o.category === cat) seen.add(o.label);
+              const mine = picks[cat] ?? [];
+              return (
+                <div key={cat}>
+                  <p className="text-sm font-semibold">{CATEGORY_ASK[cat]} <span className="font-normal text-[#5B6B5F]">(pick any)</span></p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {[...seen].map((l) => {
+                      const on = mine.includes(l);
+                      return <button key={l} type="button" aria-pressed={on} onClick={() => setPicks((pk) => ({ ...pk, [cat]: on ? mine.filter((x) => x !== l) : [...mine, l] }))} className={`rounded-full border px-4 py-2 text-sm font-semibold ${on ? "border-[#107C65] bg-[#107C65] text-white" : "border-[#C9D6CC] bg-white"}`}>{l}</button>;
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {zipBad && zipSearch && <p role="alert" className="mt-6 text-red-700">We couldn&apos;t find that ZIP code. Please check it.</p>}
         {!zipSearch && (
