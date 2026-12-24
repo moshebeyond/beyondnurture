@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View, Pressable } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, Pressable } from "react-native";
 import { Link } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../../lib/supabase";
 import { C } from "../../lib/theme";
-import { Button, Err, Field } from "../../components/ui";
+import { Err, Field } from "../../components/ui";
+import { AuthTabs, CheckBox, GreenButton } from "../../components/AuthTabs";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -27,26 +28,15 @@ export default function Login() {
   }
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 64 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 6 }}>
-          <Image source={require("../../assets/logo-mark.png")} style={{ width: 30, height: 30 }} resizeMode="contain" />
-          <Text style={{ fontSize: 26, fontWeight: "800", color: C.green, marginLeft: 8, letterSpacing: -0.3 }}>Nurtche</Text>
-        </View>
-        <Text style={{ color: C.muted, textAlign: "center", marginBottom: 26 }}>Care, close to home</Text>
-        <Text style={{ fontSize: 24, fontWeight: "800", color: C.text, marginBottom: 14 }}>Log in</Text>
+      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
+        <AuthTabs active="login" />
+        <Text style={{ fontSize: 36, fontWeight: "800", color: C.text, marginBottom: 18 }}>Log in</Text>
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
-        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
-          <Switch value={remember} onValueChange={setRemember} trackColor={{ true: C.green }} />
-          <Text style={{ marginLeft: 8, color: C.text }}>Remember my email</Text>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
-          <Switch value={stay} onValueChange={setStay} trackColor={{ true: C.green }} />
-          <Text style={{ marginLeft: 8, color: C.text }}>Stay signed in</Text>
-        </View>
+        <CheckBox on={stay} onPress={() => { setStay(!stay); setRemember(!stay); }} label="Remember me on this device" />
         <Err text={error} />
-        <Button title="Log in" onPress={go} busy={busy} />
-        <Link href="/(auth)/forgot" asChild><Pressable style={{ marginTop: 16 }}><Text style={{ color: C.green, textAlign: "center", fontWeight: "600" }}>Forgot password?</Text></Pressable></Link>
+        <GreenButton title="Log in" onPress={go} busy={busy} />
+        <Link href="/(auth)/forgot" asChild><Pressable style={{ marginTop: 16 }}><Text style={{ color: C.text, textAlign: "center", fontSize: 17, textDecorationLine: "underline" }}>Forgot password?</Text></Pressable></Link>
         <Link href="/(auth)/signup" asChild><Pressable style={{ marginTop: 14 }}><Text style={{ color: C.text, textAlign: "center" }}>New here? <Text style={{ color: C.green, fontWeight: "700" }}>Create an account</Text></Text></Pressable></Link>
       </ScrollView>
     </KeyboardAvoidingView>
