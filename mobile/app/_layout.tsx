@@ -13,6 +13,7 @@ import * as Notifications from "expo-notifications";
 import * as Updates from "expo-updates";
 import { useFonts, DMSerifDisplay_400Regular } from "@expo-google-fonts/dm-serif-display";
 import { SERIF } from "../lib/theme";
+import UpdateBanner from "../components/UpdateBanner";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -85,6 +86,7 @@ export default function Root() {
         <Stack.Screen name="book/[id]" options={{ title: "Book" }} />
         <Stack.Screen name="alerts" options={{ title: "Notifications" }} />
       </Stack>
+      <UpdateBanner />
     </StripeProvider>
   );
 }

@@ -33,13 +33,15 @@ export default function Welcome() {
         <Text style={{ fontSize: 13, fontWeight: "700", letterSpacing: 2.5, color: ORANGE }}>CARE, CLOSE TO HOME</Text>
         <Text style={[{ fontSize: 40, lineHeight: 44, color: C.green, marginTop: 10 }, serif]}>Need help today? Find it today.</Text>
         <Text style={{ fontSize: 17, color: "#1E5E50", marginTop: 12, lineHeight: 24 }}>See who&apos;s open right now, near you.</Text>
-        <Pressable onPress={login} style={({ pressed }) => ({ marginTop: 22, backgroundColor: ORANGE, borderRadius: 999, paddingVertical: 15, alignItems: "center", opacity: pressed ? 0.85 : 1 })}>
-          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 17 }}>Find care near you</Text>
+        <Pressable onPress={login} style={({ pressed }) => ({ marginTop: 22, backgroundColor: ORANGE, borderRadius: 999, minHeight: 60, paddingVertical: 18, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 20 }}>Find care near you</Text>
         </Pressable>
-        <Pressable onPress={() => router.push("/(auth)/signup")} style={({ pressed }) => ({ marginTop: 10, borderRadius: 999, paddingVertical: 14, alignItems: "center", borderWidth: 1.5, borderColor: C.green, opacity: pressed ? 0.85 : 1 })}>
-          <Text style={{ color: C.green, fontWeight: "700", fontSize: 16 }}>Create an account</Text>
+        <Pressable onPress={() => router.push("/(auth)/signup")} style={({ pressed }) => ({ marginTop: 10, borderRadius: 999, minHeight: 60, paddingVertical: 16, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: C.green, opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ color: C.green, fontWeight: "800", fontSize: 19 }}>Create an account</Text>
         </Pressable>
-        <Text style={{ textAlign: "center", marginTop: 16, color: C.text }}>Already have an account? <Text onPress={login} style={{ color: C.green, fontWeight: "800" }}>Log in</Text></Text>
+        <Pressable onPress={login} accessibilityLabel="Log in" style={({ pressed }) => ({ marginTop: 10, backgroundColor: C.green, borderRadius: 999, minHeight: 60, paddingVertical: 18, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 20 }}>Log in</Text>
+        </Pressable>
       </View>
 
       <View style={{ marginTop: -28, paddingHorizontal: 16 }}>
