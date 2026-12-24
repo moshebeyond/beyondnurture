@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useStripe } from "@stripe/stripe-react-native";
 import { supabase, SERVICES, Service } from "../../lib/supabase";
@@ -19,6 +19,43 @@ const Chipbtn = ({ text, on, off, onPress }: { text: string; on?: boolean; off?:
     <Text style={{ color: on ? "#fff" : C.text, fontWeight: "600" }}>{text}</Text>
   </Pressable>
 );
+
+// A framed, visibly scrollable box of time buttons (scrolls up and down inside the page).
+function TimeGrid({ count, children }: { count: number; children: React.ReactNode }) {
+  return (
+    <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 14, backgroundColor: "#FBF8F2", overflow: "hidden" }}>
+      <ScrollView nestedScrollEnabled persistentScrollbar showsVerticalScrollIndicator style={{ maxHeight: 190 }} contentContainerStyle={{ padding: 10, paddingBottom: 2, flexDirection: "row", flexWrap: "wrap" }}>{children}</ScrollView>
+      {count > 12 ? <View style={{ backgroundColor: "#E3F1EA", paddingVertical: 6, alignItems: "center" }}><Text style={{ color: C.green, fontWeight: "700", fontSize: 13 }}>↕ Scroll inside this box to see more times</Text></View> : null}
+    </View>
+  );
+}
+
+function AddrSelect({ addrs, value, onChange }: { addrs: Addr[]; value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const cur = addrs.find((a) => a.id === value);
+  const opts = [...addrs.map((a) => ({ v: a.id, t: `${a.street}, ${a.city}, ${a.state} ${a.zip}` })), { v: "__new", t: "+ Add a new address" }];
+  return (
+    <View>
+      <Pressable onPress={() => setOpen(true)} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 12, backgroundColor: "#fff", paddingHorizontal: 14, paddingVertical: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ color: cur || value === "__new" ? C.text : C.muted, fontSize: 16, flex: 1 }} numberOfLines={1}>{value === "__new" ? "New address" : cur ? `${cur.street}, ${cur.city}, ${cur.state} ${cur.zip}` : "Choose an address"}</Text>
+        <Text style={{ color: C.muted, marginLeft: 8 }}>▾</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }} onPress={() => setOpen(false)}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: "#fff", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, width: "100%", maxWidth: 560, alignSelf: "center" }}>
+            <Text style={{ fontSize: 20, fontWeight: "800", color: C.text, marginBottom: 8 }}>Where do you need care?</Text>
+            {opts.map((o) => (
+              <Pressable key={o.v} onPress={() => { onChange(o.v); setOpen(false); }} style={{ paddingVertical: 14, flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderColor: "#EEF0E6" }}>
+                <Text style={{ color: C.green, fontSize: 18, width: 28 }}>{o.v === "__new" ? "" : o.v === value ? "●" : "○"}</Text>
+                <Text style={{ color: o.v === "__new" ? C.green : C.text, fontSize: 16, fontWeight: o.v === "__new" ? "700" : "400", flex: 1 }}>{o.t}</Text>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
 const ASK: Record<string, string> = { pet_type: "What kind of pet?", pet_service: "What do you need?", care_type: "What kind of care?", age_group: "Age" };
 
 const CheckRow = ({ text, right, on, onPress }: { text: string; right?: string; on: boolean; onPress: () => void }) => (
@@ -176,45 +213,48 @@ export default function Book() {
   }
 
   // Card entry uses Stripe's own secure sheet: card numbers never touch our servers.
-  async function addCard() {
+  async function addCard(): Promise<string> {
     setError(""); setCardBusy(true);
     const before = new Set(cards.map((c) => c.id));
     const r = await callApi<{ client_secret?: string }>("/api/stripe/setup-intent");
-    if (!r.ok || !r.data.client_secret) { setCardBusy(false); return setError(r.data.error ?? "Could not open the secure card page."); }
+    if (!r.ok || !r.data.client_secret) { setCardBusy(false); setError(r.data.error ?? "Could not open the secure checkout page."); return ""; }
     const init = await initPaymentSheet({ merchantDisplayName: "Nurtche", setupIntentClientSecret: r.data.client_secret, returnURL: "nurtche://stripe-redirect" });
-    if (init.error) { setCardBusy(false); return setError(init.error.message); }
+    if (init.error) { setCardBusy(false); setError(init.error.message); return ""; }
     const res = await presentPaymentSheet();
-    if (res.error && res.error.code !== "Canceled") { setCardBusy(false); return setError(res.error.message); }
+    if (res.error) { setCardBusy(false); if (res.error.code !== "Canceled") setError(res.error.message); return ""; }
     await new Promise((r2) => setTimeout(r2, 800));
     const list = await loadCards();
     setCardBusy(false);
-    const fresh = list.find((c) => !before.has(c.id));
+    const fresh = list.find((c) => !before.has(c.id)) ?? list[0];
     if (fresh) setCardId(fresh.id);
+    return fresh?.id ?? "";
   }
 
-  function submit() {
+  async function submit() {
     setError("");
     if (!chosen || !day || startMin === null || endMin === null || hours <= 0) return setError("Please choose a day, a start time and an end time.");
     const start = new Date(nyToMs(day.y, day.m, day.d, startMin));
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
     if (!addrId) return setError("Please choose where you need care.");
-    if (!cardId) return setError("Please add a payment card first. You are only charged when the caregiver accepts.");
+    // No saved card yet: open the secure checkout page now (card is saved, not charged until the caregiver accepts).
+    let useCard = cardId;
+    if (!useCard) { useCard = await addCard(); if (!useCard) return; }
     const a = addrs.find((x) => x.id === addrId);
-    const c = cards.find((x) => x.id === cardId);
+    const c = cards.find((x) => x.id === useCard) ?? { brand: "card", last4: "" };
     const lines = [
       `${SERVICES[chosen.service]} with ${name}`,
       `${DAYS[new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()]} ${MONTHS[day.m - 1]} ${day.d}, ${t12(startMin)} to ${t12(endMin)} (${lenText(hours)})`,
       a ? `${a.street}, ${a.city}` : "",
-      c ? `${c.brand.toUpperCase()} •••• ${c.last4}` : "",
+      c && c.last4 ? `${c.brand.toUpperCase()} •••• ${c.last4}` : "",
       opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", "),
       recurring ? `Repeats ${recDays === 7 ? "weekly" : "every 2 weeks"}: ${recCount} visits` : "",
       `Estimated total: $${total.toFixed(2)}${recurring ? " per visit" : ""}`,
       `You are only charged when ${name} accepts. Free cancellation up to ${cancelHours} hours before.`,
     ].filter(Boolean);
-    Alert.alert("Review your request", lines.join("\n"), [{ text: "Edit", style: "cancel" }, { text: "Send request", onPress: () => void send(start) }]);
+    Alert.alert("Review your request", lines.join("\n"), [{ text: "Edit", style: "cancel" }, { text: "Send request", onPress: () => void send(start, useCard) }]);
   }
 
-  async function send(start: Date) {
+  async function send(start: Date, payCard: string) {
     if (!chosen) return;
     setBusy(true);
     const seriesId = recurring ? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => { const r = Math.floor(Math.random() * 16); return (ch === "x" ? r : (r & 3) | 8).toString(16); }) : null;
@@ -225,7 +265,7 @@ export default function Book() {
       const at = new Date(start.getTime() + k * recDays * 86400000);
       const { data: row, error: err } = await supabase.from("bookings").insert({
         customer_id: uid, provider_id: id, listing_id: listingId, starts_at: at.toISOString(), hours, notes: notes.trim() || null,
-        address_id: addrId, head_count: n, payment_method_id: cardId, one_time_card: false,
+        address_id: addrId, head_count: n, payment_method_id: payCard, one_time_card: false,
         ...(optSel.length ? { option_ids: optSel } : {}),
         ...(seriesId ? { series_id: seriesId, series_index: k + 1, series_total: visits } : {}),
       }).select("id").single();
@@ -261,11 +301,11 @@ export default function Book() {
         <MonthCal days={days} day={day} ok={hasSlot} onPick={(d) => { setDay(d); setStartMin(null); setEndMin(null); }} />
         {day ? (<>
           <H t="From" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>{startList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={startMin === s.t} off={!s.ok} onPress={() => { setStartMin(s.t); setEndMin(null); }} />)}</ScrollView>
+          <TimeGrid count={startList.length}>{startList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={startMin === s.t} off={!s.ok} onPress={() => { setStartMin(s.t); setEndMin(null); }} />)}</TimeGrid>
         </>) : <Text style={{ color: C.muted, marginTop: 8 }}>Times are in New York time.</Text>}
         {startMin !== null ? (<>
           <H t="To" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>{endList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={endMin === s.t} off={!s.ok} onPress={() => setEndMin(s.t)} />)}</ScrollView>
+          <TimeGrid count={endList.length}>{endList.map((s) => <Chipbtn key={s.t} text={t12(s.t)} on={endMin === s.t} off={!s.ok} onPress={() => setEndMin(s.t)} />)}</TimeGrid>
         </>) : null}
 
         {useCount && chosen ? (<>
@@ -300,35 +340,22 @@ export default function Book() {
         </>) : null}
 
         <H t="Where do you need care?" />
-        {!addrs.length && !newAddr ? <Text style={{ color: C.muted, marginBottom: 8 }}>Shared with the caregiver only after they accept.</Text> : null}
-        {addrs.map((a) => (
-          <Pressable key={a.id} onPress={() => setAddrId(a.id)}>
-            <Card style={{ borderColor: a.id === addrId ? C.green : C.border, borderWidth: a.id === addrId ? 2 : 1, marginBottom: 8 }}><Text style={{ color: C.text, fontWeight: "600" }}>{a.street}</Text><Text style={{ color: C.muted }}>{a.city}, {a.state} {a.zip}</Text></Card>
-          </Pressable>
-        ))}
-        {newAddr ? (<Card>
+        <Text style={{ color: C.muted, marginBottom: 8 }}>Shared with the caregiver only after they accept.</Text>
+        <AddrSelect addrs={addrs} value={newAddr ? "__new" : addrId} onChange={(v) => { if (v === "__new") { setNewAddr({ street: "", city: "", state: "", zip: "" }); } else { setNewAddr(null); setAddrId(v); } }} />
+        {newAddr ? (<View style={{ marginTop: 10 }}>
           <Field label="Street" value={newAddr.street} onChangeText={(v) => setNewAddr({ ...newAddr, street: v })} />
           <Field label="City" value={newAddr.city} onChangeText={(v) => setNewAddr({ ...newAddr, city: v })} />
           <Field label="State (2 letters)" value={newAddr.state} onChangeText={(v) => setNewAddr({ ...newAddr, state: v })} autoCapitalize="characters" maxLength={2} />
           <Field label="ZIP" value={newAddr.zip} onChangeText={(v) => setNewAddr({ ...newAddr, zip: v })} keyboardType="number-pad" maxLength={5} />
           <Button title="Save address" onPress={saveAddress} />
-        </Card>) : <Button title="Add an address" kind="line" onPress={() => setNewAddr({ street: "", city: "", state: "", zip: "" })} />}
-
-        <H t="Payment card" />
-        <Text style={{ color: C.muted, marginBottom: 8 }}>You are only charged when the caregiver accepts. Free cancellation up to {cancelHours} hours before.</Text>
-        {cards.map((c) => (
-          <Pressable key={c.id} onPress={() => setCardId(c.id)}>
-            <Card style={{ borderColor: c.id === cardId ? C.green : C.border, borderWidth: c.id === cardId ? 2 : 1, marginBottom: 8 }}><Text style={{ color: C.text, fontWeight: "600" }}>{c.brand.toUpperCase()} •••• {c.last4}</Text><Text style={{ color: C.muted }}>Expires {String(c.exp_month).padStart(2, "0")}/{String(c.exp_year).slice(-2)}</Text></Card>
-          </Pressable>
-        ))}
-        <Button title={cards.length ? "Add another card" : "Add a card"} kind="line" onPress={addCard} busy={cardBusy} />
+        </View>) : null}
 
         <H t="Details for the provider" />
         <Field value={notes} onChangeText={setNotes} multiline placeholder="Pet or home details, anything they should know" style={{ minHeight: 80, textAlignVertical: "top" }} />
 
         {hours > 0 ? <Text style={{ fontSize: 20, fontWeight: "800", color: C.text, marginTop: 8 }}>Total: ${total.toFixed(2)} <Text style={{ fontSize: 14, fontWeight: "400", color: C.muted }}>({lenText(hours)} × {usdRate(eff)}/hr){recurring ? ` per visit, ${recCount} visits` : ""}</Text></Text> : null}
         <View style={{ marginTop: 12 }}><Err text={error} /></View>
-        <Button title={hours > 0 ? "Send booking request" : "Choose a time to continue"} onPress={submit} busy={busy} disabled={hours <= 0} />
+        <Button title={hours > 0 ? "Send booking request" : "Choose a time to continue"} onPress={submit} busy={busy || cardBusy} disabled={hours <= 0} />
         <Text style={{ color: C.muted, textAlign: "center", marginTop: 12 }}>You are charged only when the caregiver accepts.</Text>
        </View>
       </ScrollView>
