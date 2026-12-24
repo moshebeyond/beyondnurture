@@ -1,8 +1,8 @@
 // The newest Android app file. After each release: raise `build` (same number as mobile/lib/version.ts) and point `url` at the new file.
 export const APP_RELEASE = {
-  build: 3,
+  build: 4,
   versionLabel: "1.0",
   // Interim Expo link (expires Jan 7 2027). Replace with "/downloads/nurtche.apk" once the file is hosted on this site.
-  url: "https://expo.dev/artifacts/eas/_B4J2Sze6W9yYRR47nVBtV2HIT4yVNa2itWbrQUqBS0.apk",
+  url: "https://nurtche.com/downloads/nurtche.apk",
   notes: "New: booking review, care options, search by options, and more.",
 };
