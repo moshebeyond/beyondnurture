@@ -3,6 +3,6 @@ export const APP_RELEASE = {
   build: 3,
   versionLabel: "1.0",
   // Interim Expo link (expires Jan 7 2027). Replace with "/downloads/nurtche.apk" once the file is hosted on this site.
-  url: "https://expo.dev/artifacts/eas/6G2qbQjq7I_CpVa9JXhbCzGCObPns76w14NED-V7zoI.apk",
+  url: "https://expo.dev/artifacts/eas/BzE6NZPryX379t2-rRJXrt2riKI6Iy1oPDotKhGmJ-Y.apk",
   notes: "New: booking review, care options, search by options, and more.",
 };
