@@ -1,14 +1,20 @@
 import { useState } from "react";
-import { Alert, Switch, Text, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Image } from "expo-image";
 import { supabase, SERVICES, Service } from "../lib/supabase";
 import { countNoun, hasCount } from "../lib/headcount";
 import { C } from "../lib/theme";
-import { Button, Card, Field } from "./ui";
+import { Button, Field } from "./ui";
+
+const ART: Record<string, number> = { senior: require("../assets/art-elderly.webp"), child: require("../assets/art-child.webp"), pet: require("../assets/art-pet.webp"), house: require("../assets/art-house.webp") };
+const Pill = ({ t, bg = "#F3EFE4", color = C.text }: { t: string; bg?: string; color?: string }) => <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, marginRight: 6, marginBottom: 6 }}><Text style={{ color, fontWeight: "600", fontSize: 13 }}>{t}</Text></View>;
+const noticeText = (h: number) => (h === 0 ? "No notice" : h < 24 ? `${h} hr` : h % 24 === 0 ? `${h / 24} day${h === 24 ? "" : "s"}` : `${h} hr`);
 
 export type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours: number; auto_accept: boolean | null };
 
 // One service listing: price, distance, minimum hours, notice, head count rules and the auto-accept override.
-export default function ListingEditor({ l, onChanged, canRemove }: { l: Listing; onChanged: () => void; canRemove: boolean }) {
+export default function ListingEditor({ l, onChanged, canRemove, status }: { l: Listing; onChanged: () => void; canRemove: boolean; status?: string }) {
+  const [open, setOpen] = useState(false);
   const [rate, setRate] = useState(String(l.hourly_rate));
   const [bio, setBio] = useState(l.bio ?? "");
   const [miles, setMiles] = useState(String(l.travel_radius_miles ?? 10));
@@ -41,7 +47,7 @@ export default function ListingEditor({ l, onChanged, canRemove }: { l: Listing;
     const { error } = await supabase.from("provider_listings").update(patch).eq("id", l.id);
     setBusy(false);
     setMsg(error ? "Could not save. Please try again." : "Saved.");
-    if (!error) onChanged();
+    if (!error) { onChanged(); setOpen(false); }
   }
   function remove() {
     Alert.alert("Remove this service?", "Customers will no longer be able to book it.", [
@@ -54,9 +60,40 @@ export default function ListingEditor({ l, onChanged, canRemove }: { l: Listing;
     ]);
   }
   const opts: { k: typeof auto; t: string }[] = [{ k: "default", t: "Use my default" }, { k: "on", t: "Always auto-accept" }, { k: "off", t: "Never auto-accept" }];
+  const mi = l.travel_radius_miles ?? 10;
   return (
-    <Card>
-      <Text style={{ fontSize: 17, fontWeight: "800", color: C.text, marginBottom: 10 }}>{SERVICES[l.service]}</Text>
+    <>
+    <Pressable onPress={() => setOpen(true)} style={{ backgroundColor: "#fff", borderRadius: 24, borderWidth: 1, borderColor: "#BFD3C7", overflow: "hidden", marginBottom: 14 }}>
+      <View style={{ height: 150, backgroundColor: "#F3EFE4", alignItems: "center", justifyContent: "center", padding: 10 }}>
+        <Image source={ART[l.service]} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+      </View>
+      <View style={{ padding: 18 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <Text style={{ fontSize: 24, fontWeight: "800", color: C.text, flex: 1, paddingRight: 8 }}>{SERVICES[l.service]}</Text>
+          <View style={{ backgroundColor: "#E3F1EA", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}><Text style={{ color: C.green, fontWeight: "800", fontSize: 18 }}>${l.hourly_rate}<Text style={{ fontSize: 13, fontWeight: "600" }}>/hr</Text></Text></View>
+        </View>
+        <Text numberOfLines={2} style={{ color: C.muted, marginTop: 8, fontSize: 16, minHeight: 44 }}>{l.bio || "No description yet. Tap to add one."}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
+          <Pill t={`Up to ${mi} miles`} /><Pill t={`${Number(l.min_hours)} hr minimum`} /><Pill t={`Book ${noticeText(Number(l.min_notice_hours ?? 1))} ahead`} />
+          {l.auto_accept === true ? <Pill t="Auto-accept on" bg="#DDF1E6" color="#0B5F4D" /> : l.auto_accept === false ? <Pill t="Auto-accept off" /> : null}
+          {counts ? <Pill t={`${l.included_count ?? 1} ${countNoun(l.service, l.included_count ?? 1)} included`} /> : null}
+          {counts && Number(l.extra_rate) > 0 ? <Pill t={`+$${Number(l.extra_rate)}/hr each additional`} /> : null}
+          {counts && l.max_count != null ? <Pill t={`Max ${l.max_count}`} /> : null}
+        </View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+          {status === "approved" ? <Pill t="● Active" bg="#DDF1E6" color="#0B5F4D" /> : <Pill t={status === "suspended" ? "Suspended" : "Pending review"} bg="#FCEBCB" color="#8A5A00" />}
+          <Text style={{ color: C.green, fontWeight: "700" }}>Tap to edit</Text>
+        </View>
+      </View>
+    </Pressable>
+    <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
+      <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }} onPress={() => setOpen(false)}>
+        <Pressable onPress={() => {}} style={{ backgroundColor: "#fff", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: "92%", width: "100%", maxWidth: 560, alignSelf: "center" }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+        <Text style={{ fontSize: 26, fontWeight: "800", color: C.text }}>{SERVICES[l.service]}</Text>
+        <Pressable onPress={() => setOpen(false)} hitSlop={10} style={{ backgroundColor: "#EEF3EE", borderRadius: 999, width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 22, fontWeight: "700", color: C.text }}>×</Text></Pressable>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled">
       <Field label="Hourly rate ($)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
       <Field label="About this service" value={bio} onChangeText={setBio} multiline style={{ minHeight: 70, textAlignVertical: "top" }} />
       <Field label="How far you travel (miles)" value={miles} onChangeText={setMiles} keyboardType="number-pad" />
@@ -78,6 +115,11 @@ export default function ListingEditor({ l, onChanged, canRemove }: { l: Listing;
       {msg ? <Text style={{ color: msg === "Saved." ? C.green : C.red, fontWeight: "600", marginBottom: 8 }}>{msg}</Text> : null}
       <Button title="Save" onPress={save} busy={busy} />
       {canRemove ? <View style={{ marginTop: 8 }}><Button title="Remove this service" kind="danger" onPress={remove} /></View> : null}
-    </Card>
+      <View style={{ height: 20 }} />
+      </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+    </>
   );
 }

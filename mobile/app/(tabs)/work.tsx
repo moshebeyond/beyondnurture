@@ -26,6 +26,7 @@ const Section = ({ t, children }: { t: string; children: React.ReactNode }) => <
 export default function Work() {
   const router = useRouter();
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [showAdd, setShowAdd] = useState(false);
   const [tab, setTab] = useState<"overview" | "listings" | "settings">(tabParam === "listings" || tabParam === "settings" ? tabParam : "overview");
   const [counts, setCounts] = useState({ req: 0, up: 0, done: 0 });
   const [uid, setUid] = useState("");
@@ -220,11 +221,14 @@ export default function Work() {
       </>) : null}
 
       {tab === "listings" ? (<>
-      <Text style={{ fontSize: 32, fontWeight: "800", color: CG.dark, marginBottom: 6 }}>My listings</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+        <Text style={{ fontSize: 32, fontWeight: "800", color: CG.dark }}>My listings</Text>
+        {(Object.keys(SERVICES) as Service[]).some((k) => !have.has(k)) ? <Pressable onPress={() => setShowAdd((v) => !v)} style={{ backgroundColor: "#E0662F", borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12 }}><Text style={{ color: "#fff", fontWeight: "700", fontSize: 16 }}>{showAdd ? "Close" : "+ Create listing"}</Text></Pressable> : null}
+      </View>
       {msg ? <Text style={{ color: C.green, fontWeight: "600", marginBottom: 10 }}>{msg}</Text> : null}
       <Err text={err} />
 
-      <Section t="Bookings">
+      <Section t="Auto-accept">
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View style={{ flex: 1, paddingRight: 12 }}>
@@ -236,8 +240,8 @@ export default function Work() {
         </Card>
       </Section>
 
-      <Section t="My services">
-        {listings.map((l) => <ListingEditor key={l.id + l.hourly_rate} l={l} canRemove={listings.length > 1} onChanged={() => loadListings(uid)} />)}
+      <View>
+        {showAdd ? (<>
         <Card>
           <Text style={{ fontWeight: "700", color: C.text, marginBottom: 8 }}>Add a service</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
@@ -248,7 +252,10 @@ export default function Work() {
           <Field label="Hourly rate ($)" value={newRate} onChangeText={setNewRate} keyboardType="decimal-pad" />
           <Button title="Add service" kind="line" onPress={addService} />
         </Card>
-      </Section>
+
+        </>) : null}
+        {listings.map((l) => <ListingEditor key={l.id + l.hourly_rate + (l.bio ?? "")} l={l} status={p.status} canRemove={listings.length > 1} onChanged={() => loadListings(uid)} />)}
+      </View>
 
       <Section t="My weekly hours"><HoursEditor uid={uid} /></Section>
 
