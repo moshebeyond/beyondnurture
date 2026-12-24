@@ -251,6 +251,7 @@ export default function Book() {
 
   async function submit() {
     setError("");
+    if (uid === id) return setError("This is your own listing, so you can't book yourself. Sign in with a different customer account to test a booking.");
     if (!chosen || !day || startMin === null || endMin === null || hours <= 0) return setError("Please choose a day, a start time and an end time.");
     const start = new Date(nyToMs(day.y, day.m, day.d, startMin));
     if (!(start.getTime() > Date.now())) return setError("Please choose a time in the future.");
@@ -296,7 +297,7 @@ export default function Book() {
     }
     if (failure) {
       setBusy(false);
-      return setError(failure.includes("row-level security") ? "This caregiver isn't approved for bookings yet." : failure.startsWith("blocked") ? "You can't book this caregiver." : failure.startsWith("too soon") ? "This caregiver needs more notice for that time. Please choose a later time." : failure.includes("not available") ? "That caregiver isn't available at that time." : "We couldn't send your request. Please try again.");
+      return setError(failure.includes("row-level security") ? "This caregiver isn't approved yet, so they can't take bookings. Customers will only see them once they are approved." : failure.startsWith("blocked") ? "You can't book this caregiver." : failure.startsWith("too soon") ? "This caregiver needs more notice for that time. Please choose a later time." : failure.includes("not available") ? "That caregiver isn't available at that time." : "We couldn't send your request. Please try again.");
     }
     callApi("/api/notifications/flush");
     // Caregivers with auto-accept confirm right away.
@@ -314,6 +315,7 @@ export default function Book() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
        <View style={{ backgroundColor: "#fff", borderRadius: 24, borderWidth: 1, borderColor: C.border, padding: 18 }}>
+        {uid === id ? (<View style={{ backgroundColor: "#FFF3E0", borderColor: "#F0B35A", borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 12 }}><Text style={{ color: "#8A4B00", fontWeight: "800" }}>This is your own listing</Text><Text style={{ color: "#8A4B00", marginTop: 2 }}>You can't book yourself. This is only a preview of what customers see. To test a booking, sign in with a different customer account.</Text></View>) : null}
         <Text style={{ fontSize: 26, fontWeight: "800", color: C.text }}>Book {name}</Text>
         {listings.length > 1 && !listings.some((l) => l.id === listingParam) ? (<><H t="Service" /><View style={{ flexDirection: "row", flexWrap: "wrap" }}>{listings.map((l) => <Chipbtn key={l.id} text={`${SERVICES[l.service]} · ${usdRate(Number(l.hourly_rate))}/hr`} on={l.id === listingId} onPress={() => setListingId(l.id)} />)}</View></>) : <Text style={{ color: C.muted, marginTop: 4 }}>{SERVICES[chosen.service]} · {usdRate(Number(chosen.hourly_rate))}/hr · minimum {Number(chosen.min_hours)} hr</Text>}
 
