@@ -141,16 +141,6 @@ export default function ProfileEditor() {
         <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
         {loading ? (
           <p className="mt-6 text-[#5B6B5F]">Loading...</p>
-        ) : !approved ? (
-          <div className="mt-6 grid gap-5">
-          {photoCard}
-          <div className="rounded-2xl border border-[#D9DFCB] bg-white p-6">
-            <p className="font-semibold">The rest is available once you are approved.</p>
-            <p className="mt-1 text-[#5B6B5F]">
-              We&apos;re reviewing your details. Add your profile photo above now. It is needed for approval. When you&apos;re approved you can set your price, bio, available times and how far you&apos;ll travel.
-            </p>
-          </div>
-          </div>
         ) : (
           <form onSubmit={save} className="mt-6 grid gap-5">
             {photoCard}
