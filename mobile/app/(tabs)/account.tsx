@@ -56,7 +56,7 @@ export default function Account() {
       await Updates.reloadAsync();
     } catch (e) { setUpd(`Could not check: ${e instanceof Error ? e.message : "unknown error"}`); }
   }
-  const logout = () => Alert.alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => supabase.auth.signOut() }]);
+  const logout = () => Alert.alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => supabase.auth.signOut({ scope: "local" }) }]);
   const removeAccount = () => Alert.alert(
     "Delete your account?",
     "This erases your profile, saved cards and messages. It can't be undone.",

@@ -335,7 +335,7 @@ export default function Dashboard() {
                   <button onClick={() => go("settings")} className="block w-full px-4 py-3 text-left font-semibold hover:bg-[#EEF3EE]">Settings</button>
                   <Link href="/dashboard/affiliate" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Referrals</Link>
                   <a href="/" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</a>
-                  <button onClick={async () => { await supabase.auth.signOut(); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
+                  <button onClick={async () => { await supabase.auth.signOut({ scope: "local" }); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
                 </div>
               )}
             </div>
