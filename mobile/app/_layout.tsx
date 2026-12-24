@@ -38,6 +38,15 @@ export default function Root() {
         setSession(null);
         return;
       }
+      if (data.session) {
+        // Make sure the server still accepts this login (it may have been ended on another device).
+        const chk = await supabase.auth.getUser();
+        if (chk.error && (chk.error.status === 401 || chk.error.status === 403)) {
+          await supabase.auth.signOut({ scope: "local" });
+          setSession(null);
+          return;
+        }
+      }
       setSession(data.session);
     })();
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
