@@ -5,6 +5,7 @@ import { supabase, SERVICES, Service } from "../lib/supabase";
 import { countNoun, hasCount } from "../lib/headcount";
 import { C } from "../lib/theme";
 import { Button, Field } from "./ui";
+import OptionsEditor from "./OptionsEditor";
 
 const ART: Record<string, number> = { senior: require("../assets/art-elderly.webp"), child: require("../assets/art-child.webp"), pet: require("../assets/art-pet.webp"), house: require("../assets/art-house.webp") };
 const Pill = ({ t, bg = "#F3EFE4", color = C.text }: { t: string; bg?: string; color?: string }) => <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, marginRight: 6, marginBottom: 6 }}><Text style={{ color, fontWeight: "600", fontSize: 13 }}>{t}</Text></View>;
@@ -104,6 +105,7 @@ export default function ListingEditor({ l, onChanged, canRemove, status }: { l: 
         <Field label="Extra charge per additional one ($/hr)" value={extra} onChangeText={setExtra} keyboardType="decimal-pad" />
         <Field label="Most you can take at a time (blank = no limit)" value={maxc} onChangeText={setMaxc} keyboardType="number-pad" />
       </>) : null}
+      <OptionsEditor listingId={l.id} service={l.service} />
       <Text style={{ fontWeight: "600", color: C.text, marginBottom: 6 }}>Auto-accept for this service</Text>
       <View style={{ gap: 6, marginBottom: 12 }}>
         {opts.map((o) => (

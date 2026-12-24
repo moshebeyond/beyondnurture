@@ -1,4 +1,5 @@
 import PrivateOfferSheet from "../../components/PrivateOfferSheet";
+import SentOffers from "../../components/SentOffers";
 import { ReactNode, useCallback, useState } from "react";
 import { Alert, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -247,6 +248,7 @@ export default function Bookings() {
             </Card>
           ))}
         </>) : null}
+        {uid ? <SentOffers uid={uid} /> : null}
         {!loading && rows.length === 0 && offers.length === 0 ? <Empty text="No bookings yet. Find a caregiver and send your first request." /> : null}
         {upcoming.length ? (<><H t="Upcoming" />{upcoming.map(card)}</>) : rows.length ? (<><H t="Upcoming" /><Text style={{ color: C.muted }}>Nothing coming up.</Text></>) : null}
         {past.length ? (<><H t="Past" />{past.map(card)}</>) : null}

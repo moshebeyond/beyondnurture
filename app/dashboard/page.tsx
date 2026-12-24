@@ -5,6 +5,7 @@ import { countNoun, hasCount } from "@/lib/headcount";
 import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import { PrivateOfferButton } from "@/components/PrivateOfferButton";
+import { SentOffers } from "@/components/SentOffers";
 import MediaManager from "@/components/MediaManager";
 import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
@@ -673,6 +674,7 @@ export default function Dashboard() {
             )}
 
             {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
+            {view === "caregiver" && isProvider && (!giver || tab === "requests") && uid ? <SentOffers uid={uid} /> : null}
             {([
               { asProv: true, title: "Booking requests", empty: "No requests yet. Customers will appear here once your listing is approved." },
               { asProv: false, title: "Your bookings", empty: "No bookings yet. Find a caregiver and send your first request." },
