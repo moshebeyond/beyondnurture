@@ -51,6 +51,17 @@ const Amounts = ({ values, tip, setTip }: { values: string[]; tip: string; setTi
   </View>
 );
 
+
+// Compact buttons like the website's booking cards.
+const Btn = ({ title, kind, onPress, busy, disabled }: { title: string; kind?: "line" | "danger"; onPress: () => void; busy?: boolean; disabled?: boolean }) => {
+  const solid = !kind;
+  const col = kind === "danger" ? "#B4421A" : C.green;
+  return (
+    <Pressable onPress={onPress} disabled={disabled || busy} style={{ borderRadius: 999, paddingHorizontal: 18, paddingVertical: 11, borderWidth: 1, borderColor: solid ? C.green : col, backgroundColor: solid ? C.green : "#fff", opacity: disabled || busy ? 0.5 : 1 }}>
+      <Text style={{ color: solid ? "#fff" : col, fontWeight: "700", fontSize: 15 }}>{busy ? "…" : title}</Text>
+    </Pressable>
+  );
+};
 export default function Bookings() {
   const router = useRouter();
   const [uid, setUid] = useState("");
@@ -181,32 +192,31 @@ export default function Bookings() {
         {b.options?.length ? <Text style={{ color: C.text, marginTop: 4 }}>{b.options.map((o) => o.label).join(", ")}</Text> : null}
         {b.series_total && b.series_total > 1 ? <Text style={{ color: C.green, fontWeight: "600", marginTop: 4 }}>Recurring: visit {b.series_index} of {b.series_total}</Text> : null}
         {b.notes ? <Text style={{ color: C.muted, marginTop: 4 }}>“{b.notes}”</Text> : null}
-        <View style={{ gap: 8, marginTop: 12 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 12 }}>
           {mine && status === "requested" ? (<>
-            <Button title="Accept" onPress={() => act(b.id, "accept")} busy={busy} />
-            <Button title="Decline" kind="line" onPress={() => sure("Decline this request?", "The customer will be told.", () => decline(b.id))} disabled={busy} />
+            <Btn title="Accept" onPress={() => act(b.id, "accept")} busy={busy} />
+            <Btn title="Decline" kind="line" onPress={() => sure("Decline this request?", "The customer will be told.", () => decline(b.id))} disabled={busy} />
           </>) : null}
-          {mine && status !== "expired" && !(status === "requested" && started) ? <Button title="Make a private offer" kind="line" onPress={() => setOfferFor(b)} /> : null}
-          {mine && status !== "expired" && !(status === "requested" && started) ? <Button title="Make a private offer" kind="line" onPress={() => setOfferFor(b)} /> : null}
-          {mine && status === "confirmed" ? <Button title="Cancel booking" kind="danger" onPress={() => sure("Cancel this booking?", "The customer will be refunded in full, and the cancellation will show on your public profile.", () => act(b.id, "cancel"))} disabled={busy} /> : null}
+          {mine && status !== "expired" && !(status === "requested" && started) ? <Btn title="Make a private offer" kind="line" onPress={() => setOfferFor(b)} /> : null}
+          {mine && status === "confirmed" ? <Btn title="Cancel booking" kind="danger" onPress={() => sure("Cancel this booking?", "The customer will be refunded in full, and the cancellation will show on your public profile.", () => act(b.id, "cancel"))} disabled={busy} /> : null}
 
-          {!mine && status === "requested" ? <Button title="Cancel request" kind="line" onPress={() => sure("Cancel this request?", "You have not been charged.", () => decline(b.id))} disabled={busy} /> : null}
-          {!mine && expired ? <Text style={{ color: C.muted }}>The start time passed before the caregiver answered. This request has closed and you were not charged.</Text> : null}
+          {!mine && status === "requested" ? <Btn title="Cancel request" kind="line" onPress={() => sure("Cancel this request?", "You have not been charged.", () => decline(b.id))} disabled={busy} /> : null}
+          {!mine && expired ? <Text style={{ color: C.muted, width: "100%" }}>The start time passed before the caregiver answered. This request has closed and you were not charged.</Text> : null}
           {!mine && status === "confirmed" ? (<>
-            {started ? <Button title="Mark job complete" onPress={() => open("complete", b)} /> : null}
-            {cancelOpen ? <Button title="Cancel booking" kind="line" onPress={() => sure("Cancel this booking?", "You will be refunded.", () => act(b.id, "cancel"))} disabled={busy} /> : !started ? <Text style={{ color: C.muted }}>Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</Text> : null}
-            {b.payment_status === "paid" && start + b.hours * 3600_000 > Date.now() ? <Button title="Add hours" kind="line" onPress={() => open("hours", b)} /> : null}
+            {started ? <Btn title="Mark job complete" onPress={() => open("complete", b)} /> : null}
+            {cancelOpen ? <Btn title="Cancel booking" kind="line" onPress={() => sure("Cancel this booking?", "You will be refunded.", () => act(b.id, "cancel"))} disabled={busy} /> : !started ? <Text style={{ color: C.muted, width: "100%" }}>Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</Text> : null}
+            {b.payment_status === "paid" && start + b.hours * 3600_000 > Date.now() ? <Btn title="Add hours" kind="line" onPress={() => open("hours", b)} /> : null}
           </>) : null}
-          {!mine && status === "completed" && !b.tip_cents && b.payment_status !== "refunded" ? <Button title="Add a tip" kind="line" onPress={() => open("tip", b)} /> : null}
+          {!mine && status === "completed" && !b.tip_cents && b.payment_status !== "refunded" ? <Btn title="Add a tip" kind="line" onPress={() => open("tip", b)} /> : null}
           {!mine && status === "completed" && b.tip_cents ? <Text style={{ color: C.green, fontWeight: "600" }}>Tip sent: {money(b.tip_cents)}</Text> : null}
-          {!mine && status === "completed" && !reviewed.has(b.id) ? <Button title="Leave a review" onPress={() => open("review", b)} /> : null}
+          {!mine && status === "completed" && !reviewed.has(b.id) ? <Btn title="Leave a review" onPress={() => open("review", b)} /> : null}
           {!mine && status === "completed" && reviewed.has(b.id) ? <Text style={{ color: C.green, fontWeight: "600" }}>Review sent. Thank you.</Text> : null}
-          {!mine && (status === "completed" || status === "cancelled" || status === "expired" || expired) ? <Button title="Book again" kind="line" onPress={() => router.push({ pathname: "/book/[id]", params: { id: b.provider_id, ...(b.listing_id ? { listing: b.listing_id } : {}) } })} /> : null}
+          {!mine && (status === "completed" || status === "cancelled" || status === "expired" || expired) ? <Btn title="Book again" kind="line" onPress={() => router.push({ pathname: "/book/[id]", params: { id: b.provider_id, ...(b.listing_id ? { listing: b.listing_id } : {}) } })} /> : null}
           {!mine && b.payout_hold ? <Chip text="Problem reported: payment paused while we review" bg={C.amberBg} color={C.amberText} /> : null}
-          {!mine && !b.payout_hold && (status === "completed" || (status === "confirmed" && started)) && b.payment_status === "paid" ? <Button title="Report a problem" kind="line" onPress={() => open("problem", b)} /> : null}
+          {!mine && !b.payout_hold && (status === "completed" || (status === "confirmed" && started)) && b.payment_status === "paid" ? <Btn title="Report a problem" kind="line" onPress={() => open("problem", b)} /> : null}
           {!mine ? (
-            <View style={{ flexDirection: "row", justifyContent: "center", gap: 24 }}>
-              <Pressable onPress={() => open("report", b)}><Text style={{ color: "#B4421A", fontWeight: "600", textDecorationLine: "underline" }}>Report {name}</Text></Pressable>
+            <View style={{ flexDirection: "row", gap: 16 }}>
+              <Pressable onPress={() => open("report", b)}><Text style={{ color: "#B4421A", fontWeight: "600", textDecorationLine: "underline" }}>Report</Text></Pressable>
               <Pressable onPress={() => block(b)}><Text style={{ color: C.muted, fontWeight: "600", textDecorationLine: "underline" }}>Block</Text></Pressable>
             </View>
           ) : null}
