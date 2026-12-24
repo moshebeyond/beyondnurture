@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
@@ -44,7 +44,7 @@ export default function TabsLayout() {
       headerStyle: { backgroundColor: C.bg }, headerShadowVisible: false,
       headerTitleStyle: { color: C.green, fontFamily: SERIF, fontSize: 24 }, headerTitleAlign: "left", headerRight: bell,
     }}>
-      <Tabs.Screen name="index" options={{ title: "Nurtche", tabBarLabel: "Home", tabBarIcon: icon("home-outline") }} />
+      <Tabs.Screen name="index" options={{ title: "Nurtche", headerTitle: () => (<View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Image source={require("../../assets/logo-mark.png")} style={{ width: 34, height: 34, borderRadius: 8 }} /><Text style={{ color: C.green, fontFamily: SERIF, fontSize: 24 }}>Nurtche</Text></View>), tabBarLabel: "Home", tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="work" options={{ title: "My work", href: caregiver ? undefined : null, tabBarIcon: icon("briefcase-outline") }} />
       <Tabs.Screen name="bookings" options={{ title: "My bookings", tabBarLabel: "Bookings", tabBarIcon: icon("calendar-outline") }} />
       <Tabs.Screen name="messages" options={{ title: "Messages", tabBarIcon: icon("chatbubble-ellipses-outline") }} />

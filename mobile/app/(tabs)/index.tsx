@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { supabase, SERVICES, Service } from "../../lib/supabase";
 import { C, SERIF } from "../../lib/theme";
 import { Card, Chip, Empty, Field } from "../../components/ui";
+import { Ionicons } from "@expo/vector-icons";
 import { reliability, cancelRate } from "../../lib/reliability";
 
-const CARDS: { key: Service; art: number }[] = [
-  { key: "senior", art: require("../../assets/art-elderly.webp") },
-  { key: "child", art: require("../../assets/art-child.webp") },
-  { key: "pet", art: require("../../assets/art-pet.webp") },
-  { key: "house", art: require("../../assets/art-house.webp") },
+const CARDS: { key: Service; art: number; name: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
+  { key: "senior", art: require("../../assets/art-elderly.webp"), name: "Senior Assistance", icon: "heart-outline" },
+  { key: "child", art: require("../../assets/art-child.webp"), name: "Babysitting", icon: "person-outline" },
+  { key: "pet", art: require("../../assets/art-pet.webp"), name: "Pet Sitting", icon: "paw-outline" },
+  { key: "house", art: require("../../assets/art-house.webp"), name: "Housekeeping", icon: "home-outline" },
 ];
 type Row = { id: string; listing_id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; provider: { id: string; display_name: string; city: string | null; photo_url: string | null; background_cleared: boolean | null; status: string; lat: number | null; lng: number | null; travel_radius_miles: number | null } };
 const miles = (aLat: number, aLng: number, bLat: number, bLng: number) => {
@@ -23,6 +24,9 @@ type Stats = { provider_id: string; review_count: number | null; avg_rating: num
 
 export default function FindCare() {
   const router = useRouter();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const wide = winW >= 700 && winW > winH; // tablet on its side: four cards in one row
+  const big = winW >= 600;
   const [rows, setRows] = useState<Row[]>([]);
   const [stats, setStats] = useState<Record<string, Stats>>({});
   const [service, setService] = useState<Service | null>(null);
@@ -95,21 +99,25 @@ export default function FindCare() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {service === null ? (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-          <Text style={{ fontSize: 13, fontWeight: "700", letterSpacing: 2.5, color: "#E0662F" }}>NURTCHE</Text>
-          <Text style={{ fontFamily: SERIF, fontSize: 30, color: C.green, marginTop: 4, marginBottom: 14 }}>Choose the service you need now</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+        <View style={{ flex: 1, padding: big ? 24 : 14, paddingTop: 4, maxWidth: 1400, width: "100%", alignSelf: "center" }}>
+          <Text style={{ fontFamily: SERIF, fontSize: big ? 36 : 26, lineHeight: big ? 42 : 31, color: C.green, textAlign: "center", marginBottom: big ? 18 : 12 }}>Choose the service you need now</Text>
+          <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignContent: "stretch" }}>
             {CARDS.map((c) => (
-              <Pressable key={c.key} onPress={() => setService(c.key)} style={{ width: "48.5%", marginBottom: 12, borderRadius: 22, borderWidth: 2, borderColor: "rgba(255,155,107,0.6)", backgroundColor: "#fff", padding: 8 }}>
-                <View style={{ height: 120, borderRadius: 14, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", padding: 6 }}>
+              <Pressable key={c.key} onPress={() => setService(c.key)} accessibilityLabel={`Find caregivers for ${c.name}`} style={{ width: wide ? "24%" : "48.5%", height: wide ? "100%" : "48.5%", borderRadius: 24, borderWidth: 2, borderColor: "rgba(255,155,107,0.6)", backgroundColor: "#fff", padding: 8, shadowColor: "#8A3C14", shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 }}>
+                <View style={{ flex: 1, borderRadius: 16, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", padding: 6 }}>
                   <Image source={c.art} style={{ width: "100%", height: "100%" }} contentFit="contain" />
                 </View>
-                <Text style={{ fontSize: 17, fontWeight: "800", color: C.green, textAlign: "center", marginTop: 10 }}>{SERVICES[c.key]}</Text>
-                <View style={{ marginTop: 8, backgroundColor: "#E0662F", borderRadius: 999, paddingVertical: 9, alignItems: "center" }}><Text style={{ color: "#fff", fontWeight: "700" }}>Choose →</Text></View>
+                <View style={{ alignItems: "center", marginTop: big ? -28 : -22 }}>
+                  <View style={{ width: big ? 56 : 44, height: big ? 56 : 44, borderRadius: 28, borderWidth: 3, borderColor: "#fff", backgroundColor: "#F6E3D8", alignItems: "center", justifyContent: "center" }}>
+                    <Ionicons name={c.icon} size={big ? 28 : 22} color={C.green} />
+                  </View>
+                  <Text style={{ fontFamily: SERIF, fontSize: big ? 26 : 17, color: C.green, marginTop: 2 }}>{c.name}</Text>
+                </View>
+                <View style={{ marginTop: 6, backgroundColor: "#E0662F", borderRadius: 999, paddingVertical: big ? 14 : 10, alignItems: "center" }}><Text style={{ color: "#fff", fontWeight: "700", fontSize: big ? 19 : 15 }}>Choose →</Text></View>
               </Pressable>
             ))}
           </View>
-        </ScrollView>
+        </View>
       ) : (<>
       <View style={{ padding: 16, paddingBottom: 4 }}>
         <Pressable onPress={() => setService(null)} style={{ marginBottom: 10 }}><Text style={{ color: C.green, fontWeight: "700" }}>← All services</Text></Pressable>
@@ -118,7 +126,7 @@ export default function FindCare() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {CARDS.map((c) => (
             <Pressable key={c.key} onPress={() => setService(c.key)} style={{ marginRight: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: service === c.key ? C.green : "#fff", borderWidth: 1, borderColor: service === c.key ? C.green : C.border }}>
-              <Text style={{ color: service === c.key ? "#fff" : C.text, fontWeight: "600" }}>{SERVICES[c.key]}</Text>
+              <Text style={{ color: service === c.key ? "#fff" : C.text, fontWeight: "600" }}>{c.name}</Text>
             </Pressable>
           ))}
         </ScrollView>
