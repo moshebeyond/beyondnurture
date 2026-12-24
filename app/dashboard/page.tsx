@@ -6,6 +6,8 @@ import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import { SentOffers } from "@/components/SentOffers";
+import OptionPicker, { type OptDraft } from "@/components/OptionPicker";
+import { SERVICE_CATEGORIES } from "@/lib/options";
 import MediaManager from "@/components/MediaManager";
 import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
@@ -117,6 +119,8 @@ export default function Dashboard() {
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menu, closeMenu);
   const [wiz, setWiz] = useState<number | null>(null);
+  const [lopts, setLopts] = useState<OptDraft>({});
+  const hasOpts = !!lsvc && (SERVICE_CATEGORIES[lsvc] ?? []).length > 0;
   const [lmiles, setLmiles] = useState("10");
   const [lmin, setLmin] = useState("1");
   const [lnotice, setLnotice] = useState("1");
@@ -165,6 +169,12 @@ export default function Dashboard() {
     if (e) return setLmsg(e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
     const m = Number(lmiles);
     if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m, min_hours: Number(lmin) || 1, min_notice_hours: Number(lnotice) }).eq("provider_id", uid).eq("service", lsvc);
+    if (hasOpts) {
+      const { data: nl } = await supabase.from("provider_listings").select("id").eq("provider_id", uid).eq("service", lsvc).maybeSingle();
+      const rows = Object.entries(lopts).flatMap(([category, list]) => list.map((o) => ({ listing_id: nl?.id, category, label: o.label, extra_hourly: Math.max(0, Math.min(200, Number(o.extra) || 0)) })));
+      if (nl?.id && rows.length) await supabase.from("listing_options").insert(rows);
+    }
+    setLopts({});
     setLsvc(""); setLrate(""); setLbio(""); setLmiles(String(provider?.travel_radius_miles ?? 10)); setLmin("1"); setLnotice("1"); setWiz(null);
     setLmsg("Your listing is created.");
     await loadListings(uid);
@@ -401,8 +411,8 @@ export default function Dashboard() {
                 </div>
                 {wiz !== null && (
                   <div className="mt-5 rounded-3xl border border-[#BFD3C7] bg-white p-6">
-                    <p className="text-sm font-semibold uppercase tracking-widest text-[#107C65]">Step {wiz + 1} of 6</p>
-                    <div className="mt-2 h-1.5 rounded-full bg-[#E3EDE6]"><div className="h-1.5 rounded-full bg-[#107C65] transition-all" style={{ width: `${((wiz + 1) / 6) * 100}%` }} /></div>
+                    <p className="text-sm font-semibold uppercase tracking-widest text-[#107C65]">Step {wiz === 6 && !hasOpts ? 6 : wiz + 1} of {hasOpts ? 7 : 6}</p>
+                    <div className="mt-2 h-1.5 rounded-full bg-[#E3EDE6]"><div className="h-1.5 rounded-full bg-[#107C65] transition-all" style={{ width: `${((wiz === 6 && !hasOpts ? 6 : wiz + 1) / (hasOpts ? 7 : 6)) * 100}%` }} /></div>
                     {wiz === 0 && (
                       <>
                         <h3 className="font-display mt-5 text-3xl">What service will you offer?</h3>
@@ -454,7 +464,14 @@ export default function Dashboard() {
                         <p className="mt-2 text-sm text-[#5B6B5F]">Measured from your ZIP code. You can change it any time.</p>
                       </>
                     )}
-                    {wiz === 5 && (
+                    {wiz === 5 && hasOpts && (
+                      <>
+                        <h3 className="font-display mt-5 text-3xl">What do you offer?</h3>
+                        <p className="mt-2 text-sm text-[#5B6B5F]">Tap to add. The amount is an extra charge per hour on top of your hourly rate ($0 means no extra charge). Customers pick from these when they book. You can change them any time.</p>
+                        {lsvc && <OptionPicker service={lsvc} value={lopts} onChange={setLopts} />}
+                      </>
+                    )}
+                    {wiz === 6 && (
                       <>
                         <h3 className="font-display mt-5 text-3xl">Looks good?</h3>
                         <div className="mt-4 rounded-2xl bg-[#F3EFE4] p-4">
@@ -465,14 +482,14 @@ export default function Dashboard() {
                     )}
                     {lmsg && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{lmsg}</p>}
                     <div className="mt-6 flex gap-3">
-                      <button onClick={() => { setLmsg(""); if (wiz === 0) setWiz(null); else setWiz(wiz - 1); }} className="rounded-full border border-[#107C65] px-6 py-3 font-semibold text-[#107C65]">{wiz === 0 ? "Cancel" : "Back"}</button>
-                      {wiz < 5 ? (
+                      <button onClick={() => { setLmsg(""); if (wiz === 0) setWiz(null); else setWiz(wiz === 6 && !hasOpts ? 4 : wiz - 1); }} className="rounded-full border border-[#107C65] px-6 py-3 font-semibold text-[#107C65]">{wiz === 0 ? "Cancel" : "Back"}</button>
+                      {wiz < 6 ? (
                         <button onClick={() => {
                           setLmsg("");
                           if (wiz === 0 && !lsvc) return setLmsg("Choose a service to continue.");
                           if (wiz === 1 && !(Number(lrate) >= 5 && Number(lrate) <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
                           if (wiz === 4 && !(Number(lmiles) >= 1 && Number(lmiles) <= 100)) return setLmsg("Enter a distance between 1 and 100 miles.");
-                          setWiz(wiz + 1);
+                          setWiz(wiz === 4 && !hasOpts ? 6 : wiz + 1);
                         }} className="rounded-full bg-[#107C65] px-8 py-3 font-semibold text-white">Next</button>
                       ) : (
                         <button disabled={lbusy} onClick={addListing} className="rounded-full bg-[#E0662F] px-8 py-3 font-semibold text-white disabled:opacity-60">{lbusy ? "Creating..." : "Create listing"}</button>

@@ -1,3 +1,4 @@
+import OptionPicker, { OptDraft } from "../../components/OptionPicker";
 import { useCallback, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
@@ -27,6 +28,7 @@ export default function Work() {
   const router = useRouter();
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [showAdd, setShowAdd] = useState(false);
+  const [newOpts, setNewOpts] = useState<OptDraft>({});
   const [tab, setTab] = useState<"overview" | "listings" | "settings">(tabParam === "listings" || tabParam === "settings" ? tabParam : "overview");
   const [counts, setCounts] = useState({ req: 0, up: 0, done: 0 });
   const [uid, setUid] = useState("");
@@ -132,6 +134,10 @@ export default function Work() {
     if (!(rate >= 5 && rate <= 500)) return setErr("Enter an hourly rate between $5 and $500.");
     const { error } = await supabase.rpc("add_listing", { p_service: newSvc, p_rate: rate, p_bio: null });
     if (error) return setErr(error.message.includes("already") ? "You already offer that service." : "Could not add the service.");
+    const { data: nl } = await supabase.from("provider_listings").select("id").eq("provider_id", uid).eq("service", newSvc).maybeSingle();
+    const orows = Object.entries(newOpts).flatMap(([category, list]) => list.map((o) => ({ listing_id: nl?.id, category, label: o.label, extra_hourly: Math.max(0, Math.min(200, Number(o.extra) || 0)) })));
+    if (nl?.id && orows.length) await supabase.from("listing_options").insert(orows);
+    setNewOpts({});
     setNewSvc(""); setNewRate(""); setMsg("Service added. Set its details below."); loadListings(uid);
   }
   async function startCheck() {
@@ -246,10 +252,11 @@ export default function Work() {
           <Text style={{ fontWeight: "700", color: C.text, marginBottom: 8 }}>Add a service</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
             {(Object.keys(SERVICES) as Service[]).filter((k) => !have.has(k)).map((k) => (
-              <Pressable key={k} onPress={() => setNewSvc(k)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: newSvc === k ? C.green : C.border, backgroundColor: newSvc === k ? C.green : "#fff" }}><Text style={{ color: newSvc === k ? "#fff" : C.text, fontWeight: "600" }}>{SERVICES[k]}</Text></Pressable>
+              <Pressable key={k} onPress={() => { setNewSvc(k); setNewOpts({}); }} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: newSvc === k ? C.green : C.border, backgroundColor: newSvc === k ? C.green : "#fff" }}><Text style={{ color: newSvc === k ? "#fff" : C.text, fontWeight: "600" }}>{SERVICES[k]}</Text></Pressable>
             ))}
           </View>
           <Field label="Hourly rate ($)" value={newRate} onChangeText={setNewRate} keyboardType="decimal-pad" />
+          {newSvc ? <OptionPicker key={newSvc} service={newSvc} value={newOpts} onChange={setNewOpts} /> : null}
           <Button title="Add service" kind="line" onPress={addService} />
         </Card>
 
