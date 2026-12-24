@@ -113,22 +113,8 @@ export default function ProfileEditor() {
 
   const approved = status === "approved";
 
-  return (
-    <CaregiverShell active="settings">
-      <section className="max-w-2xl">
-        <Link href="/dashboard?view=caregiver&tab=settings" className="text-sm font-semibold text-[#107C65] underline">Back to settings</Link>
-        <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
-        {loading ? (
-          <p className="mt-6 text-[#5B6B5F]">Loading...</p>
-        ) : !approved ? (
-          <div className="mt-6 rounded-2xl border border-[#D9DFCB] bg-white p-6">
-            <p className="font-semibold">Available once you are approved.</p>
-            <p className="mt-1 text-[#5B6B5F]">
-              We&apos;re reviewing your details. When you&apos;re approved you can set your price, photo, bio, available times and how far you&apos;ll travel.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={save} className="mt-6 grid gap-5">
+  const photoCard = (
+    <div className="grid gap-2">
             <div className="flex min-w-0 items-center gap-4 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:p-5">
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -143,6 +129,31 @@ export default function ProfileEditor() {
                 <span className="break-words text-xs font-normal text-[#5B6B5F]">Any photo works. We crop it to a square. A clear face photo works best.</span>
               </label>
             </div>
+    {error && <p role="alert" className="text-red-700">{error}</p>}
+    {msg && <p role="status" className="font-semibold text-[#107C65]">{msg}</p>}
+    </div>
+  );
+
+  return (
+    <CaregiverShell active="settings">
+      <section className="max-w-2xl">
+        <Link href="/dashboard?view=caregiver&tab=settings" className="text-sm font-semibold text-[#107C65] underline">Back to settings</Link>
+        <h1 className="mt-2 text-4xl font-extrabold">Your profile</h1>
+        {loading ? (
+          <p className="mt-6 text-[#5B6B5F]">Loading...</p>
+        ) : !approved ? (
+          <div className="mt-6 grid gap-5">
+          {photoCard}
+          <div className="rounded-2xl border border-[#D9DFCB] bg-white p-6">
+            <p className="font-semibold">The rest is available once you are approved.</p>
+            <p className="mt-1 text-[#5B6B5F]">
+              We&apos;re reviewing your details. Add your profile photo above now. It is needed for approval. When you&apos;re approved you can set your price, bio, available times and how far you&apos;ll travel.
+            </p>
+          </div>
+          </div>
+        ) : (
+          <form onSubmit={save} className="mt-6 grid gap-5">
+            {photoCard}
 
             <label className="grid gap-1 font-semibold">Name shown to customers
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
@@ -168,8 +179,6 @@ export default function ProfileEditor() {
               <TimeOffEditor providerId={uid} listingId={null} />
             </div>
 
-            {error && <p role="alert" className="text-red-700">{error}</p>}
-            {msg && <p role="status" className="font-semibold text-[#107C65]">{msg}</p>}
             <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? "Saving..." : "Save profile"}
             </button>
