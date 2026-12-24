@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useEvent } from "expo";
+import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { Image } from "expo-image";
@@ -15,7 +17,22 @@ const REASONS = ["Felt unsafe", "Harassment or inappropriate messages", "No-show
 
 function Intro({ url }: { url: string }) {
   const player = useVideoPlayer(url, (pl) => { pl.loop = false; });
-  return <VideoView player={player} style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 320, borderRadius: 16, backgroundColor: "#000", marginTop: 10 }} nativeControls contentFit="contain" allowsPictureInPicture={false} />;
+  const ref = useRef<VideoView>(null);
+  const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
+  const [muted, setMuted] = useState(false);
+  // Our own small controls, so nothing covers the picture while it plays.
+  return (
+    <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 320, alignSelf: "center", borderRadius: 16, backgroundColor: "#000", marginTop: 10, overflow: "hidden" }}>
+      <VideoView ref={ref} player={player} style={{ width: "100%", height: "100%" }} nativeControls={false} contentFit="contain" allowsPictureInPicture={false} />
+      <Pressable onPress={() => (isPlaying ? player.pause() : player.play())} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }} accessibilityLabel={isPlaying ? "Pause video" : "Play video"}>
+        {!isPlaying ? <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}><Ionicons name="play" size={34} color="#fff" style={{ marginLeft: 4 }} /></View> : null}
+      </Pressable>
+      <View style={{ position: "absolute", right: 8, bottom: 8, flexDirection: "row", gap: 8 }}>
+        <Pressable onPress={() => { player.muted = !muted; setMuted(!muted); }} hitSlop={8} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}><Ionicons name={muted ? "volume-mute" : "volume-high"} size={18} color="#fff" /></Pressable>
+        <Pressable onPress={() => ref.current?.enterFullscreen()} hitSlop={8} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}><Ionicons name="expand" size={18} color="#fff" /></Pressable>
+      </View>
+    </View>
+  );
 }
 
 type Provider = { id: string; display_name: string; city: string | null; photo_url: string | null; cancel_hours: number; background_cleared: boolean | null; travel_radius_miles: number | null };
