@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       const up = await admin.from("stripe_accounts").upsert({ user_id: user.id, stripe_customer_id: customerId, updated_at: new Date().toISOString() });
       if (up.error) return Response.json({ error: "Could not save your payment setup. Please try again." }, { status: 500 });
     }
-    const si = await stripe.setupIntents.create({ customer: customerId, usage: "off_session", ...({ payment_method_types: ["card"] } as object) });
+    const si = await stripe.setupIntents.create({ customer: customerId, usage: "off_session", automatic_payment_methods: { enabled: true }, ...({ excluded_payment_method_types: ["link"] } as object) });
     return Response.json({ client_secret: si.client_secret });
   } catch (e) {
     console.error(e);
