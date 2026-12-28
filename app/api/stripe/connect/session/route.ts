@@ -40,7 +40,7 @@ async function handle(req: Request) {
       },
       capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
       metadata: { user_id: user.id, setup: "inside" },
-    });
+    }, { idempotencyKey: `nurtche-connect-v1-${user.id}` });
     accountId = acct.id;
     const up = await admin.from("stripe_accounts").upsert({ user_id: user.id, connect_account_id: accountId, updated_at: new Date().toISOString() });
     if (up.error) {
