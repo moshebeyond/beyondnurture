@@ -24,8 +24,7 @@ async function handle(req: Request) {
   // is set up inside Nurtche. A finished account is always kept.
   if (accountId) {
     const old = await stripe.accounts.retrieve(accountId);
-    const insideNurtche = old.controller?.stripe_dashboard?.type === "none";
-    if (!insideNurtche && !old.details_submitted) accountId = null;
+    if (!old.details_submitted && old.metadata?.setup !== "inside") accountId = null;
   }
 
   if (!accountId) {
@@ -34,13 +33,13 @@ async function handle(req: Request) {
       email: user.email ?? undefined,
       business_type: "individual",
       controller: {
-        stripe_dashboard: { type: "none" },
+        stripe_dashboard: { type: "express" },
         fees: { payer: "application" },
         losses: { payments: "application" },
         requirement_collection: "stripe",
       },
       capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-      metadata: { user_id: user.id },
+      metadata: { user_id: user.id, setup: "inside" },
     });
     accountId = acct.id;
     const up = await admin.from("stripe_accounts").upsert({ user_id: user.id, connect_account_id: accountId, updated_at: new Date().toISOString() });
