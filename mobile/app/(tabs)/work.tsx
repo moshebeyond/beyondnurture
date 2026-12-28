@@ -80,14 +80,9 @@ export default function Work() {
     })();
   }, [loadListings]));
 
-  async function setupPayouts() {
-    setErr(""); setBusy("pay");
-    const r = await callApi<{ url?: string }>("/api/stripe/connect");
-    setBusy("");
-    if (!r.ok || !r.data.url) return setErr(r.data.error ?? "Could not open the secure payment page. Please try again.");
-    await WebBrowser.openBrowserAsync(r.data.url);
-    const s = await callApi<Pay>("/api/stripe/sync");
-    if (s.ok) setPay(s.data as Pay);
+  function setupPayouts() {
+    setErr("");
+    router.push("/payout-setup");
   }
   async function toggleAuto(v: boolean) {
     setP((x) => (x ? { ...x, auto_accept: v } : x));
