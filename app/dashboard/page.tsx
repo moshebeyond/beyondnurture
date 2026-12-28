@@ -680,7 +680,7 @@ export default function Dashboard() {
                     ) : pay?.payoutsEnabled ? (
                       <><p className="text-sm font-semibold text-[#107C65]">Set up. You are paid after each completed job.</p><span /></>
                     ) : (
-                      <><p className="text-sm text-[#5B6B5F]">{pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account. About 5 minutes."}</p><button disabled={payBusy} onClick={() => openStripe("/api/stripe/connect")} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{pay?.hasConnect ? "Continue" : "Set up payouts"}</button></>
+                      <><p className="text-sm text-[#5B6B5F]">{pay?.hasConnect ? "Finish your bank details to start accepting bookings." : "Add your bank account. About 5 minutes."}</p><button disabled={payBusy} onClick={() => router.push("/payouts/setup")} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{pay?.hasConnect ? "Continue" : "Set up payouts"}</button></>
                     )}
                   </div>
                 </div>
