@@ -22,9 +22,15 @@ async function handle(req: Request) {
 
   // An older account made with Stripe's own dashboard login that was never finished is replaced by one that
   // is set up inside Nurtche. A finished account is always kept.
+  const profile = {
+    mcc: "7299",
+    url: "https://nurtche.com",
+    product_description: "Independent caregiver offering senior assistance, babysitting, pet sitting or housekeeping through the Nurtche marketplace.",
+  };
   if (accountId) {
     const old = await stripe.accounts.retrieve(accountId);
     if (!old.details_submitted && old.metadata?.setup !== "inside") accountId = null;
+    else if (!old.details_submitted) await stripe.accounts.update(accountId, { business_profile: profile });
   }
 
   if (!accountId) {
@@ -32,6 +38,7 @@ async function handle(req: Request) {
       country: "US",
       email: user.email ?? undefined,
       business_type: "individual",
+      business_profile: profile,
       controller: {
         stripe_dashboard: { type: "express" },
         fees: { payer: "application" },
