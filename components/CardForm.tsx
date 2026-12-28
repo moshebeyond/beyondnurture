@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { Elements, CardElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { callApi } from "@/lib/api";
 
 const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
@@ -48,13 +48,13 @@ export default function CardForm({ onSaved = () => {}, onCancel, label = "Save c
   if (err) return <p role="alert" className="text-red-700">{err}</p>;
   if (!secret) return <p className="text-[#5B6B5F]">Loading secure card form...</p>;
   return (
-    <Elements stripe={stripePromise} options={options}>
-      <Inner onSaved={onSaved} onCancel={onCancel} label={label} booking={booking} />
+    <Elements stripe={stripePromise} options={{ fonts: options.fonts }}>
+      <Inner secret={secret} onSaved={onSaved} onCancel={onCancel} label={label} booking={booking} />
     </Elements>
   );
 }
 
-function Inner({ onSaved, onCancel, label, booking }: { onSaved: (c: SavedCard | null) => void; onCancel?: () => void; label: string; booking?: { onPick: (c: ChosenCard, keep: boolean) => void; busy?: boolean } }) {
+function Inner({ secret, onSaved, onCancel, label, booking }: { secret: string; onSaved: (c: SavedCard | null) => void; onCancel?: () => void; label: string; booking?: { onPick: (c: ChosenCard, keep: boolean) => void; busy?: boolean } }) {
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -65,7 +65,9 @@ function Inner({ onSaved, onCancel, label, booking }: { onSaved: (c: SavedCard |
     if (!stripe || !elements) return;
     setBusy(true);
     setErr("");
-    const { error, setupIntent } = await stripe.confirmSetup({ elements, redirect: "if_required" });
+    const card = elements.getElement(CardElement);
+    if (!card) { setBusy(false); return; }
+    const { error, setupIntent } = await stripe.confirmCardSetup(secret, { payment_method: { card } });
     if (error || !setupIntent) {
       setErr(error?.message ?? "Could not save the card.");
       setBusy(false);
@@ -84,7 +86,7 @@ function Inner({ onSaved, onCancel, label, booking }: { onSaved: (c: SavedCard |
 
   return (
     <div className="grid gap-3">
-      <PaymentElement options={{ layout: "tabs" }} />
+      <div className="rounded-xl border border-[#D9DFCB] bg-white px-3.5 py-3.5"><CardElement options={{ hidePostalCode: false, style: { base: { fontFamily: "DM Sans, system-ui, sans-serif", fontSize: "16px", color: "#26332B", "::placeholder": { color: "#8A968C" } }, invalid: { color: "#B4421A" } } }} /></div>
       {err && <p role="alert" className="text-sm font-semibold text-red-700">{err}</p>}
       {booking ? (
         <div className="grid gap-3">
