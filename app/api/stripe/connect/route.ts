@@ -21,7 +21,6 @@ async function handle(req: Request) {
   if (!accountId) {
     try {
       const acct = await stripe.v2.core.accounts.create({
-        contact_email: user.email ?? undefined,
         identity: { country: "US" },
         dashboard: "express",
         defaults: { responsibilities: { fees_collector: "application", losses_collector: "application" } },
@@ -38,7 +37,6 @@ async function handle(req: Request) {
       const acct = await stripe.accounts.create({
         type: "express",
         country: "US",
-        email: user.email ?? undefined,
         business_type: "individual",
         capabilities: { transfers: { requested: true } },
         tos_acceptance: { service_agreement: "recipient" },
