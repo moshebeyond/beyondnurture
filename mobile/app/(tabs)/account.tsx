@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { C, SERIF } from "../../lib/theme";
 import { Button, Divider, Err, Field, Group, Row } from "../../components/ui";
 import { callApi } from "../../lib/api";
+import { APP_BUILD } from "../../lib/version";
 
 const web = (p: string) => Linking.openURL(`https://nurtche.com${p}`);
 
@@ -49,6 +50,14 @@ export default function Account() {
   async function checkUpdate() {
     setUpd("Checking…");
     try {
+      try {
+        const r = await fetch("https://nurtche.com/api/app-version", { headers: { "Cache-Control": "no-cache" } });
+        const j = (await r.json()) as { latest: number; url: string };
+        if (j.latest > APP_BUILD) {
+          setUpd("A new version is ready.");
+          return Alert.alert("New version ready", "Download it, then tap Install. Your data stays.", [{ text: "Later", style: "cancel" }, { text: "Download", onPress: () => Linking.openURL(j.url) }]);
+        }
+      } catch {}
       const u = await Updates.checkForUpdateAsync();
       if (!u.isAvailable) return setUpd("You have the latest version.");
       setUpd("Downloading…");
@@ -108,6 +117,8 @@ export default function Account() {
         <Row icon="mail-outline" label="Contact us" onPress={() => web("/contact")} />
         <Divider />
         <Row icon="document-text-outline" label="Terms and privacy" onPress={() => web("/terms")} />
+        <Divider />
+        <Row icon="cloud-download-outline" label="Check for updates" hint={upd || `Version 1.0 (build ${APP_BUILD})`} onPress={checkUpdate} />
       </Group>
 
       <Group>
