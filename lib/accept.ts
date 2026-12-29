@@ -1,13 +1,16 @@
 import { admin, money, settings, stripe, payoutOwner, feePctFor, type BookingRow } from "@/lib/server";
 import { flushNotificationEmails } from "@/lib/notify";
+import { bgBlock } from "@/lib/bgGate";
 
-export type AcceptResult = { ok: true } | { ok: false; error: string; status: number };
+export type AcceptResult = { ok: true } | { ok: false; error: string; status: number; code?: string };
 
 // Charge the customer's card and confirm the booking. Used when a caregiver accepts and by auto-accept.
 export async function acceptBooking(b: BookingRow, providerId: string, caregiverId?: string | null): Promise<AcceptResult> {
   const user = { id: providerId };
   if (b.status !== "requested") return { ok: false, error: "This request was already handled.", status: 409 };
   if (new Date(b.starts_at).getTime() < Date.now()) return { ok: false, error: "This booking time has already passed.", status: 409 };
+  const blocked = await bgBlock(b.provider_id);
+  if (blocked) return { ok: false, error: blocked.error, status: 403, code: blocked.code };
   const { data: mine } = await admin.from("stripe_accounts").select("payouts_enabled").eq("user_id", await payoutOwner(user.id)).maybeSingle();
   if (!mine?.payouts_enabled) return { ok: false, error: "Set up your payouts before accepting bookings.", status: 402 };
 

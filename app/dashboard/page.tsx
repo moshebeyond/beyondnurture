@@ -105,6 +105,31 @@ export default function Dashboard() {
   const [bgConsent, setBgConsent] = useState(false);
   const [bgBusy, setBgBusy] = useState(false);
   const [bgMsg, setBgMsg] = useState("");
+  const [bgModal, setBgModal] = useState<string | null>(null);
+  const [bgNote, setBgNote] = useState("");
+  async function payForCheck() {
+    setBgMsg(""); setBgBusy(true);
+    const r = await callApi<{ url?: string }>("/api/checkr/pay", { state: bgState, consent: bgConsent });
+    if (r.ok && r.data.url) { window.location.href = r.data.url; return; }
+    setBgBusy(false);
+    setBgMsg(r.data.error ?? "Could not open the payment page.");
+  }
+  async function fixBilling() {
+    setBgMsg(""); setBgBusy(true);
+    const r = await callApi<{ url?: string }>("/api/checkr/billing");
+    if (r.ok && r.data.url) { window.location.href = r.data.url; return; }
+    setBgBusy(false);
+    setBgMsg(r.data.error ?? "Could not open the billing page.");
+  }
+  useEffect(() => {
+    const sid = new URLSearchParams(window.location.search).get("bgpaid");
+    if (!sid) return;
+    window.history.replaceState(null, "", "/dashboard?view=caregiver&tab=requests");
+    callApi<{ started?: boolean; error?: string }>("/api/checkr/complete", { session_id: sid }).then((r) => {
+      setBgNote(r.ok ? (r.data.started === false ? "Payment received. We couldn't start your check yet. Please contact hello@nurtche.com." : "Payment received. Checkr is emailing you a private link to start your background check. You can accept bookings once it clears.") : (r.data.error ?? "We couldn't confirm your payment."));
+      setProvider((pv) => (pv && r.ok && r.data.started !== false ? { ...pv, background_status: "invitation_sent" } : pv));
+    });
+  }, []);
   const [error, setError] = useState("");
   const [view, setView] = useState<"seeker" | "caregiver">("seeker");
   const [ready, setReady] = useState(false);
@@ -279,7 +304,9 @@ export default function Dashboard() {
   async function payAction(id: string, action: "accept" | "cancel" | "complete") {
     setError("");
     const r = await callApi(`/api/bookings/${id}/${action}`, action === "accept" && provider?.agency_id ? { caregiver_id: pick[id] ?? "" } : undefined);
-    if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
+    const code = (r.data as { code?: string }).code;
+    if (!r.ok && code && code.startsWith("bg_")) setBgModal(code);
+    else if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
     if (profile) await load(uid);
   }
 
@@ -670,11 +697,9 @@ export default function Dashboard() {
                             <span>I agree that Nurtche may order a background check through Checkr. Checkr will email me a private link to enter my details and give my consent. Nurtche never sees my Social Security number.</span></label>
                           <div><button type="button" disabled={bgBusy} onClick={async () => {
                             setBgMsg(""); setBgBusy(true);
-                            const r = await callApi("/api/checkr/start", { state: bgState, consent: bgConsent });
                             setBgBusy(false);
-                            if (!r.ok) return setBgMsg(r.data.error ?? "Could not start the check.");
-                            setProvider((pv) => (pv ? { ...pv, background_status: "invitation_sent" } : pv));
-                          }} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{bgBusy ? "Starting…" : "Start my background check"}</button></div>
+                            await payForCheck();
+                          }} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : "Pay $19.99 and start my check"}</button><p className="mt-1 text-xs text-[#5B6B5F]">Then $3.99 a month, starting one month later. You can accept bookings once your check clears.</p></div>
                           {bgMsg && <p role="alert" className="text-sm font-semibold text-red-700">{bgMsg}</p>}
                         </div>
                       )}
@@ -709,6 +734,36 @@ export default function Dashboard() {
             )}
 
             {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
+            {bgNote && <p role="status" className="mt-6 rounded-2xl bg-[#E3F1EA] px-5 py-4 font-semibold text-[#0B5F4D]">{bgNote}</p>}
+            {bgModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="bgm-title">
+                <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+                  <h2 id="bgm-title" className="font-display text-2xl">{bgModal === "bg_required" ? "Background check needed" : bgModal === "bg_lapsed" ? "Monthly payment needed" : bgModal === "bg_failed" ? "Check not approved" : "Check in progress"}</h2>
+                  {bgModal === "bg_required" && (
+                    <div className="mt-3 grid gap-3">
+                      <p className="text-[#26332B]">To accept this booking you need a cleared background check. It costs <b>$19.99</b>, then <b>$3.99 a month</b> starting one month later. Your request stays here while you do it.</p>
+                      <label className="grid gap-1 text-sm font-semibold">State where you will work
+                        <select className="w-40 rounded-lg border border-[#C9D6CC] bg-white px-3 py-2 font-normal" value={bgState} onChange={(e) => setBgState(e.target.value)}>
+                          <option value="">Choose…</option>
+                          {US_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+                        </select>
+                      </label>
+                      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4 accent-[#107C65]" checked={bgConsent} onChange={(e) => setBgConsent(e.target.checked)} />
+                        <span>I agree that Nurtche may order a background check through Checkr. Checkr will email me a private link to enter my details. Nurtche never sees my Social Security number.</span></label>
+                    </div>
+                  )}
+                  {bgModal === "bg_pending" && <p className="mt-3 text-[#26332B]">Your background check is still in progress. You can accept this booking as soon as it clears. We&apos;ll email you.</p>}
+                  {bgModal === "bg_failed" && <p className="mt-3 text-[#26332B]">We couldn&apos;t approve your background check, so you can&apos;t accept bookings. Please check your email from Checkr, or contact hello@nurtche.com.</p>}
+                  {bgModal === "bg_lapsed" && <p className="mt-3 text-[#26332B]">Your $3.99 monthly payment didn&apos;t go through. Update your card to keep accepting bookings.</p>}
+                  {bgMsg && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{bgMsg}</p>}
+                  <div className="mt-5 flex flex-wrap justify-end gap-2">
+                    <button onClick={() => { setBgModal(null); setBgMsg(""); }} className="rounded-full border border-[#C9D6CC] px-5 py-2.5 font-semibold">{bgModal === "bg_required" || bgModal === "bg_lapsed" ? "Not now" : "Close"}</button>
+                    {bgModal === "bg_required" && <button disabled={bgBusy || !bgState || !bgConsent} onClick={payForCheck} className="rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : "Pay $19.99 and start"}</button>}
+                    {bgModal === "bg_lapsed" && <button disabled={bgBusy} onClick={fixBilling} className="rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : "Update payment"}</button>}
+                  </div>
+                </div>
+              </div>
+            )}
             {view === "caregiver" && isProvider && (!giver || tab === "requests") && uid ? <SentOffers uid={uid} /> : null}
             {([
               { asProv: true, title: "Booking requests", empty: "No requests yet. Customers will appear here once your listing is approved." },

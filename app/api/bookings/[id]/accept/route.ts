@@ -10,5 +10,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!b || b.provider_id !== user.id) return Response.json({ error: "Booking not found." }, { status: 404 });
   const body = (await req.json().catch(() => ({}))) as { caregiver_id?: string };
   const r = await acceptBooking(b, user.id, body.caregiver_id ?? null);
-  return r.ok ? Response.json({ ok: true }) : Response.json({ error: r.error }, { status: r.status });
+  return r.ok ? Response.json({ ok: true }) : Response.json({ error: r.error, ...(r.code ? { code: r.code } : {}) }, { status: r.status });
 }
