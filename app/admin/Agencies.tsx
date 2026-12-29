@@ -47,7 +47,7 @@ export function Agencies({ toast }: { toast: (m: string) => void }) {
       <Card title={`Agencies (${data?.agencies.length ?? 0})`}>
         {(data?.agencies ?? []).map((a) => (
           <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF3EE] py-3 first:border-0">
-            <div><p className="font-semibold">{a.name}</p><p className="text-sm text-[#5B6B5F]">{a.agents} agents · fee {a.fee_pct ?? "default"}% · confirmed {day(a.attested_at)}</p></div>
+            <div><p className="font-semibold">{a.name}</p><p className="text-sm text-[#5B6B5F]">{a.agents} caregivers · fee {a.fee_pct ?? "default"}% · confirmed {day(a.attested_at)}</p></div>
             <div className="flex items-center gap-2"><Chip tone={a.status === "active" ? "green" : "red"}>{a.status}</Chip><Btn small onClick={() => setFeeFor(a)}>Fee</Btn><Btn small tone="danger" onClick={() => toggle(a)}>{a.status === "active" ? "Suspend" : "Reactivate"}</Btn></div>
           </div>
         ))}

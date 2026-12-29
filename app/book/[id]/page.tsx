@@ -122,7 +122,7 @@ function BookInner() {
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
-      setProvider(data && ((data as Provider).photo_url || String(data.id).startsWith("00000000-0000-4000-8000-")) ? (data as Provider) : null);
+      setProvider(data && ((data as Provider).photo_url || (data as Provider).agency_id || String(data.id).startsWith("00000000-0000-4000-8000-")) ? (data as Provider) : null);
       const { data: ls } = await supabase
         .from("provider_listings")
         .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count, min_notice_hours")
@@ -290,7 +290,9 @@ function BookInner() {
             <div className="grid content-start gap-6 lg:col-start-1 lg:row-start-1">
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
                 <div className="flex items-center gap-4">
-                  {provider.photo_url ? (
+                  {provider.agency_id ? (
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#107C65] text-3xl font-semibold text-white sm:h-24 sm:w-24 sm:text-4xl">✓</div>
+                  ) : provider.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={provider.photo_url} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-24 sm:w-24" />
                   ) : (
@@ -322,9 +324,9 @@ function BookInner() {
                 )}
               </div>
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
-                <h2 className="text-xl font-extrabold">About {provider.display_name.split(" ")[0]}</h2>
+                <h2 className="text-xl font-extrabold">{provider.agency_id ? "About this service" : `About ${provider.display_name.split(" ")[0]}`}</h2>
                 {videoUrl && <video src={videoUrl} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback preload="metadata" playsInline onContextMenu={(e) => e.preventDefault()} className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
-                <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "This caregiver hasn't added a description yet."}</p>
+                <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "No description yet."}</p>
                 <p className="mt-3 text-xs text-[#5B6B5F]">Caregivers are independent and write their own profiles. Nurtche does not guarantee any caregiver&apos;s identity, qualifications or conduct.</p>
                 <div className="mt-4 grid gap-2 text-[15px] sm:grid-cols-2">
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Free cancellation up to {provider.cancel_hours} hr before</p>
@@ -335,7 +337,7 @@ function BookInner() {
             </div>
             <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
-            <h2 className="text-2xl font-extrabold">Book {provider.display_name.split(" ")[0]}</h2>
+            <h2 className="text-2xl font-extrabold">{provider.agency_id ? "Request care" : `Book ${provider.display_name.split(" ")[0]}`}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} noticeHours={Number(chosen?.min_notice_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               {useCount && chosen && (

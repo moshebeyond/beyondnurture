@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
-const STATEMENT = "I confirm that every agent on my team has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide.";
+const STATEMENT = "I confirm that every caregiver my agency sends to a family has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide.";
 
 function Inner() {
   const router = useRouter();
@@ -42,7 +42,7 @@ function Inner() {
   return (
     <main className="mx-auto max-w-lg px-5 py-10">
       <h1 className="font-serif text-3xl text-[#26332B]">Join Nurtche as an agency</h1>
-      <p className="mt-2 text-[#5B6B5F]">You were invited. Create your agency, then invite your agents. All payouts go to your agency.</p>
+      <p className="mt-2 text-[#5B6B5F]">You were invited. Create your agency, add your listings and your caregivers. Families book your listings, and all payouts go to your agency.</p>
       <form onSubmit={submit} className="mt-6 space-y-4">
         <input className={field} placeholder="Agency name" value={name} onChange={(e) => setName(e.target.value)} />
         <div className="rounded-xl border border-[#D9DFCB] bg-[#F7F9F2] p-4 text-sm leading-relaxed text-[#26332B]">{STATEMENT}</div>

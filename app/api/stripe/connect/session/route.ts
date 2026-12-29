@@ -17,7 +17,7 @@ async function handle(req: Request) {
   const { data: pp } = await admin.from("provider_profiles").select("id").eq("id", user.id).maybeSingle();
   const { data: ag } = await admin.from("agencies").select("id").eq("id", user.id).maybeSingle();
   if (!pp && !ag) return Response.json({ error: "Only caregivers and agencies can set up payouts." }, { status: 403 });
-  if (pp && (await admin.from("provider_profiles").select("agency_id").eq("id", user.id).maybeSingle()).data?.agency_id) return Response.json({ error: "Your agency receives your payouts." }, { status: 403 });
+  if (pp && !ag && (await admin.from("provider_profiles").select("agency_id").eq("id", user.id).maybeSingle()).data?.agency_id) return Response.json({ error: "Your agency receives your payouts." }, { status: 403 });
 
   const { data: row } = await admin.from("stripe_accounts").select("connect_account_id").eq("user_id", user.id).maybeSingle();
   let accountId: string | null = row?.connect_account_id ?? null;

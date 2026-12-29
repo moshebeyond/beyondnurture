@@ -4,19 +4,28 @@ import { flushNotificationEmails } from "@/lib/notify";
 export type AcceptResult = { ok: true } | { ok: false; error: string; status: number };
 
 // Charge the customer's card and confirm the booking. Used when a caregiver accepts and by auto-accept.
-export async function acceptBooking(b: BookingRow, providerId: string): Promise<AcceptResult> {
+export async function acceptBooking(b: BookingRow, providerId: string, caregiverId?: string | null): Promise<AcceptResult> {
   const user = { id: providerId };
   if (b.status !== "requested") return { ok: false, error: "This request was already handled.", status: 409 };
   if (new Date(b.starts_at).getTime() < Date.now()) return { ok: false, error: "This booking time has already passed.", status: 409 };
   const { data: mine } = await admin.from("stripe_accounts").select("payouts_enabled").eq("user_id", await payoutOwner(user.id)).maybeSingle();
   if (!mine?.payouts_enabled) return { ok: false, error: "Set up your payouts before accepting bookings.", status: 402 };
 
-  const { data: overlap } = await admin
-    .from("bookings").select("id, starts_at, hours")
-    .eq("provider_id", b.provider_id).eq("status", "confirmed").neq("id", b.id);
+  // An agency runs many caregivers at once, so it must say who is going, and double-booking is checked per caregiver.
+  const { data: prof } = await admin.from("provider_profiles").select("agency_id").eq("id", b.provider_id).maybeSingle();
+  let cg: { id: string; name: string } | null = null;
+  if (prof?.agency_id) {
+    if (!caregiverId) return { ok: false, error: "Choose which caregiver is going.", status: 400 };
+    const { data: c } = await admin.from("agency_caregivers").select("id, name").eq("id", caregiverId).eq("agency_id", prof.agency_id).eq("active", true).maybeSingle();
+    if (!c) return { ok: false, error: "Choose which caregiver is going.", status: 400 };
+    cg = c;
+  }
+  let oq = admin.from("bookings").select("id, starts_at, hours").eq("provider_id", b.provider_id).eq("status", "confirmed").neq("id", b.id);
+  if (cg) oq = oq.eq("caregiver_id", cg.id);
+  const { data: overlap } = await oq;
   const s0 = new Date(b.starts_at).getTime(), e0 = s0 + b.hours * 3600_000;
   if ((overlap ?? []).some((o) => new Date(o.starts_at).getTime() < e0 && new Date(o.starts_at).getTime() + o.hours * 3600_000 > s0))
-    return { ok: false, error: "You already have a confirmed booking at that time.", status: 409 };
+    return { ok: false, error: cg ? `${cg.name} already has a confirmed booking at that time.` : "You already have a confirmed booking at that time.", status: 409 };
 
   const { data: cust } = await admin.from("stripe_accounts").select("stripe_customer_id, default_payment_method_id").eq("user_id", b.customer_id).maybeSingle();
   if (!cust?.stripe_customer_id || !(b.payment_method_id || cust.default_payment_method_id))
@@ -74,6 +83,7 @@ export async function acceptBooking(b: BookingRow, providerId: string): Promise<
   const { error } = await admin.from("bookings").update({
     status: "confirmed", payment_status: "paid", payment_intent_id: pi.id,
     amount_cents: m.amount, fee_cents: m.fee, tax_cents: m.tax, paid_at: new Date().toISOString(),
+    ...(cg ? { caregiver_id: cg.id, caregiver_name: cg.name } : {}),
   }).eq("id", b.id).eq("status", "requested");
   if (error) {
     await stripe.refunds.create({ payment_intent: pi.id });

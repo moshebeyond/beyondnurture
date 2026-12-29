@@ -80,7 +80,7 @@ export async function POST(req: Request) {
       case "agencies": {
         const { data: ags } = await admin.from("agencies").select("id, name, fee_pct, status, attested_at, attested_by, created_at").order("created_at", { ascending: false });
         const { data: inv } = await admin.from("agency_invites").select("token, agency_name, email, fee_pct, expires_at, used_at, created_at").eq("kind", "agency").order("created_at", { ascending: false }).limit(50);
-        const { data: pp } = await admin.from("provider_profiles").select("agency_id").not("agency_id", "is", null);
+        const { data: pp } = await admin.from("agency_caregivers").select("agency_id").eq("active", true);
         const counts: Record<string, number> = {};
         (pp ?? []).forEach((r) => { counts[r.agency_id as string] = (counts[r.agency_id as string] ?? 0) + 1; });
         return ok({ agencies: (ags ?? []).map((a) => ({ ...a, agents: counts[a.id] ?? 0 })), invites: inv ?? [] });

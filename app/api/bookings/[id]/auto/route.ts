@@ -12,7 +12,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!b || b.customer_id !== user.id) return Response.json({ error: "Booking not found." }, { status: 404 });
   if (b.status !== "requested") return Response.json({ auto: false });
 
-  const { data: prov } = await admin.from("provider_profiles").select("auto_accept").eq("id", b.provider_id).maybeSingle();
+  const { data: prov } = await admin.from("provider_profiles").select("auto_accept, agency_id").eq("id", b.provider_id).maybeSingle();
+  // Agencies must pick a caregiver for every booking, so nothing is auto-accepted for them.
+  if (prov?.agency_id) return Response.json({ auto: false });
   let on = !!prov?.auto_accept;
   const listingId = (b as unknown as { listing_id?: string | null }).listing_id;
   if (listingId) {

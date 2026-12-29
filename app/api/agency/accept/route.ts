@@ -1,6 +1,6 @@
 import { admin, getUser } from "@/lib/server";
 
-const ATTEST = "I confirm that every agent on my team has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide.";
+const ATTEST = "I confirm that every caregiver my agency sends to a family has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide.";
 
 // An invited agency creates its account from a one-time invite link. The owner must confirm the background-check responsibility statement.
 export async function POST(req: Request) {
@@ -19,6 +19,11 @@ export async function POST(req: Request) {
   const name = String(b.name ?? inv.agency_name ?? "").trim() || "Agency";
   const { error } = await admin.from("agencies").insert({ id: user.id, name, fee_pct: inv.fee_pct, attested_at: new Date().toISOString(), attested_by: `${signer} (${user.email}) - ${ATTEST}` });
   if (error) return Response.json({ error: "We couldn't create the agency. Please try again." }, { status: 500 });
+  // The agency itself is the one listing families see: its listings, requests and messages run through this profile.
+  const { data: prof } = await admin.from("profiles").select("city").eq("id", user.id).maybeSingle();
+  const { error: pe } = await admin.from("provider_profiles").insert({ id: user.id, display_name: "Care team", city: prof?.city ?? null, service: "senior", hourly_rate: 30, agency_id: user.id, status: "approved", background_status: "not_started" });
+  if (pe) { await admin.from("agencies").delete().eq("id", user.id); return Response.json({ error: "We couldn't create the agency. Please try again." }, { status: 500 }); }
+  await admin.from("affiliates").upsert({ provider_id: user.id, code: (await admin.rpc("new_affiliate_code")).data }, { onConflict: "provider_id", ignoreDuplicates: true });
   await admin.from("agency_invites").update({ used_at: new Date().toISOString(), used_by: user.id }).eq("token", inv.token);
   return Response.json({ ok: true });
 }

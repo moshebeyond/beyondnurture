@@ -117,7 +117,7 @@ export default function Providers() {
       }
       type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours" | "max_count" | "extra_rate"> & { status: string } | null };
       const rows: Provider[] = ((data ?? []) as unknown as Row[])
-        .filter((r) => r.provider && r.provider.status === "approved" && (!!r.provider.photo_url || r.provider.id.startsWith("00000000-0000-4000-8000-")))
+        .filter((r) => r.provider && r.provider.status === "approved" && (!!r.provider.photo_url || !!r.provider.agency_id || r.provider.id.startsWith("00000000-0000-4000-8000-")))
         .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), max_count: r.max_count, extra_rate: Number(r.extra_rate ?? 0), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
       setList(rows);
       if (rows.length) {
@@ -355,7 +355,9 @@ export default function Providers() {
             return (
               <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}${cnt > 1 ? `&count=${cnt}` : ""}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
                 <div className="flex items-start gap-3">
-                  {p.photo_url ? (
+                  {p.agency_id ? (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#107C65] text-2xl font-semibold text-white">✓</div>
+                  ) : p.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.photo_url} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
                   ) : (

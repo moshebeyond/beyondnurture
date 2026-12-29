@@ -59,6 +59,7 @@ type Booking = {
   hourly_rate?: number | null;
   head_count?: number | null;
   payout_hold?: boolean | null;
+  caregiver_name?: string | null;
   options?: { label: string }[] | null;
   series_index?: number | null;
   series_total?: number | null;
@@ -115,6 +116,8 @@ export default function Dashboard() {
     if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
     setReady(true);
   }, []);
+  const [team, setTeam] = useState<{ id: string; name: string }[]>([]);
+  const [pick, setPick] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<"overview" | "requests" | "listings" | "settings">("overview");
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
@@ -129,7 +132,7 @@ export default function Dashboard() {
     const bookingsQ = supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, options, series_index, series_total, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, caregiver_name, options, series_index, series_total, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     const srQ = supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
@@ -238,6 +241,7 @@ export default function Dashboard() {
       ]);
       setProfile(p as Profile | null);
       setProvider(pp as Provider | null);
+      if ((pp as { agency_id?: string | null } | null)?.agency_id === user.id) callApi<{ caregivers?: { id: string; name: string; active: boolean }[] }>("/api/agency/me").then((r) => setTeam((r.data.caregivers ?? []).filter((c) => c.active)));
       if (!pp && new URLSearchParams(window.location.search).get("view") === "caregiver") {
         router.replace("/become-caregiver");
         return;
@@ -255,7 +259,7 @@ export default function Dashboard() {
       await Promise.all([pp ? loadListings(user.id) : null, loadZip(), p ? load(user.id) : null]);
       // Stripe checks are slow: run them in the background instead of holding the page back.
       const sid = new URLSearchParams(window.location.search).get("session_id");
-      callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay({ ...(r.data as NonNullable<typeof pay>), payoutsEnabled: (r.data as NonNullable<typeof pay>).payoutsEnabled || !!(pp as { agency_id?: string | null } | null)?.agency_id }); }).finally(() => setPayChecking(false));
+      callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay({ ...(r.data as NonNullable<typeof pay>), payoutsEnabled: (r.data as NonNullable<typeof pay>).payoutsEnabled || (!!(pp as { agency_id?: string | null } | null)?.agency_id && (pp as { agency_id?: string | null }).agency_id !== user.id) }); }).finally(() => setPayChecking(false));
       if (window.location.search) window.history.replaceState(null, "", `/dashboard?view=caregiver${tq === "requests" || tq === "listings" || tq === "settings" ? `&tab=${tq}` : qs.get("idv") || qs.get("connect") ? "&tab=settings" : ""}`);
       setLoading(false);
     })();
@@ -274,7 +278,7 @@ export default function Dashboard() {
   // Accept, cancel-after-confirm and complete go through the payment system.
   async function payAction(id: string, action: "accept" | "cancel" | "complete") {
     setError("");
-    const r = await callApi(`/api/bookings/${id}/${action}`);
+    const r = await callApi(`/api/bookings/${id}/${action}`, action === "accept" && provider?.agency_id ? { caregiver_id: pick[id] ?? "" } : undefined);
     if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
     if (profile) await load(uid);
   }
@@ -564,18 +568,18 @@ export default function Dashboard() {
                     </div>
                   );
                 })()}
-                {!provider!.photo_url && <Link href="/dashboard/profile" className="mt-5 block rounded-2xl border-2 border-[#E0662F] bg-[#FFF4EC] px-5 py-4 font-semibold text-[#8A3A12]">A profile photo is required. Customers can&apos;t see or book you until you add one. Add your photo →</Link>}
+                {!provider!.photo_url && !provider!.agency_id && <Link href="/dashboard/profile" className="mt-5 block rounded-2xl border-2 border-[#E0662F] bg-[#FFF4EC] px-5 py-4 font-semibold text-[#8A3A12]">A profile photo is required. Customers can&apos;t see or book you until you add one. Add your photo →</Link>}
                 {pend > 0 && <button onClick={() => go("requests")} className="mt-5 w-full rounded-2xl bg-[#E0662F] px-5 py-4 text-left text-lg font-bold text-white">You have {pend} new request{pend === 1 ? "" : "s"}. Review now →</button>}
                 <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
                   <h2 className="font-display text-2xl">Getting set up</h2>
                   <ul className="mt-3 grid gap-2">
                     {([
-                      [!!provider!.photo_url, "Add a profile photo (required)", "settings"],
+                      [!!provider!.photo_url || !!provider!.agency_id, "Add a profile photo (required)", "settings"],
                       [provider!.lat != null, "Set your ZIP code (customers only see caregivers near them)", "settings"],
                       [listings.length > 0, "Create a listing", "listings"],
                       [!!pay?.payoutsEnabled, "Set up payouts", "settings"],
                       [provider!.status === "approved", "Your profile is approved", "overview"],
-                      [provider!.status === "approved" && !!provider!.photo_url && provider!.lat != null && listings.length > 0, "Visible to customers now", "overview"],
+                      [provider!.status === "approved" && (!!provider!.photo_url || !!provider!.agency_id) && provider!.lat != null && listings.length > 0, "Visible to customers now", "overview"],
                     ] as [boolean, string, typeof tab][]).map(([done, label, t]) => (
                       <li key={label}>
                         <button onClick={() => go(t)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[#F3F7F3]">
@@ -638,7 +642,7 @@ export default function Dashboard() {
                   </Link>
                 </div>
 
-                {provider?.agency_id ? (
+                {provider?.agency_id && provider.agency_id !== uid ? (
               <>
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Trust and payments</p>
                 <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 py-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]">
@@ -749,12 +753,19 @@ export default function Dashboard() {
                       {b.series_total && b.series_total > 1 && <p className="mt-1 text-sm font-semibold text-[#107C65]">Recurring: visit {b.series_index} of {b.series_total}</p>}
                       {b.notes && <p className="mt-2">{b.notes}</p>}
                       {asProv && b.payout_hold && <p className="mt-2 rounded-xl bg-[#FCEBCB] px-3 py-2 text-sm font-semibold text-[#8A5A00]">The customer reported a problem. Your payment for this job is paused while we review it. We will email you.</p>}
+                      {asProv && b.caregiver_name && <p className="mt-2 font-semibold text-[#107C65]">Going: {b.caregiver_name}</p>}
                       {asProv && b.status === "confirmed" && b.payment_status === "paid" && <JobAddress bookingId={b.id} />}
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         {asProv && b.status === "requested" && !started && (
                           <>
-                            <button onClick={() => payAction(b.id, "accept")} className={btnMain}>Accept</button>
+                            {provider?.agency_id && (
+                              <select value={pick[b.id] ?? ""} onChange={(e) => setPick((m) => ({ ...m, [b.id]: e.target.value }))} className="rounded-xl border border-[#D9DFCB] bg-white px-3 py-2" aria-label="Who is going">
+                                <option value="">{team.length ? "Who is going?" : "Add caregivers first"}</option>
+                                {team.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                              </select>
+                            )}
+                            <button onClick={() => payAction(b.id, "accept")} className={btnMain}>{provider?.agency_id ? "Confirm" : "Accept"}</button>
                             <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Decline</button>
                           </>
                         )}
