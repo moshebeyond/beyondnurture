@@ -1,4 +1,4 @@
-import { admin, money, settings, stripe, type BookingRow } from "@/lib/server";
+import { admin, money, settings, stripe, payoutOwner, feePctFor, type BookingRow } from "@/lib/server";
 import { flushNotificationEmails } from "@/lib/notify";
 
 export type AcceptResult = { ok: true } | { ok: false; error: string; status: number };
@@ -8,7 +8,7 @@ export async function acceptBooking(b: BookingRow, providerId: string): Promise<
   const user = { id: providerId };
   if (b.status !== "requested") return { ok: false, error: "This request was already handled.", status: 409 };
   if (new Date(b.starts_at).getTime() < Date.now()) return { ok: false, error: "This booking time has already passed.", status: 409 };
-  const { data: mine } = await admin.from("stripe_accounts").select("payouts_enabled").eq("user_id", user.id).maybeSingle();
+  const { data: mine } = await admin.from("stripe_accounts").select("payouts_enabled").eq("user_id", await payoutOwner(user.id)).maybeSingle();
   if (!mine?.payouts_enabled) return { ok: false, error: "Set up your payouts before accepting bookings.", status: 402 };
 
   const { data: overlap } = await admin
@@ -44,7 +44,7 @@ export async function acceptBooking(b: BookingRow, providerId: string): Promise<
   // Base rate covers the included number; each one beyond that adds the extra hourly charge frozen on the booking.
   rate += Math.max(0, Number(bk?.head_count ?? 1) - Number(bk?.included_count ?? 1)) * Number(bk?.extra_rate ?? 0);
   const st = await settings();
-  const m = money(rate, Number(b.hours), st.feePct, st.taxPct);
+  const m = money(rate, Number(b.hours), await feePctFor(b.provider_id, st.feePct), st.taxPct);
 
   let pi;
   try {

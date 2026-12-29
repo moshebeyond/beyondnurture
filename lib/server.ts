@@ -23,6 +23,18 @@ export async function getUser(req: Request) {
   return data.user ?? null;
 }
 
+// Agents work under an agency: the agency receives their payouts and sets their fee. Plain caregivers are their own payee.
+export async function payoutOwner(providerId: string): Promise<string> {
+  const { data } = await admin.from("provider_profiles").select("agency_id").eq("id", providerId).maybeSingle();
+  return (data?.agency_id as string | null) ?? providerId;
+}
+export async function feePctFor(providerId: string, defaultPct: number): Promise<number> {
+  const { data: p } = await admin.from("provider_profiles").select("agency_id").eq("id", providerId).maybeSingle();
+  if (!p?.agency_id) return defaultPct;
+  const { data: a } = await admin.from("agencies").select("fee_pct").eq("id", p.agency_id).maybeSingle();
+  return a?.fee_pct == null ? defaultPct : Number(a.fee_pct);
+}
+
 export async function settings() {
   const { data } = await admin.from("app_settings").select("key, value");
   const m: Record<string, number> = {};
@@ -76,7 +88,7 @@ export async function releaseBooking(b: BookingRow): Promise<"released" | "waiti
   const { data: acct } = await admin
     .from("stripe_accounts")
     .select("connect_account_id, payouts_enabled")
-    .eq("user_id", b.provider_id)
+    .eq("user_id", await payoutOwner(b.provider_id))
     .maybeSingle();
   if (!acct?.connect_account_id || !acct.payouts_enabled) return "waiting";
   const pi = await stripe.paymentIntents.retrieve(b.payment_intent_id);

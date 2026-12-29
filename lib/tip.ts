@@ -1,4 +1,4 @@
-import { admin, stripe, type BookingRow } from "@/lib/server";
+import { admin, stripe, payoutOwner, type BookingRow } from "@/lib/server";
 
 export const TIP_MIN = 100, TIP_MAX = 50000; // cents
 
@@ -10,7 +10,7 @@ export async function chargeTip(b: BookingRow, cents: number): Promise<{ ok: tru
   if (row?.tip_cents) return { ok: false, error: "You already tipped for this job. Thank you!", status: 409 };
   const [{ data: cust }, { data: prov }] = await Promise.all([
     admin.from("stripe_accounts").select("stripe_customer_id, default_payment_method_id").eq("user_id", b.customer_id).maybeSingle(),
-    admin.from("stripe_accounts").select("connect_account_id, payouts_enabled").eq("user_id", b.provider_id).maybeSingle(),
+    admin.from("stripe_accounts").select("connect_account_id, payouts_enabled").eq("user_id", await payoutOwner(b.provider_id)).maybeSingle(),
   ]);
   if (!prov?.connect_account_id || !prov.payouts_enabled) return { ok: false, error: "This caregiver can't receive tips yet.", status: 409 };
   if (!cust?.stripe_customer_id) return { ok: false, error: "No saved card on file.", status: 402 };

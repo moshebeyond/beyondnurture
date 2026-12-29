@@ -25,6 +25,7 @@ type Provider = {
   photo_url: string | null;
   travel_radius_miles: number;
   background_cleared?: boolean;
+  agency_id?: string | null;
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
 type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours?: number };
@@ -117,7 +118,7 @@ function BookInner() {
       } catch {}
       const { data } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles, background_cleared")
+        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles, background_cleared, agency_id")
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
@@ -305,7 +306,7 @@ function BookInner() {
                       ) : <span className="text-base text-[#5B6B5F]">New caregiver</span>}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
-                      {provider.background_cleared && <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</span>}
+                      {provider.agency_id ? <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Verified by agency</span> : provider.background_cleared && <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</span>}
                       {badges.map((b) => <span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-[#FCEBCB] px-2.5 py-0.5 text-[13px] font-semibold text-[#8A5A00]">★ {badgeName(b.badge_type, b.label)}</span>)}
                       
                     </div>

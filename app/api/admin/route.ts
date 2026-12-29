@@ -1,5 +1,6 @@
 import { sendMail } from "@/lib/mail";
 import { checkrConfigured, listNodesAndPackages, startCheck, defaultPackage } from "@/lib/checkr";
+import { randomBytes } from "crypto";
 import { admin, getUser, getBooking, releaseBooking, stripe, settings } from "@/lib/server";
 
 type P = Record<string, unknown>;
@@ -76,6 +77,33 @@ export async function POST(req: Request) {
         });
       }
 
+      case "agencies": {
+        const { data: ags } = await admin.from("agencies").select("id, name, fee_pct, status, attested_at, attested_by, created_at").order("created_at", { ascending: false });
+        const { data: inv } = await admin.from("agency_invites").select("token, agency_name, email, fee_pct, expires_at, used_at, created_at").eq("kind", "agency").order("created_at", { ascending: false }).limit(50);
+        const { data: pp } = await admin.from("provider_profiles").select("agency_id").not("agency_id", "is", null);
+        const counts: Record<string, number> = {};
+        (pp ?? []).forEach((r) => { counts[r.agency_id as string] = (counts[r.agency_id as string] ?? 0) + 1; });
+        return ok({ agencies: (ags ?? []).map((a) => ({ ...a, agents: counts[a.id] ?? 0 })), invites: inv ?? [] });
+      }
+      case "agency_invite": {
+        const name = str(body.name).trim();
+        if (!name) return fail("Enter the agency name.");
+        const fee = body.fee_pct === "" || body.fee_pct == null ? null : num(body.fee_pct, -1);
+        if (fee !== null && (fee < 0 || fee > 100)) return fail("Fee must be between 0 and 100.");
+        const token = randomBytes(24).toString("base64url");
+        await admin.from("agency_invites").insert({ token, kind: "agency", agency_name: name, email: str(body.email).trim() || null, fee_pct: fee, expires_at: new Date(Date.now() + 14 * 864e5).toISOString(), created_by: user.id });
+        await log("agency_invite", name, { fee });
+        return ok({ link: `https://nurtche.com/agency/join?token=${token}` });
+      }
+      case "agency_set": {
+        const id = str(body.id);
+        const patch: Record<string, unknown> = {};
+        if ("fee_pct" in body) { const f = body.fee_pct === "" || body.fee_pct == null ? null : num(body.fee_pct, -1); if (f !== null && (f < 0 || f > 100)) return fail("Fee must be between 0 and 100."); patch.fee_pct = f; }
+        if (str(body.status) === "active" || str(body.status) === "suspended") patch.status = str(body.status);
+        await admin.from("agencies").update(patch).eq("id", id);
+        await log("agency_set", id, patch);
+        return ok();
+      }
       case "caregivers": {
         const users = await authUsers();
         const [p, l, pr, acc, st] = await Promise.all([

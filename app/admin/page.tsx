@@ -7,12 +7,14 @@ import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 import { adminApi, useToast } from "./ui";
 import { Caregivers, Customers } from "./People";
+import { Agencies } from "./Agencies";
 import { Approvals, Bookings, Conversations, InboxTab, Mailbox, Reports, Reviews, Stickers } from "./Ops";
 import { Affiliates, AdminsTab, AuditTab, Overview, SettingsTab, ToolsTab } from "./System";
 
 const TABS: { id: string; label: string; group: string; d: string }[] = [
   { id: "overview", label: "Overview", group: "Dashboard", d: "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z" },
   { id: "caregivers", label: "Caregivers", group: "People", d: "M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0" },
+  { id: "agencies", label: "Agencies", group: "People", d: "M3 21V8l9-5 9 5v13M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01" },
   { id: "approvals", label: "Approvals", group: "People", d: "M5 12l5 5L20 7" },
   { id: "customers", label: "Customers", group: "People", d: "M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2m18 0v-2a4 4 0 00-3-3.9M9 10a4 4 0 100-8 4 4 0 000 8z" },
   { id: "bookings", label: "Bookings & payments", group: "Marketplace", d: "M5 4h14v16H5zM9 9h6M9 13h6" },
@@ -109,6 +111,7 @@ export default function Admin() {
         <section className="min-w-0 p-5 sm:p-8">
           {tab === "overview" && <Overview {...props} />}
           {tab === "caregivers" && <Caregivers {...props} />}
+          {tab === "agencies" && <Agencies toast={toast} />}
           {tab === "customers" && <Customers {...props} />}
           {tab === "approvals" && <Approvals toast={toast} />}
           {tab === "bookings" && <Bookings {...props} />}

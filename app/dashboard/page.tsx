@@ -39,6 +39,7 @@ type Provider = {
   lat?: number | null;
   auto_accept?: boolean;
   background_status?: string;
+  agency_id?: string | null;
 };
 type Booking = {
   id: string;
@@ -231,7 +232,7 @@ export default function Dashboard() {
         supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle(),
         supabase
           .from("provider_profiles")
-          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, background_status")
+          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, background_status, agency_id")
           .eq("id", user.id)
           .maybeSingle(),
       ]);
@@ -254,7 +255,7 @@ export default function Dashboard() {
       await Promise.all([pp ? loadListings(user.id) : null, loadZip(), p ? load(user.id) : null]);
       // Stripe checks are slow: run them in the background instead of holding the page back.
       const sid = new URLSearchParams(window.location.search).get("session_id");
-      callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay(r.data as NonNullable<typeof pay>); }).finally(() => setPayChecking(false));
+      callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay({ ...(r.data as NonNullable<typeof pay>), payoutsEnabled: (r.data as NonNullable<typeof pay>).payoutsEnabled || !!(pp as { agency_id?: string | null } | null)?.agency_id }); }).finally(() => setPayChecking(false));
       if (window.location.search) window.history.replaceState(null, "", `/dashboard?view=caregiver${tq === "requests" || tq === "listings" || tq === "settings" ? `&tab=${tq}` : qs.get("idv") || qs.get("connect") ? "&tab=settings" : ""}`);
       setLoading(false);
     })();
@@ -637,6 +638,17 @@ export default function Dashboard() {
                   </Link>
                 </div>
 
+                {provider?.agency_id ? (
+              <>
+                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Trust and payments</p>
+                <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 py-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]">
+                  <p className="font-semibold">Verified by your agency</p>
+                  <p className="mt-0.5 text-sm text-[#5B6B5F]">Your agency has confirmed your background check, so you don&apos;t need to do one here. Families see a &ldquo;Verified by agency&rdquo; badge. Your earnings are paid to your agency.</p>
+                </div>
+
+                </>
+            ) : (
+              <>
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Trust</p>
                 <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 py-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]">
                   <div className="grid gap-3 sm:grid-cols-[260px_1fr]">
@@ -685,6 +697,8 @@ export default function Dashboard() {
                   </div>
                 </div>
 
+                </>
+            )}
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Your profile extras</p>
                 <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]"><MediaManager /></div>
               </div>

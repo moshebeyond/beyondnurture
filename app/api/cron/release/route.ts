@@ -1,5 +1,5 @@
 import { flushNotificationEmails } from "@/lib/notify";
-import { admin, dropOneTimeCards, stripe, releaseBooking, releaseTimeFor, settings, type BookingRow } from "@/lib/server";
+import { admin, payoutOwner, dropOneTimeCards, stripe, releaseBooking, releaseTimeFor, settings, type BookingRow } from "@/lib/server";
 
 // Safe to call any time: it only does what the rules already say is due.
 // 1) Jobs finished 36+ hours ago that the customer never marked complete are completed automatically.
@@ -29,7 +29,7 @@ export async function GET() {
     } catch (e) {
       console.error("release failed:", b.id, e instanceof Error ? e.message : e);
       try {
-        const { data: a } = await admin.from("stripe_accounts").select("connect_account_id").eq("user_id", b.provider_id).maybeSingle();
+        const { data: a } = await admin.from("stripe_accounts").select("connect_account_id").eq("user_id", await payoutOwner(b.provider_id)).maybeSingle();
         const acc = await stripe.accounts.retrieve(a?.connect_account_id as string);
         const bal = await stripe.balance.retrieve();
         const ac = acc as unknown as Record<string, unknown>;
