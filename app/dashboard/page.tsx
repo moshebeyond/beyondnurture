@@ -12,6 +12,8 @@ import MediaManager from "@/components/MediaManager";
 import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
 import NotificationBell from "@/components/NotificationBell";
+import ConfirmDialog, { type Ask } from "@/components/ConfirmDialog";
+import BookingToolbar, { applyView, isLive, type BFilter, type BSort } from "@/components/BookingToolbar";
 import { cgCache } from "@/lib/cgCache";
 import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
@@ -141,6 +143,10 @@ export default function Dashboard() {
     if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
     setReady(true);
   }, []);
+  const [bf, setBf] = useState<BFilter>("all");
+  const [bsort, setBsort] = useState<BSort>("soon");
+  const [ask, setAsk] = useState<Ask>(null);
+  const [zips, setZips] = useState<Record<string, string>>({});
   const [team, setTeam] = useState<{ id: string; name: string }[]>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<"overview" | "requests" | "listings" | "settings">("overview");
@@ -164,7 +170,12 @@ export default function Dashboard() {
     const rvQ = supabase.from("reviews").select("booking_id").eq("customer_id", userId);
     const [{ data, error: err }, { data: sr }, { data: rv }] = await Promise.all([bookingsQ, srQ, rvQ]);
     if (err) setError("We couldn't load your bookings.");
-    else setBookings((data ?? []) as unknown as Booking[]);
+    else {
+      const bk = (data ?? []) as unknown as Booking[];
+      setBookings(bk);
+      const mineIds = bk.filter((b) => b.provider_id === userId && ["requested", "confirmed"].includes(b.status)).map((b) => b.id);
+      if (mineIds.length) callApi<{ zips?: Record<string, string> }>("/api/bookings/zips", { ids: mineIds }).then((r) => { if (r.ok) setZips(r.data.zips ?? {}); });
+    }
 
     const done = new Set<string>();
     const agg: Record<string, { sum: number; count: number }> = {};
@@ -733,6 +744,7 @@ export default function Dashboard() {
               </div>
             )}
 
+            <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
             {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
             {bgNote && <p role="status" className="mt-6 rounded-2xl bg-[#E3F1EA] px-5 py-4 font-semibold text-[#0B5F4D]">{bgNote}</p>}
             {bgModal && (
@@ -769,13 +781,23 @@ export default function Dashboard() {
               { asProv: true, title: "Booking requests", empty: "No requests yet. Customers will appear here once your listing is approved." },
               { asProv: false, title: "Your bookings", empty: "No bookings yet. Find a caregiver and send your first request." },
             ]).filter((sec) => sec.asProv === (view === "caregiver") && (!sec.asProv || isProvider) && (!sec.asProv || !giver || tab === "requests")).map((sec) => {
-              const list = bookings.filter((b) => (b.provider_id === uid) === sec.asProv);
+              const mine = bookings.filter((b) => (b.provider_id === uid) === sec.asProv);
+              const needs = (b: Booking) => sec.asProv ? (b.status === "requested" && new Date(b.starts_at).getTime() > Date.now()) || (b.status === "completed" && !reviewed.has(b.id)) : (b.status === "confirmed" && new Date(b.starts_at).getTime() <= Date.now());
+              const list = applyView(mine, bf, bsort, needs);
+              const liveNow = mine.filter(isLive);
               return (
               <div key={sec.title}>
             <h2 className={`mt-10 ${view === "caregiver" ? "font-display text-3xl" : "text-2xl font-extrabold"}`}>{sec.title}</h2>
+            {liveNow.map((b) => (
+              <div key={"live" + b.id} className="mt-4 rounded-2xl bg-[#107C65] p-5 text-white shadow-lg" role="status">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-lg font-bold">In progress now</p><span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#107C65]">Ends {new Date(new Date(b.starts_at).getTime() + b.hours * 3600_000).toLocaleTimeString([], { timeStyle: "short" })}</span></div>
+                <p className="mt-1 text-white/90">{sec.asProv ? b.customer?.full_name ?? "Customer" : b.provider?.display_name ?? "Caregiver"}{zips[b.id] ? ` · ZIP ${zips[b.id]}` : ""}</p>
+              </div>
+            ))}
+            {mine.length > 0 && <div className="mt-4"><BookingToolbar f={bf} s={bsort} setF={setBf} setS={setBsort} actionCount={mine.filter(needs).length} /></div>}
             {list.length === 0 ? (
               <p className="mt-3 rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-[#5B6B5F]">
-                {sec.empty}
+                {mine.length ? "Nothing matches this filter." : sec.empty}
               </p>
             ) : (
               <div className="mt-4 grid gap-3">
@@ -790,7 +812,7 @@ export default function Dashboard() {
                   const started = start <= Date.now();
                   const ss = seekerStats[b.customer_id];
                   return (
-                    <article key={b.id} className="rounded-2xl border border-[#D9DFCB] bg-white p-5">
+                    <article key={b.id} className={`rounded-2xl border border-[#D9DFCB] border-l-[6px] bg-white p-5 ${b.status === "confirmed" ? "border-l-[#107C65]" : b.status === "requested" ? "border-l-[#E0A21A]" : "border-l-[#D9DFCB]"}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-lg font-bold">{who}</h3>
                         <span className="rounded-full bg-[#FBF8F2] px-3 py-1 text-sm font-semibold">{b.status === "requested" && started ? "Expired (no response in time)" : STATUS_LABEL[b.status]}</span>
@@ -799,6 +821,7 @@ export default function Dashboard() {
                         {new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}
                         {total ? ` · $${total}` : ""}
                       </p>
+                      {asProv && zips[b.id] && <p className="mt-1 text-sm font-semibold">Job site ZIP: {zips[b.id]}</p>}
                       {asProv && (
                         <p className="mt-1 text-sm font-semibold text-[#107C65]">
                           {ss ? `Customer rating: ★ ${ss.avg} (${ss.count})` : "New customer: no reviews yet"}
@@ -821,24 +844,26 @@ export default function Dashboard() {
                               </select>
                             )}
                             <button onClick={() => payAction(b.id, "accept")} className={btnMain}>{provider?.agency_id ? "Confirm" : "Accept"}</button>
-                            <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Decline</button>
+                            <button onClick={() => setAsk({ title: "Decline this request?", body: "The customer will be told and will not be charged.", confirm: "Yes, decline", keep: "Go back", run: () => setStatus(b.id, "cancelled") })} className={btnLine}>Decline</button>
                           </>
                         )}
-                        {asProv && b.status === "confirmed" && (
-                          <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel</button>
-                        )}
+                        {asProv && b.status === "confirmed" && (cancelOpen ? (
+                          <button onClick={() => setAsk({ title: "Cancel this booking?", body: `${new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. The customer is refunded in full and told. This can\'t be undone.`, confirm: "Yes, cancel booking", run: () => payAction(b.id, "cancel") })} className={btnLine}>Cancel booking</button>
+                        ) : (
+                          !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</span>
+                        ))}
                         {asProv && (b.status === "requested" || b.status === "confirmed" || b.status === "completed") && !(b.status === "requested" && started) && <button onClick={() => messageSeeker(b.id)} className={btnLine}>Message {b.customer?.full_name?.split(" ")[0] ?? "customer"}</button>}
                         {asProv && b.status !== "expired" && !(b.status === "requested" && started) && <PrivateOfferButton customerId={b.customer_id} customerName={b.customer?.full_name ?? "customer"} listings={listings} />}
                         {asProv && <ReportButton reportedId={b.customer_id} name={b.customer?.full_name ?? "this customer"} bookingId={b.id} />}
                         {asProv && <BlockButton blockedId={b.customer_id} name={b.customer?.full_name ?? "this customer"} />}
                         {!asProv && b.status === "requested" && !started && (
-                          <button onClick={() => setStatus(b.id, "cancelled")} className={btnLine}>Cancel request</button>
+                          <button onClick={() => setAsk({ title: "Cancel this request?", body: "The caregiver will be told. You have not been charged.", confirm: "Yes, cancel request", run: () => setStatus(b.id, "cancelled") })} className={btnLine}>Cancel request</button>
                         )}
                         {!asProv && b.status === "confirmed" && (
                           <>
                             {started && <Link href="/settings/bookings" className={btnMain}>Mark job complete</Link>}
                             {cancelOpen ? (
-                              <button onClick={() => payAction(b.id, "cancel")} className={btnLine}>Cancel booking</button>
+                              <button onClick={() => setAsk({ title: "Cancel this booking?", body: "You will be refunded in full. This can\'t be undone.", confirm: "Yes, cancel booking", run: () => payAction(b.id, "cancel") })} className={btnLine}>Cancel booking</button>
                             ) : (
                               !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</span>
                             )}

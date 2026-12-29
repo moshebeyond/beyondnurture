@@ -1,4 +1,5 @@
 "use client";
+import HoursSelect from "@/components/HoursSelect";
 
 import { useState } from "react";
 import { callApi } from "@/lib/api";
@@ -45,7 +46,7 @@ export function PrivateOfferButton({ customerId, customerName, listings }: { cus
             </label>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <label className="grid gap-1 font-semibold">Hours
-                <input className={inp} inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} />
+                <HoursSelect className={inp} value={hours} onChange={(v) => setHours(String(v))} />
               </label>
               <label className="grid gap-1 font-semibold">Price per hour ($)
                 <input className={inp} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />

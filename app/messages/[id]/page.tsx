@@ -9,6 +9,8 @@ import SiteNav from "../../SiteNav";
 import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
+import { PrivateOfferButton } from "@/components/PrivateOfferButton";
+import type { Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 
 type Msg = { id: string; sender_id: string; body: string; created_at: string };
@@ -21,6 +23,7 @@ function Thread() {
   const [otherId, setOtherId] = useState("");
   const [providerId, setProviderId] = useState("");
   const [isCustomer, setIsCustomer] = useState(false);
+  const [myListings, setMyListings] = useState<{ id: string; service: Service; hourly_rate: number }[]>([]);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,6 +60,8 @@ function Thread() {
       } else {
         const { data } = await supabase.from("profiles").select("full_name").eq("id", otherId).maybeSingle();
         setOther(data?.full_name ?? "Customer");
+        const { data: ls } = await supabase.from("provider_listings").select("id, service, hourly_rate").eq("provider_id", user.id);
+        setMyListings((ls ?? []) as { id: string; service: Service; hourly_rate: number }[]);
       }
       const { data: list } = await supabase
         .from("messages")
@@ -107,6 +112,7 @@ function Thread() {
             <Link href={`/book/${providerId}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>
           )}
         </div>
+        {cg && myListings.length > 0 && otherId && <div className="mt-3"><PrivateOfferButton customerId={otherId} customerName={other || "this customer"} listings={myListings} /></div>}
         {otherId && <div className="mt-1 flex flex-wrap items-center gap-4"><ReportButton reportedId={otherId} name={other || "this person"} conversationId={id} /><BlockButton blockedId={otherId} name={other || "this person"} /></div>}
         {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
         {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}

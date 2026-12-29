@@ -37,6 +37,10 @@ type Booking = {
 const LABEL: Record<Booking["status"], string> = { requested: "Waiting for caregiver", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled", expired: "Expired (no charge)" };
 const TONE: Record<Booking["status"], string> = { requested: "bg-[#FCEBCB] text-[#8A5A00]", confirmed: "bg-[#DDF1E6] text-[#0B5F4D]", completed: "bg-[#EEF3EE] text-[#26332B]", cancelled: "bg-[#F1ECE6] text-[#5B6B5F]", expired: "bg-[#F1ECE6] text-[#5B6B5F]" };
 const main = "rounded-full bg-[#107C65] px-4 py-2 text-sm font-semibold text-white";
+import ConfirmDialog, { type Ask } from "@/components/ConfirmDialog";
+import BookingToolbar, { applyView, isLive, type BFilter, type BSort } from "@/components/BookingToolbar";
+import HoursSelect from "@/components/HoursSelect";
+
 const line = "rounded-full border border-[#C9D6CC] px-4 py-2 text-sm font-semibold";
 
 // The booking requests a care finder has sent, with cancel, complete and review actions.
@@ -52,6 +56,11 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const [stars, setStars] = useState(0);
   const [tip, setTip] = useState("0");
   const [busy, setBusy] = useState(false);
+  const [f, setF] = useState<BFilter>("all");
+  const [sort, setSort] = useState<BSort>("soon");
+  const [ask, setAsk] = useState<Ask>(null);
+  const [extraFor, setExtraFor] = useState<Booking | null>(null);
+  const [extraH, setExtraH] = useState(1);
   const [tipFor, setTipFor] = useState<Booking | null>(null);
   type Offer = { id: string; starts_at: string; hours: number; hourly_rate: number; notes: string | null; provider_id: string; expires_at: string | null; provider: { display_name: string } | null };
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -127,19 +136,21 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     load();
   }
 
-  async function addHours(id: string) {
-    const v = window.prompt("How many extra hours? (1 to 8)", "1");
-    if (!v) return;
+  async function addHours(id: string, hours: number) {
     setError("");
-    const r = await callApi(`/api/bookings/${id}/extend`, { hours: Number(v) });
+    const r = await callApi(`/api/bookings/${id}/extend`, { hours });
     if (!r.ok) setError(r.data.error ?? "Could not add hours.");
     else window.alert("Request sent. The caregiver will confirm the extra hours and you are charged when they accept.");
+    setExtraFor(null);
     load();
   }
 
   const stale = (b: Booking) => b.status === "requested" && new Date(b.starts_at).getTime() <= Date.now();
-  const upcoming = rows.filter((b) => (b.status === "requested" && !stale(b)) || b.status === "confirmed").sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  const past = rows.filter((b) => b.status === "completed" || b.status === "cancelled" || b.status === "expired" || stale(b));
+  const needsAction = (b: Booking) => (b.status === "confirmed" && new Date(b.starts_at).getTime() <= Date.now()) || (b.status === "completed" && !reviewed.has(b.id));
+  const upcoming = applyView(rows.filter((b) => (b.status === "requested" && !stale(b)) || b.status === "confirmed"), "all", sort, needsAction);
+  const past = applyView(rows.filter((b) => b.status === "completed" || b.status === "cancelled" || b.status === "expired" || stale(b)), "all", sort === "soon" ? "late" : sort, needsAction);
+  const shown = f === "all" ? null : applyView(rows, f, sort, needsAction);
+  const live = rows.filter(isLive);
 
   const card = (b: Booking) => {
     const rate = b.hourly_rate ?? b.provider?.hourly_rate ?? null;
@@ -149,7 +160,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     const started = start <= Date.now();
     const cancelOpen = start - Date.now() > (b.cancel_hours ?? 5) * 3600_000;
     return (
-      <article key={b.id} className="rounded-2xl border border-[#E3E8D8] p-4">
+      <article key={b.id} className={`rounded-2xl border border-[#E3E8D8] border-l-[6px] bg-white p-5 ${b.status === "confirmed" ? "border-l-[#107C65]" : b.status === "requested" ? "border-l-[#E0A21A]" : "border-l-[#D9DFCB]"}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold">{b.provider?.display_name ?? "Caregiver"}</h3>
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${b.status === "requested" && start <= Date.now() ? TONE.expired : TONE[b.status]}`}>{b.status === "requested" && start <= Date.now() ? LABEL.expired : LABEL[b.status]}</span>
@@ -159,15 +170,15 @@ export default function SeekerBookings({ uid }: { uid: string }) {
         {b.series_total && b.series_total > 1 && <p className="mt-1 text-sm font-semibold text-[#107C65]">Recurring: visit {b.series_index} of {b.series_total}</p>}
         {b.notes && <p className="mt-2 text-[15px]">{b.notes}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {b.status === "requested" && start > Date.now() && <button onClick={() => cancelRequest(b.id)} className={line}>Cancel request</button>}
+          {b.status === "requested" && start > Date.now() && <button onClick={() => setAsk({ title: "Cancel this request?", body: "The caregiver will be told. You have not been charged.", confirm: "Yes, cancel request", run: () => cancelRequest(b.id) })} className={line}>Cancel request</button>}
           {b.status === "requested" && start <= Date.now() && <span className="text-sm text-[#5B6B5F]">The start time passed before the caregiver answered. This request has closed and you were not charged.</span>}
           {b.status === "confirmed" && (
             <>
               {started && <button onClick={() => { setCompleting(b); setStars(0); setComment(""); setTip("0"); }} className={main}>Mark job complete</button>}
-              {cancelOpen ? <button onClick={() => payAction(b.id, "cancel")} className={line}>Cancel booking</button> : !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</span>}
+              {cancelOpen ? <button onClick={() => setAsk({ title: "Cancel this booking?", body: `${new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. You will be refunded in full. This can't be undone.`, confirm: "Yes, cancel booking", run: () => payAction(b.id, "cancel") })} className={line}>Cancel booking</button> : !started && <span className="text-sm text-[#5B6B5F]">Cancellation closed: less than {b.cancel_hours ?? 5} hours to go.</span>}
             </>
           )}
-          {b.status === "confirmed" && b.payment_status === "paid" && start + b.hours * 3600_000 > Date.now() && <button onClick={() => addHours(b.id)} className={line}>Add hours</button>}
+          {b.status === "confirmed" && b.payment_status === "paid" && start + b.hours * 3600_000 > Date.now() && <button onClick={() => { setExtraFor(b); setExtraH(1); }} className={line}>Add hours</button>}
           {b.status === "completed" && !b.tip_cents && b.payment_status !== "refunded" && <button onClick={() => { setTipFor(b); setTip("5"); }} className={line}>Add a tip</button>}
           {b.status === "completed" && !!b.tip_cents && <span className="text-sm font-semibold text-[#107C65]">Tip sent: ${(b.tip_cents / 100).toFixed(2)}</span>}
           {(b.status === "completed" || b.status === "cancelled" || b.status === "expired") && <Link href={`/book/${b.provider_id}${b.listing_id ? `?listing=${b.listing_id}` : ""}`} className={line}>Book again</Link>}
@@ -221,11 +232,36 @@ export default function SeekerBookings({ uid }: { uid: string }) {
         <p className="rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-[#5B6B5F]">No bookings yet. <Link href="/providers" className="font-semibold text-[#107C65] underline">Find a caregiver</Link> and send your first request.</p>
       ) : (
         <>
-          <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Upcoming</h3>{upcoming.length ? upcoming.map(card) : <p className="text-[15px] text-[#5B6B5F]">Nothing coming up.</p>}</div>
-          {past.length > 0 && <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Past</h3>{past.map(card)}</div>}
+          {live.map((b) => (
+            <div key={"live" + b.id} className="rounded-2xl bg-[#107C65] p-5 text-white shadow-lg" role="status">
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-lg font-bold">In progress now</p><span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#107C65]">Ends {new Date(new Date(b.starts_at).getTime() + b.hours * 3600_000).toLocaleTimeString([], { timeStyle: "short" })}</span></div>
+              <p className="mt-1 text-white/90">{b.provider?.display_name ?? "Your caregiver"}</p>
+              {b.payment_status === "paid" && <div className="mt-3 flex flex-wrap items-center gap-2"><HoursSelect value={extraFor?.id === b.id ? extraH : 1} onChange={(v) => { setExtraFor(b); setExtraH(v); }} min={1} max={8} className="rounded-lg bg-white px-3 py-2 text-[#26332B]" label="Extra hours" /><button onClick={() => addHours(b.id, extraFor?.id === b.id ? extraH : 1)} className="rounded-full bg-white px-5 py-2 font-semibold text-[#107C65]">Add time</button></div>}
+            </div>
+          ))}
+          <BookingToolbar f={f} s={sort} setF={setF} setS={setSort} actionCount={rows.filter(needsAction).length} />
+          {shown ? (
+            <div className="grid gap-3">{shown.length ? shown.map(card) : <p className="text-[15px] text-[#5B6B5F]">Nothing matches this filter.</p>}</div>
+          ) : (
+            <>
+              <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Upcoming</h3>{upcoming.length ? upcoming.map(card) : <p className="text-[15px] text-[#5B6B5F]">Nothing coming up.</p>}</div>
+              {past.length > 0 && <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Past</h3>{past.map(card)}</div>}
+            </>
+          )}
         </>
       )}
 
+      <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
+      {extraFor && !live.some((x) => x.id === extraFor.id) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setExtraFor(null)}>
+          <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display text-2xl">Add hours</h3>
+            <p className="mt-1 text-[#5B6B5F]">The caregiver confirms the extra time, and you are charged when they accept.</p>
+            <div className="mt-4"><HoursSelect value={extraH} onChange={setExtraH} min={1} max={8} className="w-full rounded-lg border border-[#C9D6CC] bg-white px-3 py-3" label="Extra hours" /></div>
+            <div className="mt-5 flex gap-2"><button onClick={() => addHours(extraFor.id, extraH)} className={main}>Send request</button><button onClick={() => setExtraFor(null)} className={line}>Cancel</button></div>
+          </div>
+        </div>
+      )}
       {(completing || tipFor) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setCompleting(null); setTipFor(null); }}>
           <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
