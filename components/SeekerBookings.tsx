@@ -21,6 +21,8 @@ type Booking = {
   status: "requested" | "confirmed" | "completed" | "cancelled" | "expired";
   tip_cents: number | null;
   options: { label: string }[] | null;
+  series_id?: string | null;
+  partial_offer?: boolean | null;
   series_index: number | null;
   series_total: number | null;
   amount_cents: number | null;
@@ -72,7 +74,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("bookings")
-      .select("id, customer_id, provider_id, tip_cents, options, series_index, series_total, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, included_count, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
+      .select("id, customer_id, provider_id, tip_cents, options, series_id, partial_offer, series_index, series_total, starts_at, hours, notes, cancel_hours, status, amount_cents, hourly_rate, head_count, extra_rate, included_count, service, listing_id, payment_status, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate)")
       .eq("customer_id", uid)
       .order("starts_at", { ascending: false });
     if (err) setError("We couldn't load your bookings.");
@@ -154,7 +156,16 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const shown = f === "all" ? null : applyView(rows, f, sort, needsAction);
   const live = rows.filter(isLive);
 
+  async function answerSeries(seriesId: string, action: "confirm_offer" | "reject_offer") {
+    setError("");
+    const r = await callApi("/api/bookings/series", { series_id: seriesId, action });
+    if (!r.ok) setError((r.data as { error?: string }).error ?? "That didn't work. Please try again.");
+    await load();
+  }
+
   const card = (b: Booking) => {
+    const offerRows = b.partial_offer && b.series_id ? rows.filter((x) => x.series_id === b.series_id && x.partial_offer && x.status === "requested").sort((x, y) => x.starts_at.localeCompare(y.starts_at)) : [];
+    if (offerRows.length && offerRows[0].id !== b.id) return null;
     const rate = b.hourly_rate ?? b.provider?.hourly_rate ?? null;
     const hc = b.head_count ?? 1;
     const total = rate != null ? ((Number(rate) + Math.max(0, hc - Number(b.included_count ?? 1)) * Number(b.extra_rate ?? 0)) * b.hours).toFixed(2) : null;
@@ -171,6 +182,17 @@ export default function SeekerBookings({ uid }: { uid: string }) {
         {b.options && b.options.length > 0 && <p className="mt-1 text-[15px]">{b.options.map((o) => o.label).join(", ")}</p>}
         {b.series_total && b.series_total > 1 && <p className="mt-1 text-sm font-semibold text-[#107C65]">Recurring: visit {b.series_index} of {b.series_total}</p>}
         {b.notes && <p className="mt-2 text-[15px]">{b.notes}</p>}
+        {offerRows.length > 0 && (
+          <div className="mt-3 rounded-xl bg-[#FCEBCB] p-3 text-[15px]">
+            <p className="font-bold text-[#8A5A00]">{b.provider?.display_name ?? "Your caregiver"} can only do some of your dates</p>
+            <p>{offerRows.map((x) => new Date(x.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })).join(" · ")}</p>
+            <p className="text-sm text-[#5B6B5F]">Nothing is booked or charged until you confirm.</p>
+            <div className="mt-2 flex gap-2">
+              <button onClick={() => answerSeries(b.series_id!, "confirm_offer")} className={main}>Confirm these {offerRows.length} date{offerRows.length === 1 ? "" : "s"}</button>
+              <button onClick={() => answerSeries(b.series_id!, "reject_offer")} className={line}>No thanks</button>
+            </div>
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {b.status === "requested" && start > Date.now() && <button onClick={() => setAsk({ title: "Cancel this request?", body: "The caregiver will be told. You have not been charged.", confirm: "Yes, cancel request", run: () => cancelRequest(b.id) })} className={line}>Cancel request</button>}
           {b.status === "requested" && start <= Date.now() && <span className="text-sm text-[#5B6B5F]">The start time passed before the caregiver answered. This request has closed and you were not charged.</span>}

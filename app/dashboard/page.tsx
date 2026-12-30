@@ -69,6 +69,8 @@ type Booking = {
   caregiver_name?: string | null;
   tip_cents?: number | null;
   options?: { label: string }[] | null;
+  series_id?: string | null;
+  partial_offer?: boolean | null;
   series_index?: number | null;
   series_total?: number | null;
   extra_rate?: number | null;
@@ -170,7 +172,7 @@ export default function Dashboard() {
     const bookingsQ = supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, caregiver_name, tip_cents, options, series_index, series_total, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, caregiver_name, tip_cents, options, series_id, partial_offer, series_index, series_total, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     const srQ = supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
@@ -325,6 +327,17 @@ export default function Dashboard() {
     const code = (r.data as { code?: string }).code;
     if (!r.ok && code && code.startsWith("bg_")) setBgModal(code);
     else if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
+    if (profile) await load(uid);
+  }
+
+  const [dateSel, setDateSel] = useState<Record<string, string[]>>({});
+  async function seriesAction(seriesId: string, action: "accept" | "decline" | "offer", caregiverId?: string, ids?: string[]) {
+    setError("");
+    const r = await callApi<{ failed?: number }>("/api/bookings/series", { series_id: seriesId, action, caregiver_id: caregiverId ?? "", ids });
+    const code = (r.data as { code?: string }).code;
+    if (!r.ok && code && code.startsWith("bg_")) setBgModal(code);
+    else if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
+    else if (r.data.failed) setError(`${r.data.failed} date${r.data.failed === 1 ? "" : "s"} could not be confirmed (for example the customer's card was declined). The rest were handled.`);
     if (profile) await load(uid);
   }
 
@@ -832,6 +845,9 @@ export default function Dashboard() {
               <div className="mt-4 grid gap-3">
                 {list.map((b) => {
                   const asProv = sec.asProv;
+                  // A multi-date request is one request for the caregiver: show it once, with every date, and accept or decline all together.
+                  const pend = asProv && b.status === "requested" && !b.partial_offer && b.series_id ? list.filter((x) => x.series_id === b.series_id && x.status === "requested" && !x.partial_offer).sort((x, y) => x.starts_at.localeCompare(y.starts_at)) : [];
+                  if (pend.length > 1 && pend[0].id !== b.id) return null;
                   const who = asProv ? b.customer?.full_name ?? "Customer" : b.provider?.display_name ?? "Caregiver";
                   const rate = b.hourly_rate ?? b.provider?.hourly_rate ?? null;
                   const hc = b.head_count ?? 1;
@@ -850,6 +866,22 @@ export default function Dashboard() {
                         {new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}
                         {total ? ` · $${total}` : ""}
                       </p>
+                      {pend.length > 1 && (
+                        <div className="mt-2 rounded-xl bg-[#F3F8F4] p-3">
+                          <p className="font-semibold text-[#107C65]">{pend.length} dates in this request{total ? ` · $${(Number(total) * pend.length).toFixed(2)} total` : ""}</p>
+                          <p className="text-sm text-[#5B6B5F]">Untick any dates you can&apos;t do. If you offer only some, the customer has to confirm before they are booked.</p>
+                          {pend.map((x) => {
+                            const sel = dateSel[b.series_id!] ?? pend.map((y) => y.id);
+                            return (
+                              <label key={x.id} className="mt-1 flex items-center gap-2">
+                                <input type="checkbox" className="h-4 w-4 accent-[#107C65]" checked={sel.includes(x.id)} onChange={(e) => setDateSel((m) => ({ ...m, [b.series_id!]: e.target.checked ? [...sel, x.id] : sel.filter((i) => i !== x.id) }))} />
+                                {new Date(x.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {asProv && b.status === "requested" && b.partial_offer && <p className="mt-2 rounded-xl bg-[#FCEBCB] px-3 py-2 text-sm font-semibold text-[#8A5A00]">Waiting for the customer to confirm these dates.</p>}
                       {asProv && zips[b.id] && <p className="mt-1 text-sm font-semibold">Job site ZIP: {zips[b.id]}</p>}
                       {asProv && (
                         ss ? (
@@ -866,7 +898,7 @@ export default function Dashboard() {
                       {asProv && b.status === "confirmed" && b.payment_status === "paid" && <JobAddress bookingId={b.id} />}
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {asProv && b.status === "requested" && !started && (
+                        {asProv && b.status === "requested" && !started && !b.partial_offer && (
                           <>
                             {provider?.agency_id && !b.caregiver_name && (
                               <select value={pick[b.id] ?? ""} onChange={(e) => setPick((m) => ({ ...m, [b.id]: e.target.value }))} className="rounded-xl border border-[#D9DFCB] bg-white px-3 py-2" aria-label="Who is going">
@@ -874,8 +906,13 @@ export default function Dashboard() {
                                 {team.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                               </select>
                             )}
-                            <button onClick={() => payAction(b.id, "accept")} className={btnMain}>{provider?.agency_id ? "Confirm" : "Accept"}</button>
-                            <button onClick={() => setAsk({ title: "Decline this request?", body: "The customer will be told and will not be charged.", confirm: "Yes, decline", keep: "Go back", run: () => setStatus(b.id, "cancelled") })} className={btnLine}>Decline</button>
+                            <button onClick={() => {
+                              if (pend.length <= 1) return payAction(b.id, "accept");
+                              const sel = (dateSel[b.series_id!] ?? pend.map((y) => y.id)).filter((i) => pend.some((y) => y.id === i));
+                              if (!sel.length) return setError("Choose at least one date, or decline.");
+                              return seriesAction(b.series_id!, sel.length === pend.length ? "accept" : "offer", pick[b.id], sel);
+                            }} className={btnMain}>{(() => { const n = pend.length > 1 ? (dateSel[b.series_id!] ?? pend.map((y) => y.id)).filter((i) => pend.some((y) => y.id === i)).length : 0; const lead = provider?.agency_id ? "Confirm" : "Accept"; return pend.length <= 1 ? lead : n === pend.length ? `${lead} all ${n}` : `Offer ${n} of ${pend.length}`; })()}</button>
+                            <button onClick={() => setAsk({ title: "Decline this request?", body: "The customer will be told and will not be charged.", confirm: "Yes, decline", keep: "Go back", run: () => (pend.length > 1 ? seriesAction(b.series_id!, "decline") : setStatus(b.id, "cancelled")) })} className={btnLine}>Decline{pend.length > 1 ? " all" : ""}</button>
                           </>
                         )}
                         {asProv && b.status === "confirmed" && (cancelOpen ? (

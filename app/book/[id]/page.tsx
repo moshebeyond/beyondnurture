@@ -75,6 +75,8 @@ function BookInner() {
   const [recurring, setRecurring] = useState(false);
   const [recDays, setRecDays] = useState(7);
   const [recCount, setRecCount] = useState(4);
+  const [multi, setMulti] = useState(false);
+  const [extraDates, setExtraDates] = useState<string[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -203,7 +205,9 @@ function BookInner() {
   const n = useCount ? Math.min(Math.max(1, count), maxCount) : 1;
   const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? chosen.extra_rate : 0, n, chosen.included_count) + optExtra : 0;
   const total = chosen && h > 0 ? (eff * h).toFixed(2) : null;
-  const visits = recurring ? recCount : 1;
+  const cleanExtra = Array.from(new Set(extraDates.filter(Boolean))).sort();
+  const visits = recurring ? recCount : multi ? 1 + cleanExtra.length : 1;
+  const isSeries = visits > 1;
 
   function signUpToBook(mode: "signup" | "login") {
     try {
@@ -243,13 +247,14 @@ function BookInner() {
     const pick = card ?? (payPick && payPick !== "new" ? { id: payPick, oneTime: false } : null);
     if (!pick) return setError("Please choose or add a payment card first. You are only charged when the caregiver accepts.");
     setBusy(true);
-    const seriesId = recurring ? crypto.randomUUID() : null;
+    const seriesId = isSeries ? crypto.randomUUID() : null;
     const createdIds: string[] = [];
     const skipped: string[] = [];
     let err: { message: string } | null = null;
     for (let k = 0; k < visits; k++) {
       const at = new Date(start);
-      at.setDate(at.getDate() + k * recDays);
+      if (recurring) at.setDate(at.getDate() + k * recDays);
+      else if (k > 0) { const [yy, mm, dd] = cleanExtra[k - 1].split("-").map(Number); at.setFullYear(yy, mm - 1, dd); }
       const { data: row, error: e1 } = await supabase.from("bookings").insert({
         customer_id: userId,
         provider_id: provider.id,
@@ -399,7 +404,7 @@ function BookInner() {
               </label>
               <div className="rounded-xl border border-[#D9DFCB] p-3">
                 <label className="flex items-center gap-3 font-semibold">
-                  <input type="checkbox" className="h-5 w-5 accent-[#107C65]" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} />
+                  <input type="checkbox" className="h-5 w-5 accent-[#107C65]" checked={recurring} onChange={(e) => { setRecurring(e.target.checked); if (e.target.checked) setMulti(false); }} />
                   Make this a recurring booking
                 </label>
                 {recurring && (
@@ -412,11 +417,31 @@ function BookInner() {
                   </div>
                 )}
               </div>
+              {!recurring && (
+                <div className="rounded-xl border border-[#D9DFCB] p-3">
+                  <label className="flex items-center gap-3 font-semibold">
+                    <input type="checkbox" className="h-5 w-5 accent-[#107C65]" checked={multi} onChange={(e) => { setMulti(e.target.checked); if (e.target.checked && !extraDates.length) setExtraDates([""]); }} />
+                    Book more than one date
+                  </label>
+                  {multi && (
+                    <div className="mt-3 grid gap-2 text-[15px] font-normal">
+                      <p className="text-sm text-[#5B6B5F]">Your first date is above. Add other dates here. Each is booked at the same start time and is a separate request, and you can cancel any date on its own.</p>
+                      {extraDates.map((d, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                          <input type="date" className={field} value={d} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setExtraDates((a) => a.map((x, j) => (j === i ? e.target.value : x)))} />
+                          <button type="button" onClick={() => setExtraDates((a) => a.filter((_, j) => j !== i))} className="text-sm font-semibold text-[#B4421A] underline">Remove</button>
+                        </div>
+                      ))}
+                      {extraDates.length < 11 && <button type="button" onClick={() => setExtraDates((a) => [...a, ""])} className="justify-self-start rounded-full border border-[#107C65] px-4 py-1.5 text-sm font-semibold text-[#107C65]">+ Add a date</button>}
+                    </div>
+                  )}
+                </div>
+              )}
               <label className="grid gap-1 font-semibold">Details for the provider
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Pet or home details, anything they should know" />
               </label>
               {total && startIso && <p className="text-lg font-extrabold">Total hours: {h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`}</p>}
-              {total && <p className="-mt-2 font-semibold">{recurring ? `Estimated total: $${(Number(total) * recCount).toFixed(2)} for ${recCount} visits ($${total} per visit)` : `Estimated total: $${total}`}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
+              {total && <p className="-mt-2 font-semibold">{isSeries ? `Estimated total: $${(Number(total) * visits).toFixed(2)} for ${visits} visits ($${total} per visit)` : `Estimated total: $${total}`}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
                             {error && <p role="alert" className="text-red-700">{error}</p>}
               {guest ? (
                 <>
@@ -480,7 +505,8 @@ function BookInner() {
               <p>{addrs.find((x) => x.id === addrId)?.label ?? ""}</p>
               {optSel.length > 0 && <p>{opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", ")}</p>}
               {recurring && <p>Repeats {recDays === 7 ? "weekly" : "every 2 weeks"}: {recCount} visits</p>}
-              {total && <p className="mt-1 text-lg font-extrabold">{recurring ? `Estimated total: $${(Number(total) * recCount).toFixed(2)} for ${recCount} visits ($${total} per visit)` : `Estimated total: $${total}`}</p>}
+              {!recurring && isSeries && <p>{visits} dates: {[startIso ? startIso.slice(0, 10) : "", ...cleanExtra].filter(Boolean).map((d) => new Date(`${d}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })).join(", ")}</p>}
+              {total && <p className="mt-1 text-lg font-extrabold">{isSeries ? `Estimated total: $${(Number(total) * visits).toFixed(2)} for ${visits} visits ($${total} per visit)` : `Estimated total: $${total}`}</p>}
             </div>
             <p className="mt-4 rounded-xl bg-[#E3F1EA] px-3 py-2 text-[15px] font-semibold text-[#0B5F4D]">You are charged only when the caregiver accepts your request.</p>
             <div className="mt-4">
