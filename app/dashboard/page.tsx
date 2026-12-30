@@ -412,12 +412,13 @@ export default function Dashboard() {
                 <span className="hidden sm:inline">{meName.split(" ")[0]}</span> <span aria-hidden="true">▾</span>
               </button>
               {menu && (
-                <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl bg-white text-[#26332B] shadow-xl ring-1 ring-black/10" onClick={() => setMenu(false)}>
-                  <Link href="/dashboard/profile" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Profile</Link>
-                  <button onClick={() => go("settings")} className="block w-full px-4 py-3 text-left font-semibold hover:bg-[#EEF3EE]">Settings</button>
-                  <Link href="/dashboard/affiliate" className="block px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Referrals</Link>
-                  <a href="/" className="block border-t border-[#EEF0E6] px-4 py-3 font-semibold hover:bg-[#EEF3EE]">Switch to booking care</a>
-                  <button onClick={async () => { await supabase.auth.signOut({ scope: "local" }); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#B4421A] hover:bg-[#EEF3EE]">Log out</button>
+                <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl bg-[#0B4F40] text-white shadow-xl ring-1 ring-white/20" onClick={() => setMenu(false)}>
+                  <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#FFB347]">Caregiver account</p>
+                  <Link href="/dashboard/profile" className="block px-4 py-3 font-semibold hover:bg-white/10">Profile</Link>
+                  <button onClick={() => go("settings")} className="block w-full px-4 py-3 text-left font-semibold hover:bg-white/10">Settings</button>
+                  <Link href="/dashboard/affiliate" className="block px-4 py-3 font-semibold hover:bg-white/10">Referrals</Link>
+                  <a href="/" className="block border-t border-white/15 text-[#FFB347] px-4 py-3 font-semibold hover:bg-white/10">Switch to booking care</a>
+                  <button onClick={async () => { await supabase.auth.signOut({ scope: "local" }); router.push("/"); }} className="block w-full px-4 py-3 text-left font-semibold text-[#FFB9A0] hover:bg-white/10">Log out</button>
                 </div>
               )}
             </div>
