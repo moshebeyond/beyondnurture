@@ -197,7 +197,7 @@ export default function MediaManager() {
           {video && (
             <div className="mb-3">
               {video.url && <video src={video.url} controls controlsList="nodownload noremoteplayback" disablePictureInPicture preload="metadata" onContextMenu={(e) => e.preventDefault()} className="max-h-64 rounded-lg bg-black" />}
-              <div className="mt-2 flex flex-wrap items-center gap-2">{chip(video)}<button onClick={() => remove(video.id)} className="text-sm font-semibold text-red-700 underline">Remove</button></div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">{chip(video)}<button type="button" onClick={() => remove(video.id)} className="text-sm font-semibold text-red-700 underline">Remove</button></div>
               {video.status === "rejected" && video.reject_reason && <p className="mt-1 text-sm text-red-700">{video.reject_reason}</p>}
             </div>
           )}
@@ -221,7 +221,7 @@ export default function MediaManager() {
                 <li key={b.id} className="flex flex-wrap items-center gap-2 border-b border-[#EEF3EE] pb-2">
                   <span className="font-semibold">{badgeName(b.badge_type, b.label)}</span>{chip(b)}
                   {b.status === "rejected" && b.reject_reason && <span className="text-sm text-red-700">{b.reject_reason}</span>}
-                  <button onClick={() => remove(b.id)} className="ml-auto text-sm font-semibold text-red-700 underline">Remove</button>
+                  <button type="button" onClick={() => remove(b.id)} className="ml-auto text-sm font-semibold text-red-700 underline">Remove</button>
                 </li>
               ))}
             </ul>

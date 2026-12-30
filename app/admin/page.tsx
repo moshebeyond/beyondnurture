@@ -8,7 +8,8 @@ import { loginHref } from "@/lib/redirect";
 import { adminApi, useToast } from "./ui";
 import { Caregivers, Customers } from "./People";
 import { Agencies } from "./Agencies";
-import { Approvals, Bookings, Conversations, InboxTab, Mailbox, Reports, Reviews, Stickers } from "./Ops";
+import { Approvals, Bookings, Conversations, InboxTab, Reports, Reviews, Stickers } from "./Ops";
+import { Mailbox } from "./Mailbox";
 import { Affiliates, AdminsTab, AuditTab, Overview, SettingsTab, ToolsTab } from "./System";
 
 const TABS: { id: string; label: string; group: string; d: string }[] = [

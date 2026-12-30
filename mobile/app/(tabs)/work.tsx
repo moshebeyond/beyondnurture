@@ -275,9 +275,9 @@ export default function Work() {
       <Text style={{ fontSize: 32, fontWeight: "800", color: CG.dark, marginBottom: 6 }}>Settings</Text>
       {msg ? <Text style={{ color: C.green, fontWeight: "600", marginBottom: 10 }}>{msg}</Text> : null}
       <Err text={err} />
-      <Section t="Intro video and badges"><MediaEditor /></Section>
-
       <Section t="Profile">
+        <MediaEditor />
+        <View style={{ height: 12 }} />
         <Card>
           <Field label="Name customers see" value={name} onChangeText={setName} />
           <Field label="Free cancellation window (hours before a job)" value={cancelHours} onChangeText={setCancelHours} keyboardType="number-pad" />

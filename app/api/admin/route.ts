@@ -418,11 +418,21 @@ export async function POST(req: Request) {
         return ok();
       }
       case "mailbox": {
-        const { data } = await admin.from("mailbox").select("*").order("created_at", { ascending: false }).limit(300);
+        const { data } = await admin.from("mailbox").select("*").order("created_at", { ascending: false }).limit(1000);
         return ok({ mail: data ?? [], sendReady: !!process.env.RESEND_API_KEY, receiveReady: !!process.env.RESEND_WEBHOOK_SECRET });
       }
       case "mailbox_read": {
         await admin.from("mailbox").update({ is_read: body.read !== false }).eq("id", str(body.id));
+        return ok();
+      }
+      case "mailbox_read_many": {
+        const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => str(x)).filter(Boolean).slice(0, 200);
+        if (ids.length) await admin.from("mailbox").update({ is_read: body.read !== false }).in("id", ids);
+        return ok();
+      }
+      case "mailbox_delete_many": {
+        const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => str(x)).filter(Boolean).slice(0, 200);
+        if (ids.length) { await admin.from("mailbox").delete().in("id", ids); await log("mailbox_delete", ids.join(","), { count: ids.length }); }
         return ok();
       }
       case "mailbox_send": {

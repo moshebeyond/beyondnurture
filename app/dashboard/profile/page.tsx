@@ -6,6 +6,7 @@ import Link from "next/link";
 import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
 import TimeOffEditor from "@/components/TimeOffEditor";
+import MediaManager from "@/components/MediaManager";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
 import { loginHref } from "@/lib/redirect";
 
@@ -144,6 +145,10 @@ export default function ProfileEditor() {
         ) : (
           <form onSubmit={save} className="mt-6 grid gap-5">
             {photoCard}
+
+            <div className="rounded-2xl border border-[#D9DFCB] bg-white px-5">
+              <MediaManager />
+            </div>
 
             <label className="grid gap-1 font-semibold">Name shown to customers
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} />

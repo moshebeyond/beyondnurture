@@ -8,7 +8,6 @@ import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import { SentOffers } from "@/components/SentOffers";
 import OptionPicker, { type OptDraft } from "@/components/OptionPicker";
 import { SERVICE_CATEGORIES } from "@/lib/options";
-import MediaManager from "@/components/MediaManager";
 import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
 import NotificationBell from "@/components/NotificationBell";
@@ -715,7 +714,7 @@ export default function Dashboard() {
                     </label>
                   </div>
                   <Link href="/dashboard/profile" className="group grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
-                    <div><p className="font-semibold">Profile and availability</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Photo, name, cancellation window and hours.</p></div>
+                    <div><p className="font-semibold">Profile and availability</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Photo, intro video, badges, name, cancellation window and hours.</p></div>
                     <span className="hidden sm:block" /><span className="text-sm font-semibold text-[#107C65] group-hover:underline">Edit →</span>
                   </Link>
                   <Link href="/dashboard/affiliate" className="group grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr_auto]">
@@ -783,8 +782,6 @@ export default function Dashboard() {
 
                 </>
             )}
-                <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Your profile extras</p>
-                <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]"><MediaManager /></div>
               </div>
             )}
 
