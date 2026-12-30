@@ -106,6 +106,12 @@ export async function releaseBooking(b: BookingRow): Promise<"released" | "waiti
     },
     { idempotencyKey: `transfer-${b.id}-${acct.connect_account_id}` },
   );
+  // Remember which bank the money goes to, so the "You have been paid" message can name it.
+  try {
+    const ext = await stripe.accounts.listExternalAccounts(acct.connect_account_id, { object: "bank_account", limit: 1 });
+    const bank = ext.data[0] as { bank_name?: string | null; last4?: string } | undefined;
+    if (bank?.last4) await admin.from("stripe_accounts").update({ bank_last4: bank.last4, bank_name: bank.bank_name ?? null }).eq("connect_account_id", acct.connect_account_id);
+  } catch {}
   await admin.from("bookings").update({ payment_status: "released", transfer_id: t.id }).eq("id", b.id);
   return "released";
 }
