@@ -384,8 +384,8 @@ export default function Providers() {
             const cs = p.caregiver_id ? cgStats[p.caregiver_id] : undefined;
             const st = p.caregiver_id ? (st0 ? { ...st0, review_count: cs?.review_count ?? 0, avg_rating: cs?.avg_rating ?? null } : st0) : st0;
             const bits: string[] = [];
-            if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
-            if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
+            if (st?.avg_response_minutes != null) bits.push(`Replies in about ${replyTime(st.avg_response_minutes)}`);
+            if (st?.response_rate != null) bits.push(`Answers ${st.response_rate}% of requests`);
             const rel = reliability(st?.accepted_count, st?.caregiver_cancels);
             return (
               <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}${cnt > 1 ? `&count=${cnt}` : ""}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
@@ -417,7 +417,7 @@ export default function Providers() {
                 {bits.length > 0 && <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>}
                 {(p.languages ?? []).length > 0 && <p className="mt-1 text-sm text-[#5B6B5F]">Speaks {(p.languages ?? []).join(", ")}</p>}
                 {p.agency_id ? <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Agency verified</p> : p.background_cleared && <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</p>}
-                {rel && <p className={`mt-1 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#FCEBCB] text-[#8A5A00]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p>}
+                {rel && <p className={`mt-1 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#F1F3EE] font-medium text-[#5B6B5F]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p>}
                 {hasCount(p.service) && p.max_count != null && <p className="mt-1 text-sm text-[#5B6B5F]">Takes up to {p.max_count} {countNoun(p.service, p.max_count)} at a time</p>}
                 <p className="mt-1 text-sm text-[#5B6B5F]">Travels up to {p.travel_radius_miles} mi · Free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}</p>
                 {p.bio && <p className="mt-2 line-clamp-3">{p.bio}</p>}

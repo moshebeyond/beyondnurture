@@ -3,8 +3,8 @@ export type Reliability = { text: string; tone: "good" | "warn" } | null;
 
 export function reliability(accepted?: number | null, cancels?: number | null): Reliability {
   const a = Number(accepted ?? 0), c = Number(cancels ?? 0);
-  if (c > 0) return { text: `Cancelled ${c} of ${a} accepted booking${a === 1 ? "" : "s"}`, tone: "warn" };
-  if (a >= 3) return { text: `Reliable · ${a} bookings, none cancelled`, tone: "good" };
+  if (c > 0) return { text: `${c} of ${a} booking${a === 1 ? "" : "s"} cancelled`, tone: "warn" };
+  if (a >= 3) return { text: `Reliable · ${a} bookings, no cancellations`, tone: "good" };
   return null;
 }
 

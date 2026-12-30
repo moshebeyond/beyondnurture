@@ -260,8 +260,8 @@ export default function FindCare() {
               const st = stats[r.provider.id];
               const rel = reliability(st?.accepted_count, st?.caregiver_cancels);
               const bits: string[] = [];
-              if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
-              if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
+              if (st?.avg_response_minutes != null) bits.push(`Replies in about ${replyTime(st.avg_response_minutes)}`);
+              if (st?.response_rate != null) bits.push(`Answers ${st.response_rate}% of requests`);
               const multi = hasCount(r.service) && n > 1;
               return (
                 <Pressable key={r.listing_id} onPress={() => open(r)} style={{ width: wide || winW >= 900 ? "49%" : "100%", borderRadius: 20, borderWidth: 1, borderColor: C.border, backgroundColor: "#fff", padding: 16, marginBottom: 14 }}>
