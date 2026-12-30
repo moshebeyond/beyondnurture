@@ -58,9 +58,9 @@ export function MessageList() {
       {!loading && !error && rows.length === 0 && (
         <p className="mt-6 rounded-2xl border border-dashed border-[#D9DFCB] p-5 text-[#5B6B5F]">No messages yet. You can start a chat from a caregiver&apos;s card on <Link href="/providers" className="underline">Find care</Link>.</p>
       )}
-      <div className="mt-6 grid gap-3">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
         {rows.map((r) => (
-          <Link key={r.id} href={`/settings/messages/${r.id}`} className="rounded-2xl border border-[#E3E8D8] p-4 hover:bg-[#F8FAF8]">
+          <Link key={r.id} href={`/settings/messages/${r.id}`} className="block min-w-0 rounded-2xl border border-[#E3E8D8] p-4 hover:bg-[#F8FAF8]">
             <div className="flex items-center justify-between gap-3">
               <span className="text-lg font-bold">{r.other}</span>
               {r.at && <span className="text-sm text-[#5B6B5F]">{new Date(r.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
