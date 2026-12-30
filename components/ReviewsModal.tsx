@@ -6,17 +6,17 @@ import { supabase } from "@/lib/supabase";
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
 
 // Pop-up with a caregiver's most recent reviews. Opened from the star rating on cards and profiles.
-export default function ReviewsModal({ providerId, name, onClose }: { providerId: string; name: string; onClose: () => void }) {
+export default function ReviewsModal({ providerId, caregiverId, name, onClose }: { providerId: string; caregiverId?: string | null; name: string; onClose: () => void }) {
   const [rows, setRows] = useState<Review[] | null>(null);
   useEffect(() => {
     let live = true;
-    supabase.rpc("provider_reviews", { p_provider: providerId }).then(({ data }) => {
+    (caregiverId ? supabase.rpc("caregiver_reviews", { p_caregiver: caregiverId }) : supabase.rpc("provider_reviews", { p_provider: providerId })).then(({ data }) => {
       if (!live) return;
       const l = ((data ?? []) as Review[]).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       setRows(l);
     });
     return () => { live = false; };
-  }, [providerId]);
+  }, [providerId, caregiverId]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);

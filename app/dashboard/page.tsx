@@ -714,7 +714,7 @@ export default function Dashboard() {
                 <p className="mt-8 text-xs font-bold uppercase tracking-wider text-[#5B6B5F]">Trust and payments</p>
                 <div className="mt-3 rounded-2xl border border-[#D9DFCB] bg-white px-5 py-5 shadow-[0_8px_20px_-16px_rgba(18,65,63,.4)]">
                   <p className="font-semibold">Verified by your agency</p>
-                  <p className="mt-0.5 text-sm text-[#5B6B5F]">Your agency has confirmed your background check, so you don&apos;t need to do one here. Families see a &ldquo;Verified by agency&rdquo; badge. Your earnings are paid to your agency.</p>
+                  <p className="mt-0.5 text-sm text-[#5B6B5F]">Your agency has confirmed your background check, so you don&apos;t need to do one here. Families see a &ldquo;Agency verified&rdquo; badge. Your earnings are paid to your agency.</p>
                 </div>
 
                 </>
@@ -868,7 +868,7 @@ export default function Dashboard() {
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         {asProv && b.status === "requested" && !started && (
                           <>
-                            {provider?.agency_id && (
+                            {provider?.agency_id && !b.caregiver_name && (
                               <select value={pick[b.id] ?? ""} onChange={(e) => setPick((m) => ({ ...m, [b.id]: e.target.value }))} className="rounded-xl border border-[#D9DFCB] bg-white px-3 py-2" aria-label="Who is going">
                                 <option value="">{team.length ? "Who is going?" : "Add caregivers first"}</option>
                                 {team.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

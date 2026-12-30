@@ -30,7 +30,8 @@ type Provider = {
   languages?: string[];
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
-type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours?: number };
+type CgPub = { id: string; name: string; photo_url: string | null; bio: string | null; languages: string[] };
+type Listing = { id: string; caregiver_id?: string | null; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours?: number };
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
 
@@ -40,6 +41,7 @@ function BookInner() {
   const [provider, setProvider] = useState<Provider | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [listingId, setListingId] = useState<string | null>(null);
+  const [cgMap, setCgMap] = useState<Record<string, CgPub>>({});
   const [userId, setUserId] = useState<string | null>(null);
   const [isCustomer, setIsCustomer] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -60,7 +62,8 @@ function BookInner() {
   const [showCard, setShowCard] = useState(false);
   const [cards, setCards] = useState<{ id: string; brand: string; last4: string; exp_month: number; exp_year: number; isDefault: boolean }[]>([]);
   const [payPick, setPayPick] = useState<string>("");
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [agencyReviews, setAgencyReviews] = useState<Review[]>([]);
+  const [cgReviews, setCgReviews] = useState<Review[]>([]);
   const [rstats, setRstats] = useState<{ accepted_count: number; caregiver_cancels: number } | null>(null);
   const [badges, setBadges] = useState<{ id: string; badge_type: string | null; label: string | null }[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -127,17 +130,22 @@ function BookInner() {
       setProvider(data && ((data as Provider).photo_url || (data as Provider).agency_id || String(data.id).startsWith("00000000-0000-4000-8000-")) ? (data as Provider) : null);
       const { data: ls } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count, min_notice_hours")
+        .select("id, caregiver_id, service, hourly_rate, bio, min_hours, max_count, extra_rate, included_count, min_notice_hours")
         .eq("provider_id", id)
         .order("hourly_rate");
       const lst = (ls ?? []) as Listing[];
       setListings(lst);
+      const cids = Array.from(new Set(lst.map((l) => l.caregiver_id).filter((x): x is string => !!x)));
+      if (cids.length) {
+        const { data: cp } = await supabase.from("agency_caregiver_public").select("id, name, photo_url, bio, languages").in("id", cids);
+        setCgMap(Object.fromEntries(((cp ?? []) as CgPub[]).map((x) => [x.id, x])));
+      }
       const want = new URLSearchParams(window.location.search).get("listing");
       setListingId(lst.find((l) => l.id === want)?.id ?? lst[0]?.id ?? null);
       const wc = Number(new URLSearchParams(window.location.search).get("count"));
       if (wc >= 1 && wc <= 20) setCount(Math.floor(wc));
       const { data: rv } = await supabase.rpc("provider_reviews", { p_provider: id });
-      setReviews((rv ?? []) as Review[]);
+      setAgencyReviews((rv ?? []) as Review[]);
       const { data: md } = await supabase.from("provider_media").select("id, kind, badge_type, label").eq("provider_id", id).eq("status", "approved");
       setBadges((md ?? []).filter((m) => m.kind === "badge"));
       const { data: rs } = await supabase.from("provider_stats").select("accepted_count, caregiver_cancels").eq("provider_id", id).maybeSingle();
@@ -170,6 +178,17 @@ function BookInner() {
   }, []);
 
   const chosen = listings.find((l) => l.id === listingId) ?? null;
+  const cg = chosen?.caregiver_id ? cgMap[chosen.caregiver_id] ?? null : null;
+  const cgId = chosen?.caregiver_id ?? null;
+  useEffect(() => {
+    if (!cgId) { setCgReviews([]); return; }
+    supabase.rpc("caregiver_reviews", { p_caregiver: cgId }).then(({ data }) => setCgReviews((data ?? []) as Review[]));
+  }, [cgId]);
+  const reviews = cgId ? cgReviews : agencyReviews;
+  const shownName = cg?.name ?? provider?.display_name ?? "";
+  const shownPhoto = cg ? cg.photo_url : provider?.photo_url ?? null;
+  const shownLangs = cg ? cg.languages : provider?.languages ?? [];
+  const anon = !!provider?.agency_id && !cg;
   const own = allAvail.filter((a) => a.listing_id === listingId);
   const avail = own.length ? own : allAvail.filter((a) => !a.listing_id);
   const avg = reviews.length ? (reviews.reduce((t, x) => t + x.rating, 0) / reviews.length).toFixed(1) : null;
@@ -292,17 +311,17 @@ function BookInner() {
             <div className="grid content-start gap-6 lg:col-start-1 lg:row-start-1">
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
                 <div className="flex items-center gap-4">
-                  {provider.agency_id ? (
+                  {anon ? (
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#107C65] text-3xl font-semibold text-white sm:h-24 sm:w-24 sm:text-4xl">✓</div>
-                  ) : provider.photo_url ? (
+                  ) : shownPhoto ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={provider.photo_url} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-24 sm:w-24" />
+                    <img src={shownPhoto} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-24 sm:w-24" />
                   ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-3xl font-semibold text-white sm:h-24 sm:w-24 sm:text-4xl">{provider.display_name.charAt(0).toUpperCase()}</div>
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#E0662F] text-3xl font-semibold text-white sm:h-24 sm:w-24 sm:text-4xl">{shownName.charAt(0).toUpperCase()}</div>
                   )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-3">
-                      <h1 className="text-2xl font-extrabold sm:text-3xl">{provider.display_name}</h1>
+                      <h1 className="text-2xl font-extrabold sm:text-3xl">{shownName}</h1>
                       {avg != null ? (
                         <button type="button" onClick={() => setShowRev(true)} className="text-base font-semibold underline decoration-dotted underline-offset-2" aria-label={`${avg} stars from ${reviews.length} reviews. See recent reviews`}>
                           <span className="text-[#E0A21F]">★</span> {avg} <span className="font-normal text-[#5B6B5F]">({reviews.length} review{reviews.length === 1 ? "" : "s"})</span>
@@ -310,7 +329,7 @@ function BookInner() {
                       ) : <span className="text-base text-[#5B6B5F]">New caregiver</span>}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
-                      {provider.agency_id ? <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Verified by agency</span> : provider.background_cleared && <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</span>}
+                      {provider.agency_id ? <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Agency verified</span> : provider.background_cleared && <span className="inline-flex items-center gap-1 rounded-full bg-[#E6EEF7] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</span>}
                       {badges.map((b) => <span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-[#FCEBCB] px-2.5 py-0.5 text-[13px] font-semibold text-[#8A5A00]">★ {badgeName(b.badge_type, b.label)}</span>)}
                       
                     </div>
@@ -326,10 +345,10 @@ function BookInner() {
                 )}
               </div>
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
-                {(provider.languages ?? []).length > 0 && <p className="mb-2 font-semibold text-[#107C65]">Speaks {(provider.languages ?? []).join(", ")}</p>}
-                <h2 className="text-xl font-extrabold">{provider.agency_id ? "About this service" : `About ${provider.display_name.split(" ")[0]}`}</h2>
+                {shownLangs.length > 0 && <p className="mb-2 font-semibold text-[#107C65]">Speaks {shownLangs.join(", ")}</p>}
+                <h2 className="text-xl font-extrabold">{anon ? "About this service" : `About ${shownName.split(" ")[0]}`}</h2>
                 {videoUrl && <video src={videoUrl} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback preload="metadata" playsInline onContextMenu={(e) => e.preventDefault()} className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
-                <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "No description yet."}</p>
+                <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{[cg?.bio, chosen?.bio].filter(Boolean).join("\n\n") || "No description yet."}</p>
                 <p className="mt-3 text-xs text-[#5B6B5F]">Caregivers are independent and write their own profiles. Nurtche does not guarantee any caregiver&apos;s identity, qualifications or conduct.</p>
                 <div className="mt-4 grid gap-2 text-[15px] sm:grid-cols-2">
                   <p className="rounded-xl bg-[#F3EFE4] px-3 py-2">✓ Free cancellation up to {provider.cancel_hours} hr before</p>
@@ -340,7 +359,7 @@ function BookInner() {
             </div>
             <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
-            <h2 className="text-2xl font-extrabold">{provider.agency_id ? "Request care" : `Book ${provider.display_name.split(" ")[0]}`}</h2>
+            <h2 className="text-2xl font-extrabold">{anon ? "Request care" : `Book ${shownName.split(" ")[0]}`}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
               <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} noticeHours={Number(chosen?.min_notice_hours ?? provider.min_notice_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               {useCount && chosen && (
@@ -456,7 +475,7 @@ function BookInner() {
               <button type="button" onClick={() => setCheckout(false)} disabled={busy} aria-label="Close" className="rounded-full border border-[#D9DFCB] px-3 py-1 text-lg font-semibold">×</button>
             </div>
             <div className="mt-4 rounded-2xl bg-[#F3EFE4] p-4 text-[15px]">
-              <p className="font-bold">{SERVICES[chosen.service]} with {provider.display_name}</p>
+              <p className="font-bold">{SERVICES[chosen.service]} with {shownName}</p>
               {startIso && <p>{new Date(startIso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET · {h === 1 ? "1 hour" : `${Math.round(h * 100) / 100} hours`}</p>}
               <p>{addrs.find((x) => x.id === addrId)?.label ?? ""}</p>
               {optSel.length > 0 && <p>{opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", ")}</p>}
@@ -498,7 +517,7 @@ function BookInner() {
           </div>
         </div>
       )}
-      {showRev && provider && <ReviewsModal providerId={provider.id} name={provider.display_name} onClose={() => setShowRev(false)} />}
+      {showRev && provider && <ReviewsModal providerId={provider.id} caregiverId={cgId} name={shownName} onClose={() => setShowRev(false)} />}
     </main>
   );
 }

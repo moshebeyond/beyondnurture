@@ -18,6 +18,7 @@ type Provider = {
   id: string;
   background_cleared?: boolean;
   agency_id?: string | null;
+  caregiver_id?: string | null;
   languages?: string[];
   listing_id: string;
   display_name: string;
@@ -74,7 +75,8 @@ export default function Providers() {
   useEffect(() => { setPicks({}); }, [service]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [revFor, setRevFor] = useState<{ id: string; name: string } | null>(null);
+  const [revFor, setRevFor] = useState<{ id: string; cg?: string | null; name: string } | null>(null);
+  const [cgStats, setCgStats] = useState<Record<string, { review_count: number; avg_rating: number }>>({});
 
   // Read the search from the homepage form (?service=&where=&date=&time=)
   useEffect(() => {
@@ -114,17 +116,35 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status, background_cleared, agency_id, languages)")
+        .select("id, caregiver_id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status, background_cleared, agency_id, languages)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
         setLoading(false);
         return;
       }
-      type Row = { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours" | "max_count" | "extra_rate"> & { status: string } | null };
+      type Row = { id: string; caregiver_id: string | null; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; provider: Omit<Provider, "listing_id" | "service" | "hourly_rate" | "bio" | "min_hours" | "max_count" | "extra_rate"> & { status: string } | null };
       const rows: Provider[] = ((data ?? []) as unknown as Row[])
         .filter((r) => r.provider && r.provider.status === "approved" && (!!r.provider.photo_url || !!r.provider.agency_id || r.provider.id.startsWith("00000000-0000-4000-8000-")))
-        .map((r) => ({ ...r.provider!, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), max_count: r.max_count, extra_rate: Number(r.extra_rate ?? 0), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
+        .map((r) => ({ ...r.provider!, caregiver_id: r.caregiver_id, listing_id: r.id, service: r.service, hourly_rate: r.hourly_rate, bio: r.bio, min_hours: Number(r.min_hours), max_count: r.max_count, extra_rate: Number(r.extra_rate ?? 0), ...(r.travel_radius_miles ? { travel_radius_miles: r.travel_radius_miles } : {}) }));
+      const cgIds = Array.from(new Set(rows.map((r) => r.caregiver_id).filter((x): x is string => !!x)));
+      if (cgIds.length) {
+        const [{ data: cp }, { data: cs }] = await Promise.all([
+          supabase.from("agency_caregiver_public").select("id, name, photo_url, bio, languages").in("id", cgIds),
+          supabase.rpc("caregiver_stats", { p_ids: cgIds }),
+        ]);
+        const pm = new Map(((cp ?? []) as { id: string; name: string; photo_url: string | null; bio: string | null; languages: string[] }[]).map((x) => [x.id, x]));
+        const sm: Record<string, { review_count: number; avg_rating: number }> = {};
+        ((cs ?? []) as { caregiver_id: string; review_count: number; avg_rating: number }[]).forEach((x) => { sm[x.caregiver_id] = { review_count: Number(x.review_count), avg_rating: Number(x.avg_rating) }; });
+        setCgStats(sm);
+        for (let i = rows.length - 1; i >= 0; i--) {
+          const r = rows[i];
+          if (!r.caregiver_id) continue;
+          const c = pm.get(r.caregiver_id);
+          if (!c) { rows.splice(i, 1); continue; }
+          rows[i] = { ...r, display_name: c.name, photo_url: c.photo_url, languages: c.languages ?? [], bio: [c.bio, r.bio].filter(Boolean).join("\n\n") || null };
+        }
+      }
       setList(rows);
       if (rows.length) {
         const { data: lo } = await supabase.from("listing_options").select("listing_id, category, label").in("listing_id", rows.map((r) => r.listing_id));
@@ -360,7 +380,9 @@ export default function Providers() {
         )}
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {shown.map((p) => {
-            const st = stats[p.id];
+            const st0 = stats[p.id];
+            const cs = p.caregiver_id ? cgStats[p.caregiver_id] : undefined;
+            const st = p.caregiver_id ? (st0 ? { ...st0, review_count: cs?.review_count ?? 0, avg_rating: cs?.avg_rating ?? null } : st0) : st0;
             const bits: string[] = [];
             if (st?.avg_response_minutes != null) bits.push(`replies in about ${replyTime(st.avg_response_minutes)}`);
             if (st?.response_rate != null) bits.push(`${st.response_rate}% response rate`);
@@ -368,7 +390,7 @@ export default function Providers() {
             return (
               <article key={p.listing_id} onClick={() => router.push(`/book/${p.id}?listing=${p.listing_id}${cnt > 1 ? `&count=${cnt}` : ""}`)} className="cursor-pointer rounded-2xl border border-[#D9DFCB] bg-white p-5 transition hover:shadow-md">
                 <div className="flex items-start gap-3">
-                  {p.agency_id ? (
+                  {p.agency_id && !p.caregiver_id ? (
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#107C65] text-2xl font-semibold text-white">✓</div>
                   ) : p.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -382,7 +404,7 @@ export default function Providers() {
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <h2 className="text-xl font-bold leading-tight">{p.display_name}</h2>
                       {st?.avg_rating != null && st.review_count > 0 ? (
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setRevFor({ id: p.id, name: p.display_name }); }} className="whitespace-nowrap text-sm font-semibold text-[#26332B] underline decoration-dotted underline-offset-2" aria-label={`${st.avg_rating} stars, ${st.review_count} reviews. See recent reviews`}>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setRevFor({ id: p.id, cg: p.caregiver_id, name: p.display_name }); }} className="whitespace-nowrap text-sm font-semibold text-[#26332B] underline decoration-dotted underline-offset-2" aria-label={`${st.avg_rating} stars, ${st.review_count} reviews. See recent reviews`}>
                           <span className="text-[#E0A21F]">★</span> {st.avg_rating} ({st.review_count})
                         </button>
                       ) : (
@@ -394,7 +416,7 @@ export default function Providers() {
                 </div>
                 {bits.length > 0 && <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>}
                 {(p.languages ?? []).length > 0 && <p className="mt-1 text-sm text-[#5B6B5F]">Speaks {(p.languages ?? []).join(", ")}</p>}
-                {p.agency_id ? <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Verified by agency</p> : p.background_cleared && <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</p>}
+                {p.agency_id ? <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Agency verified</p> : p.background_cleared && <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</p>}
                 {rel && <p className={`mt-1 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#FCEBCB] text-[#8A5A00]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p>}
                 {hasCount(p.service) && p.max_count != null && <p className="mt-1 text-sm text-[#5B6B5F]">Takes up to {p.max_count} {countNoun(p.service, p.max_count)} at a time</p>}
                 <p className="mt-1 text-sm text-[#5B6B5F]">Travels up to {p.travel_radius_miles} mi · Free cancel {p.cancel_hours} hr{Number(p.min_hours) > 1 ? ` · ${Number(p.min_hours)} hr minimum` : ""}</p>
@@ -417,7 +439,7 @@ export default function Providers() {
           </>
         )}
       </section>
-      {revFor && <ReviewsModal providerId={revFor.id} name={revFor.name} onClose={() => setRevFor(null)} />}
+      {revFor && <ReviewsModal providerId={revFor.id} caregiverId={revFor.cg} name={revFor.name} onClose={() => setRevFor(null)} />}
     </main>
   );
 }

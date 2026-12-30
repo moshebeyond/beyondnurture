@@ -18,8 +18,9 @@ export async function acceptBooking(b: BookingRow, providerId: string, caregiver
   const { data: prof } = await admin.from("provider_profiles").select("agency_id").eq("id", b.provider_id).maybeSingle();
   let cg: { id: string; name: string } | null = null;
   if (prof?.agency_id) {
-    if (!caregiverId) return { ok: false, error: "Choose which caregiver is going.", status: 400 };
-    const { data: c } = await admin.from("agency_caregivers").select("id, name").eq("id", caregiverId).eq("agency_id", prof.agency_id).eq("active", true).maybeSingle();
+    const want = (b as BookingRow & { caregiver_id?: string | null }).caregiver_id ?? caregiverId;
+    if (!want) return { ok: false, error: "Choose which caregiver is going.", status: 400 };
+    const { data: c } = await admin.from("agency_caregivers").select("id, name").eq("id", want).eq("agency_id", prof.agency_id).eq("active", true).maybeSingle();
     if (!c) return { ok: false, error: "Choose which caregiver is going.", status: 400 };
     cg = c;
   }
