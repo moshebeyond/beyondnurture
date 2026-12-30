@@ -195,7 +195,7 @@ function BookInner() {
   const avail = own.length ? own : allAvail.filter((a) => !a.listing_id);
   const avg = reviews.length ? (reviews.reduce((t, x) => t + x.rating, 0) / reviews.length).toFixed(1) : null;
   const useCount = chosen && hasCount(chosen.service);
-  const maxCount = useCount ? chosen!.max_count ?? 10 : 1;
+  const maxCount = useCount ? chosen!.max_count ?? (Number(chosen!.extra_rate) > 0 ? 10 : Math.max(1, Number(chosen!.included_count) || 1)) : 1;
   useEffect(() => {
     setOptSel([]);
     if (!listingId) { setOpts([]); return; }

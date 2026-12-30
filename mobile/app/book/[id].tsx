@@ -210,7 +210,7 @@ export default function Book() {
   const hours = startMin !== null && endMin !== null ? (endMin - startMin) / 60 : 0;
 
   const useCount = !!chosen && hasCount(chosen.service);
-  const maxCount = useCount ? chosen!.max_count ?? 10 : 1;
+  const maxCount = useCount ? chosen!.max_count ?? (Number(chosen!.extra_rate) > 0 ? 10 : Math.max(1, Number(chosen!.included_count) || 1)) : 1;
   const n = useCount ? Math.min(Math.max(1, count), maxCount) : 1;
   const optExtra = opts.filter((o) => optSel.includes(o.id)).reduce((a, o) => a + o.extra_hourly, 0);
   const eff = chosen ? ratePerHour(chosen.hourly_rate, useCount ? Number(chosen.extra_rate ?? 0) : 0, n, chosen.included_count ?? 1) + optExtra : 0;
