@@ -131,7 +131,7 @@ export default function Work() {
     if (!newSvc) return setErr("Choose a service.");
     if (!(rate >= 5 && rate <= 500)) return setErr("Enter an hourly rate between $5 and $500.");
     const { error } = await supabase.rpc("add_listing", { p_service: newSvc, p_rate: rate, p_bio: null });
-    if (error) return setErr(error.message.includes("already") ? "You already offer that service." : "Could not add the service.");
+    if (error) return setErr(error.message.startsWith("senior_license:") ? error.message.slice(15).trim() : error.message.includes("already") ? "You already offer that service." : "Could not add the service.");
     const { data: nl } = await supabase.from("provider_listings").select("id").eq("provider_id", uid).eq("service", newSvc).maybeSingle();
     const orows = Object.entries(newOpts).flatMap(([category, list]) => list.map((o) => ({ listing_id: nl?.id, category, label: o.label, extra_hourly: Math.max(0, Math.min(200, Number(o.extra) || 0)) })));
     if (nl?.id && orows.length) await supabase.from("listing_options").insert(orows);

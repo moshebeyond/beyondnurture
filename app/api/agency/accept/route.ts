@@ -1,6 +1,6 @@
 import { admin, getUser } from "@/lib/server";
 
-const ATTEST = "I confirm that every caregiver my agency sends to a family has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide.";
+const ATTEST = "I confirm that every caregiver my agency sends to a family has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide. If my agency provides hands-on personal care or home health aide services, it holds a current New York State Department of Health home care license (LHCSA or CHHA), and I will send a copy on request.";
 
 // An invited agency creates its account from a one-time invite link. The owner must confirm the background-check responsibility statement.
 export async function POST(req: Request) {

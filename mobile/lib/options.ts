@@ -25,7 +25,7 @@ export const SERVICE_CATEGORIES: Partial<Record<Service, OptCategory[]>> = {
 export const PRESETS: Record<string, string[]> = {
   pet_type: ["Dog", "Cat", "Bird", "Fish", "Rabbit", "Guinea pig or hamster", "Reptile"],
   pet_service: ["Dog walking", "Drop-in visit", "Overnight in your home", "Overnight in my home", "Medication or injections", "Grooming"],
-  care_type: ["Companionship", "Personal care", "Meal preparation", "Errands and transport", "Medication reminders", "Dementia care", "Overnight care"],
+  care_type: ["Companionship", "Meal preparation", "Errands and transport", "Dementia companionship", "Overnight care"],
   "age_group:senior": ["18 to 39", "40 to 64", "65 to 74", "75 to 84", "85 and over"],
   "age_group:child": ["Infant (0 to 1)", "Toddler (1 to 3)", "Preschool (3 to 5)", "School age (6 to 12)", "Teen (13 and up)"],
 };

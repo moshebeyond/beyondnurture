@@ -213,7 +213,7 @@ export default function Dashboard() {
     if (hasLink(lbio)) return setLmsg(NO_LINKS_MSG);
     const { error: e } = await supabase.rpc("add_listing", { p_service: lsvc, p_rate: rate, p_bio: lbio.trim() || null });
     setLbusy(false);
-    if (e) return setLmsg(e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
+    if (e) return setLmsg(e.message.startsWith("senior_license:") ? e.message.slice(15).trim() : e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
     const m = Number(lmiles);
     if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m, min_hours: Number(lmin) || 1, min_notice_hours: lnotice === "" ? null : Number(lnotice) }).eq("provider_id", uid).eq("service", lsvc);
     if (hasOpts) {
@@ -237,7 +237,7 @@ export default function Dashboard() {
     if (!(extra >= 0 && extra <= 200)) return setLmsg("The extra charge must be between $0 and $200 per hour.");
     if (hasLink(bio)) return setLmsg(NO_LINKS_MSG);
     const { error: e } = await supabase.from("provider_listings").update({ hourly_rate: rate, bio: bio.trim() || null, travel_radius_miles: miles, min_hours: minh, max_count: maxc, extra_rate: extra, included_count: included, min_notice_hours: notice }).eq("id", id);
-    setLmsg(e ? "Could not save. Please try again." : "Saved.");
+    setLmsg(e ? (e.message.startsWith("senior_license:") ? e.message.slice(15).trim() : "Could not save. Please try again.") : "Saved.");
     if (!e) await loadListings(uid);
   }
 
@@ -503,6 +503,7 @@ export default function Dashboard() {
                     {wiz === 3 && (
                       <>
                         <h3 className="font-display mt-5 text-3xl">Tell customers what you offer</h3>
+                        {lsvc === "senior" && !provider?.agency_id ? <p className="mt-3 rounded-xl bg-[#FFF4E0] px-4 py-3 text-sm text-[#7A4B00]">In New York, hands-on personal care (bathing, dressing, toileting, feeding, medication or medical tasks) can only be provided by a licensed home care agency. As an individual you can offer companionship and non-hands-on help such as company, errands, meals and light housekeeping. Please keep your description to that.</p> : null}
                         <textarea autoFocus className="mt-4 w-full rounded-xl border border-[#D9DFCB] px-4 py-3" rows={5} placeholder="Your experience, what's included, anything that makes you a great choice (no links or web addresses)" value={lbio} onChange={(e) => setLbio(e.target.value)} />
                       </>
                     )}

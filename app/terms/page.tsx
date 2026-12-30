@@ -32,6 +32,7 @@ export default function Terms() {
         <li>Caregivers must be approved before they appear on the site. We may require identity verification and a background check and may decline or remove anyone at our discretion.</li>
         <li>Caregivers set their own prices and available times, and are responsible for providing services safely, lawfully and professionally, including any licences, insurance and taxes that apply to them.</li>
         <li>A booking takes effect only when the caregiver accepts it.</li>
+        <li>In New York, hands-on personal care and home health aide services (such as bathing, dressing, toileting, feeding, transferring, or help with medication or medical tasks) may be provided only by an agency licensed by the New York State Department of Health. Individual caregivers on Nurtche may offer companionship and non-hands-on help only, and must not offer or perform hands-on personal care. Agencies that offer hands-on care must hold and maintain that licence, and we may ask for a copy.</li>
       </ul>
       <h2>4. Customers</h2>
       <ul>

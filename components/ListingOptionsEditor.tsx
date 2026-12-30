@@ -22,7 +22,7 @@ export default function ListingOptionsEditor({ listingId, service }: { listingId
     if (!l || rows.some((r) => r.category === cat && r.label.toLowerCase() === l.toLowerCase())) return;
     setMsg("");
     const { error } = await supabase.from("listing_options").insert({ listing_id: listingId, category: cat, label: l, extra_hourly: 0 });
-    if (error) setMsg("Could not add that. Please try again.");
+    if (error) setMsg(error.message.startsWith("senior_license:") ? error.message.slice(15).trim() : "Could not add that. Please try again.");
     load();
   }
   async function setExtra(id: string, v: string) {

@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 
 const field = "w-full rounded-xl border border-[#D9DFCB] bg-white px-4 py-3 text-[#26332B]";
-const STATEMENT = "I confirm that every caregiver my agency sends to a family has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide.";
+const STATEMENT = "I confirm that every caregiver my agency sends to a family has passed a background check done by my agency, and that my agency takes full responsibility for them and for the care they provide. If my agency provides hands-on personal care or home health aide services, it holds a current New York State Department of Health home care license (LHCSA or CHHA), and I will send a copy on request.";
 
 function Inner() {
   const router = useRouter();

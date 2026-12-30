@@ -47,7 +47,7 @@ export default function ListingEditor({ l, onChanged, canRemove, status }: { l: 
     const patch = { hourly_rate: r, bio: bio.trim() || null, travel_radius_miles: m, min_hours: mh, min_notice_hours: nt, auto_accept: auto === "default" ? null : auto === "on", ...(counts ? { max_count: mc, extra_rate: ex, included_count: inc } : {}) };
     const { error } = await supabase.from("provider_listings").update(patch).eq("id", l.id);
     setBusy(false);
-    setMsg(error ? "Could not save. Please try again." : "Saved.");
+    setMsg(error ? (error.message.startsWith("senior_license:") ? error.message.slice(15).trim() : "Could not save. Please try again.") : "Saved.");
     if (!error) { onChanged(); setOpen(false); }
   }
   function remove() {
