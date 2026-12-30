@@ -36,7 +36,7 @@ function Intro({ url }: { url: string }) {
 }
 
 type Provider = { id: string; display_name: string; city: string | null; photo_url: string | null; cancel_hours: number; background_cleared: boolean | null; travel_radius_miles: number | null };
-const BADGES: Record<string, string> = { cpr: "CPR certified", first_aid: "First aid certified", pet_first_aid: "Pet first aid certified", childcare: "Childcare training", senior_care: "Senior care training", nursing: "Nursing license (CNA, LPN, RN)", education: "Teaching or early education" };
+const BADGES: Record<string, string> = { cpr: "CPR certified", first_aid: "First aid certified", pet_first_aid: "Pet first aid certified", pet_cpr: "Pet CPR certified", childcare: "Childcare training", senior_care: "Senior care training", nursing: "Nursing license (CNA, LPN, RN)", education: "Teaching or early education" };
 const badgeName = (t: string | null, l: string | null) => (t === "other" && l ? l : BADGES[t ?? ""] ?? l ?? "Certificate");
 type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number | null; included_count: number | null };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer?: string | null };

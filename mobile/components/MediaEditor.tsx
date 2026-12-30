@@ -8,7 +8,7 @@ import { C } from "../lib/theme";
 import { Button, Card, Chip } from "./ui";
 
 type Item = { id: string; kind: "video" | "badge"; badge_type: string | null; label: string | null; status: "pending" | "approved" | "rejected"; reject_reason: string | null; url: string | null };
-const BADGES: Record<string, string> = { cpr: "CPR certified", first_aid: "First aid certified", pet_first_aid: "Pet first aid certified", childcare: "Childcare training", senior_care: "Senior care training", nursing: "Nursing license (CNA, LPN, RN)", education: "Teaching or early education" };
+const BADGES: Record<string, string> = { cpr: "CPR certified", first_aid: "First aid certified", pet_first_aid: "Pet first aid certified", pet_cpr: "Pet CPR certified", childcare: "Childcare training", senior_care: "Senior care training", nursing: "Nursing license (CNA, LPN, RN)", education: "Teaching or early education" };
 const WORD = { pending: "Waiting for approval", approved: "Approved", rejected: "Not approved" };
 const TONE = { pending: [C.amberBg, C.amberText], approved: [C.greenSoft, C.greenDark], rejected: ["#FADCD4", "#9C2F0E"] } as const;
 

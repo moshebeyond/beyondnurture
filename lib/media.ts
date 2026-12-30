@@ -2,6 +2,7 @@ export const BADGES: Record<string, string> = {
   cpr: "CPR certified",
   first_aid: "First aid certified",
   pet_first_aid: "Pet first aid certified",
+  pet_cpr: "Pet CPR certified",
   childcare: "Childcare training",
   senior_care: "Senior care training",
   nursing: "Nursing license (CNA, LPN, RN)",
