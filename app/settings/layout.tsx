@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import SiteNav from "../SiteNav";
 import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
+import { useUnread } from "@/lib/useUnread";
+import CountBadge from "@/components/CountBadge";
 import { SettingsContext, type SettingsCtx } from "./ctx";
 
 const ITEMS: [string, string, string][] = [
@@ -22,6 +24,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [ctx, setCtx] = useState<SettingsCtx | null>(null);
+  const un = useUnread();
 
   useEffect(() => {
     (async () => {
@@ -47,7 +50,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             <nav aria-label="Settings" className="flex gap-1 overflow-x-auto md:grid">
               {ITEMS.map(([href, label, d]) => {
                 const on = path === href || (href !== "/settings" && path.startsWith(href + "/"));
-                return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`${item} ${on ? "bg-[#E3F1EA] font-bold text-[#0B4F40]" : "hover:bg-[#EEF3EE]"}`}><Ico d={d} />{label}</Link>;
+                return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`${item} ${on ? "bg-[#E3F1EA] font-bold text-[#0B4F40]" : "hover:bg-[#EEF3EE]"}`}><Ico d={d} />{label}<CountBadge n={href === "/settings/bookings" ? un.bookings.length : href === "/settings/messages" ? un.messages.length : 0} /></Link>;
               })}
             </nav>
           </aside>

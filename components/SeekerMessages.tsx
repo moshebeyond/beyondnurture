@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
 import { ReportButton } from "@/components/ReportButton";
+import { useUnread, markRead } from "@/lib/useUnread";
 
 // A seeker's chats, shown inside Settings.
 type Row = { id: string; other: string; last: string | null; at: string | null };
@@ -15,6 +16,8 @@ type Msg = { id: string; sender_id: string; body: string; created_at: string };
 
 export function MessageList() {
   const router = useRouter();
+  const un = useUnread();
+  const unreadIds = new Set(un.messages.map((n) => (n.link ?? "").split("/").pop() ?? ""));
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -60,9 +63,9 @@ export function MessageList() {
       )}
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
         {rows.map((r) => (
-          <Link key={r.id} href={`/settings/messages/${r.id}`} className="block min-w-0 rounded-2xl border border-[#E3E8D8] p-4 hover:bg-[#F8FAF8]">
+          <Link key={r.id} href={`/settings/messages/${r.id}`} className={`block min-w-0 rounded-2xl border p-4 hover:bg-[#F8FAF8] ${unreadIds.has(r.id) ? "border-[#E0662F] bg-[#FFF8F0] ring-1 ring-[#E0662F]" : "border-[#E3E8D8]"}`}>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-lg font-bold">{r.other}</span>
+              <span className="text-lg font-bold">{r.other}{unreadIds.has(r.id) && <span className="ml-2 rounded-full bg-[#E0662F] px-2 py-0.5 align-middle text-xs font-bold text-white">NEW</span>}</span>
               {r.at && <span className="text-sm text-[#5B6B5F]">{new Date(r.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
             </div>
             <p className="mt-1 truncate text-[#5B6B5F]">{r.last ?? "No messages yet"}</p>
@@ -75,6 +78,8 @@ export function MessageList() {
 
 export function MessageThread({ id }: { id: string }) {
   const router = useRouter();
+  const un = useUnread();
+  useEffect(() => { markRead(un.messages.filter((n) => (n.link ?? "").endsWith(id)).map((n) => n.id)); }, [un.messages, id]);
   const [uid, setUid] = useState("");
   const [other, setOther] = useState("");
   const [providerId, setProviderId] = useState("");

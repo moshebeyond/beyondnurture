@@ -20,12 +20,14 @@ import BookingToolbar, { applyView, isLive, type BFilter, type BSort } from "@/c
 import { cgCache } from "@/lib/cgCache";
 import TimeOffEditor from "@/components/TimeOffEditor";
 import AvailabilityEditor, { checkWeek, emptyWeek, weekFromRows, weekRows, type Day } from "@/components/AvailabilityEditor";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDismiss } from "@/lib/useDismiss";
 import { STAGES, net, stageOf, sumNet, usd } from "@/lib/money";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteNav from "../SiteNav";
+import { useUnread, markRead, seenSet, saveSeen } from "@/lib/useUnread";
+import CountBadge from "@/components/CountBadge";
 import { callApi } from "@/lib/api";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
@@ -393,8 +395,17 @@ export default function Dashboard() {
   const meName = provider?.display_name ?? cgCache.me?.name ?? "";
   const mePhoto = provider ? provider.photo_url : cgCache.me?.photo ?? null;
   const pend = mine.filter((b) => b.status === "requested").length;
+  const un = useUnread();
+  const seenCg = useRef<Set<string> | null | undefined>(undefined);
+  if (seenCg.current === undefined && typeof window !== "undefined") seenCg.current = seenSet("cg");
+  const isNewB = (b: { id: string; status: string; starts_at: string }) => (b.status === "requested" && new Date(b.starts_at).getTime() > Date.now()) || (!!seenCg.current && !seenCg.current.has(`${b.id}:${b.status}`));
+  useEffect(() => {
+    if (tab !== "requests" || !mine.length) return;
+    const t = setTimeout(() => { saveSeen("cg", mine.map((b) => `${b.id}:${b.status}`)); markRead(un.requests.map((n) => n.id)); }, 4000);
+    return () => clearTimeout(t);
+  }, [tab, mine, un.requests]);
   function go(t: typeof tab) { setTab(t); setWiz(null); setLmsg(""); window.history.replaceState(null, "", `/dashboard?view=caregiver&tab=${t}`); }
-  const nav: [typeof tab, string, string][] = [["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"], ["requests", `Requests${pend ? ` (${pend})` : ""}`, "M4 5h16v12H8l-4 4V5z"], ["listings", "My listings", "M4 6h16M4 12h16M4 18h10"], ["settings", "Settings", "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3"]];
+  const nav: [typeof tab, string, string][] = [["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"], ["requests", "Requests", "M4 5h16v12H8l-4 4V5z"], ["listings", "My listings", "M4 6h16M4 12h16M4 18h10"], ["settings", "Settings", "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3"]];
 
   if (!ready) return <main className="flex-1 bg-[#EEF3EE]" />;
   return (
@@ -443,11 +454,11 @@ export default function Dashboard() {
                 <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
                   {nav.map(([k, label, d]) => (
                     <button key={k} onClick={() => go(k)} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left font-semibold transition ${tab === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}{k === "requests" ? <CountBadge n={pend} /> : null}
                     </button>
                   ))}
                   <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages<CountBadge n={un.messages.length} />
                   </Link>
                 </nav>
               </aside>
@@ -464,11 +475,11 @@ export default function Dashboard() {
                   <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
                     {nav.map(([k, label, d]) => (
                       <button key={k} onClick={() => go(k)} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left font-semibold transition ${tab === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}{k === "requests" ? <CountBadge n={pend} /> : null}
                       </button>
                     ))}
                     <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages<CountBadge n={un.messages.length} />
                     </Link>
                   </nav>
                 </aside>
@@ -877,9 +888,9 @@ export default function Dashboard() {
                   const started = start <= Date.now();
                   const ss = seekerStats[b.customer_id];
                   return (
-                    <article key={b.id} className={`rounded-2xl border border-[#D9DFCB] border-l-[6px] bg-white p-5 ${b.status === "confirmed" ? "border-l-[#107C65]" : b.status === "requested" ? "border-l-[#E0A21A]" : "border-l-[#D9DFCB]"}`}>
+                    <article key={b.id} className={`rounded-2xl border border-[#D9DFCB] border-l-[6px] p-5 ${isNewB(b) ? "bg-[#FFF8F0] ring-2 ring-[#E0662F]" : "bg-white"} ${b.status === "confirmed" ? "border-l-[#107C65]" : b.status === "requested" ? "border-l-[#E0A21A]" : "border-l-[#D9DFCB]"}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-lg font-bold">{who}</h3>
+                        <h3 className="text-lg font-bold">{who}{isNewB(b) && <span className="ml-2 rounded-full bg-[#E0662F] px-2 py-0.5 align-middle text-xs font-bold text-white">NEW</span>}</h3>
                         <span className="rounded-full bg-[#FBF8F2] px-3 py-1 text-sm font-semibold">{b.status === "requested" && started ? "Expired (no response in time)" : STATUS_LABEL[b.status]}</span>
                       </div>
                       <p className="mt-1 text-[#5B6B5F]">

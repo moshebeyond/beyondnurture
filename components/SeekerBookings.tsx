@@ -5,7 +5,8 @@ import type { Service } from "@/lib/supabase";
 import { countNoun } from "@/lib/headcount";
 import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useUnread, markRead, seenSet, saveSeen } from "@/lib/useUnread";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -74,6 +75,15 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     }
     router.push(`/settings/messages/${id}`);
   }
+  const un = useUnread();
+  const seenSb = useRef<Set<string> | null | undefined>(undefined);
+  if (seenSb.current === undefined && typeof window !== "undefined") seenSb.current = seenSet("seeker");
+  const isNewB = (b: { id: string; status: string }) => !!seenSb.current && !seenSb.current.has(`${b.id}:${b.status}`);
+  useEffect(() => {
+    if (!rows.length) return;
+    const t = setTimeout(() => { saveSeen("seeker", rows.map((b) => `${b.id}:${b.status}`)); markRead(un.bookings.map((n) => n.id)); }, 4000);
+    return () => clearTimeout(t);
+  }, [rows, un.bookings]);
   const [view, setView] = useState<"list" | "cal">("list");
   const [f, setF] = useState<BFilter>("all");
   const [sort, setSort] = useState<BSort>("soon");
@@ -188,9 +198,9 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     const started = start <= Date.now();
     const cancelOpen = start - Date.now() > (b.cancel_hours ?? 5) * 3600_000;
     return (
-      <article key={b.id} className={`rounded-2xl border border-[#E3E8D8] border-l-[6px] bg-white p-5 ${b.status === "confirmed" ? "border-l-[#107C65]" : b.status === "requested" ? "border-l-[#E0A21A]" : "border-l-[#D9DFCB]"}`}>
+      <article key={b.id} className={`rounded-2xl border border-[#E3E8D8] border-l-[6px] p-5 ${isNewB(b) ? "bg-[#FFF8F0] ring-2 ring-[#E0662F]" : "bg-white"} ${b.status === "confirmed" ? "border-l-[#107C65]" : b.status === "requested" ? "border-l-[#E0A21A]" : "border-l-[#D9DFCB]"}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold">{b.provider?.display_name ?? "Caregiver"}<button type="button" onClick={() => startChat(b.provider_id)} className="rounded-full border border-[#107C65] px-3 py-0.5 text-sm font-semibold text-[#107C65]">Message</button></h3>
+          <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold">{b.provider?.display_name ?? "Caregiver"}{isNewB(b) && <span className="rounded-full bg-[#E0662F] px-2 py-0.5 text-xs font-bold text-white">NEW</span>}<button type="button" onClick={() => startChat(b.provider_id)} className="rounded-full border border-[#107C65] px-3 py-0.5 text-sm font-semibold text-[#107C65]">Message</button></h3>
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${b.status === "requested" && start <= Date.now() ? TONE.expired : TONE[b.status]}`}>{b.status === "requested" && start <= Date.now() ? LABEL.expired : LABEL[b.status]}</span>
         </div>
         <p className="mt-1 text-[15px] text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}{total ? ` · $${total}` : ""}</p>

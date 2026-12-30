@@ -7,11 +7,14 @@ import SiteNav from "../SiteNav";
 import CaregiverShell from "@/components/CaregiverShell";
 import { supabase } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
+import { useUnread, markRead } from "@/lib/useUnread";
 
 type Row = { id: string; other: string; last: string | null; at: string | null };
 
 export default function Messages() {
   const router = useRouter();
+  const un = useUnread();
+  const unreadIds = new Set(un.messages.map((n) => (n.link ?? "").split("/").pop() ?? ""));
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -82,9 +85,9 @@ export default function Messages() {
         )}
         <div className="mt-6 grid gap-3">
           {rows.map((r) => (
-            <Link key={r.id} href={`/messages/${r.id}`} className="min-w-0 rounded-2xl border border-[#D9DFCB] bg-white p-4 sm:p-5">
+            <Link key={r.id} href={`/messages/${r.id}`} className={`min-w-0 rounded-2xl border p-4 sm:p-5 ${unreadIds.has(r.id) ? "border-[#E0662F] bg-[#FFF8F0] ring-1 ring-[#E0662F]" : "border-[#D9DFCB] bg-white"}`}>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                <span className="min-w-0 truncate text-lg font-bold">{r.other}</span>
+                <span className="min-w-0 truncate text-lg font-bold">{r.other}{unreadIds.has(r.id) && <span className="ml-2 rounded-full bg-[#E0662F] px-2 py-0.5 align-middle text-xs font-bold text-white">NEW</span>}</span>
                 {r.at && <span className="shrink-0 text-sm text-[#5B6B5F]">{new Date(r.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
               </div>
               <p className="mt-1 truncate text-[#5B6B5F]">{r.last ?? "No messages yet"}</p>

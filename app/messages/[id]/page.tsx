@@ -12,11 +12,14 @@ import { callApi } from "@/lib/api";
 import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import type { Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
+import { useUnread, markRead } from "@/lib/useUnread";
 
 type Msg = { id: string; sender_id: string; body: string; created_at: string };
 
 function Thread() {
   const { id } = useParams<{ id: string }>();
+  const un = useUnread();
+  useEffect(() => { markRead(un.messages.filter((n) => (n.link ?? "").endsWith(id)).map((n) => n.id)); }, [un.messages, id]);
   const router = useRouter();
   const [uid, setUid] = useState("");
   const [other, setOther] = useState("");

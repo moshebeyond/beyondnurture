@@ -5,6 +5,8 @@ import { useDismiss } from "@/lib/useDismiss";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { useUnread } from "@/lib/useUnread";
+import CountBadge from "@/components/CountBadge";
 import { safeNext } from "@/lib/redirect";
 import { callApi } from "@/lib/api";
 import NotificationBell from "@/components/NotificationBell";
@@ -20,6 +22,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   useDismiss(menu, closeMenu);
   const [isAdmin, setIsAdmin] = useState(false);
   const [newReq, setNewReq] = useState(0);
+  const un = useUnread();
   const [nextQ, setNextQ] = useState("");
   const [here, setHere] = useState({ path: "", view: "" });
   useEffect(() => {
@@ -72,14 +75,14 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
         ? dark ? "bg-white/20 font-semibold text-white" : "bg-[#E3F1EA] font-semibold text-[#0B5F4D]"
         : dark ? "hover:bg-white/15" : "hover:bg-[#E3F1EA]"
     }`;
-  const lk = (href: string, label: string) => (
-    <Link href={href} className={linkCls(href)} aria-current={isOn(href) ? "page" : undefined}>{label}</Link>
+  const lk = (href: string, label: string, n = 0) => (
+    <Link href={href} className={linkCls(href)} aria-current={isOn(href) ? "page" : undefined}>{label}<CountBadge n={n} /></Link>
   );
   const links = loggedIn ? (
     <>
       {lk("/providers", "Find care")}
-      {lk("/settings/bookings", "My bookings")}
-      {lk("/settings/messages", "Messages")}
+      {lk("/settings/bookings", "My bookings", un.bookings.length)}
+      {lk("/settings/messages", "Messages", un.messages.length)}
       {lk("/get-the-app", "Get the app")}
     </>
   ) : (
