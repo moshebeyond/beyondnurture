@@ -1136,7 +1136,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
                   <span className="flex items-center gap-2 font-normal">$<input className={`${inp} w-24`} inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} />/hr</span>
                 </label>
                 <label className="mt-3 grid gap-1 font-semibold">Most you can take at once <span className="text-sm font-normal text-[#5B6B5F]">Optional</span>
-                  <input className={`${inp} w-28 font-normal`} inputMode="numeric" placeholder="No limit" value={maxc} onChange={(e) => setMaxc(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+                  <input className={`${inp} w-28 font-normal`} inputMode="numeric" placeholder={Number(extra) > 0 ? "Up to 10" : "Same as included"} value={maxc} onChange={(e) => setMaxc(e.target.value.replace(/\D/g, "").slice(0, 2))} />
                 </label>
               </div>
             )}
