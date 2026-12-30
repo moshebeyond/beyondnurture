@@ -7,7 +7,7 @@ export const BG_FEE_CENTS = 1999;
 export async function POST(req: Request) {
   const user = await getUser(req);
   if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
-  const body = (await req.json().catch(() => ({}))) as { state?: string; consent?: boolean };
+  const body = (await req.json().catch(() => ({}))) as { state?: string; consent?: boolean; app?: boolean };
   if (!body.consent) return Response.json({ error: "Please confirm that you agree." }, { status: 400 });
   const state = String(body.state ?? "").toUpperCase();
   if (!STATES.test(state)) return Response.json({ error: "Please choose your state." }, { status: 400 });
@@ -30,8 +30,8 @@ export async function POST(req: Request) {
     line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: BG_FEE_CENTS, product_data: { name: "Nurtche caregiver background check", description: "One-time fee. The $3.99 monthly fee starts one month later." } } }],
     payment_intent_data: { setup_future_usage: "off_session", metadata: { kind: "caregiver_bg", user_id: user.id } },
     metadata: { kind: "caregiver_bg", user_id: user.id, state },
-    success_url: `${origin}/dashboard?view=caregiver&bgpaid={CHECKOUT_SESSION_ID}`,
+    success_url: body.app ? `${origin}/bg-done` : `${origin}/dashboard?view=caregiver&bgpaid={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/dashboard?view=caregiver&tab=requests`,
   });
-  return Response.json({ url: s.url });
+  return Response.json({ url: s.url, session_id: s.id });
 }

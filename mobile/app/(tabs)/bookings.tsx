@@ -9,6 +9,12 @@ import { countNoun } from "../../lib/headcount";
 import { C, money } from "../../lib/theme";
 import { Button, Card, Chip, Empty, Err, Field } from "../../components/ui";
 
+type Flt = "all" | "today" | "upcoming" | "action" | "past";
+type Srt = "soon" | "late" | "amount";
+const FLTS: [Flt, string][] = [["all", "All"], ["today", "Today"], ["upcoming", "Upcoming"], ["action", "Needs action"], ["past", "Past"]];
+const SRTS: [Srt, string][] = [["soon", "Soonest"], ["late", "Latest"], ["amount", "Highest $"]];
+const REVIEW_DAYS = 7;
+
 type Status = "requested" | "confirmed" | "completed" | "cancelled" | "expired";
 type B = {
   id: string; customer_id: string; provider_id: string; starts_at: string; hours: number; notes: string | null; cancel_hours: number | null; status: Status;
@@ -82,6 +88,9 @@ export default function Bookings() {
   const [working, setWorking] = useState(false);
   const [sheetErr, setSheetErr] = useState("");
   const [offerFor, setOfferFor] = useState<B | null>(null);
+  const [flt, setFlt] = useState<Flt>("all");
+  const [srt, setSrt] = useState<Srt>("soon");
+  const [zips, setZips] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const { data: s } = await supabase.auth.getSession();
@@ -93,7 +102,10 @@ export default function Bookings() {
       .select("id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, payment_status, service, tip_cents, options, series_index, series_total, hourly_rate, head_count, included_count, extra_rate, listing_id, payout_hold, provider:provider_profiles!provider_id(display_name, hourly_rate), customer:profiles!customer_id(full_name)")
       .or(`customer_id.eq.${me},provider_id.eq.${me}`)
       .order("starts_at", { ascending: false });
-    setRows((data ?? []) as unknown as B[]);
+    const list = (data ?? []) as unknown as B[];
+    setRows(list);
+    const mineReq = list.filter((b) => b.provider_id === me && b.status !== "cancelled").map((b) => b.id).slice(0, 100);
+    if (mineReq.length) { const z = await callApi<{ zips?: Record<string, string> }>("/api/bookings/zips", { ids: mineReq }); if (z.ok) setZips(z.data.zips ?? {}); }
     const { data: of } = await supabase.from("private_offers").select("id, starts_at, hours, hourly_rate, notes, provider:provider_profiles!provider_id(display_name)").eq("customer_id", me).eq("status", "offered").gt("starts_at", new Date().toISOString()).order("starts_at");
     setOffers((of ?? []) as unknown as Offer[]);
     const { data: ad } = await supabase.from("seeker_addresses").select("id, is_default").eq("user_id", me).order("created_at");
@@ -109,9 +121,11 @@ export default function Bookings() {
 
   async function act(id: string, action: "accept" | "cancel" | "complete") {
     setBusyId(id); setError("");
-    const r = await callApi(`/api/bookings/${id}/${action}`);
+    const r = await callApi<{ code?: string }>(`/api/bookings/${id}/${action}`);
     setBusyId("");
-    if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
+    if (!r.ok && String(r.data.code ?? "").startsWith("bg_")) {
+      Alert.alert("Background check needed", r.data.error ?? "You need a cleared background check to accept bookings.", [{ text: "Not now", style: "cancel" }, { text: "Go to my check", onPress: () => router.push("/(tabs)/work") }]);
+    } else if (!r.ok) setError(r.data.error ?? "That didn't work. Please try again.");
     callApi("/api/notifications/flush");
     load();
   }
@@ -147,7 +161,7 @@ export default function Bookings() {
     else if (kind === "report") r = await callApi("/api/report", { reported_id: b.provider_id, booking_id: b.id, reason, details: comment.trim() });
     else {
       const { error: e } = await supabase.from("reviews").insert({ booking_id: b.id, provider_id: b.provider_id, customer_id: b.customer_id, rating: stars, comment: comment.trim() || null });
-      if (e) r = { ok: false, data: { error: "Your review didn't save. Please try again." } };
+      if (e) r = { ok: false, data: { error: e.message.startsWith("review:") ? e.message.slice(7).trim() : "Your review didn't save. Please try again." } };
     }
     setWorking(false);
     if (!r.ok) return setSheetErr(r.data.error ?? "That didn't work. Please try again.");
@@ -165,8 +179,16 @@ export default function Bookings() {
   const sure = (title: string, msg: string, go: () => void) => Alert.alert(title, msg, [{ text: "Not now", style: "cancel" }, { text: "Yes", style: "destructive", onPress: go }]);
 
   const stale = (b: B) => b.status === "requested" && Date.parse(b.starts_at) <= Date.now();
-  const upcoming = rows.filter((b) => (b.status === "requested" && !stale(b)) || b.status === "confirmed").sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  const past = rows.filter((b) => b.status === "completed" || b.status === "cancelled" || b.status === "expired" || stale(b));
+  const isPast = (b: B) => b.status === "completed" || b.status === "cancelled" || b.status === "expired" || stale(b);
+  const isLive = (b: B) => b.status === "confirmed" && Date.parse(b.starts_at) <= Date.now() && Date.parse(b.starts_at) + b.hours * 3600_000 > Date.now();
+  const needsAction = (b: B) => (b.provider_id === uid && b.status === "requested" && !stale(b)) || (b.provider_id !== uid && b.status === "confirmed" && Date.parse(b.starts_at) <= Date.now() && !isLive(b)) || (b.provider_id !== uid && b.status === "completed" && !reviewed.has(b.id) && Date.now() < Date.parse(b.starts_at) + b.hours * 3600_000 + REVIEW_DAYS * 86400_000);
+  const sameDay = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
+  const amt = (b: B) => b.amount_cents ?? Math.round(Number(b.hourly_rate ?? b.provider?.hourly_rate ?? 0) * b.hours * 100);
+  const view = rows
+    .filter((b) => flt === "all" ? true : flt === "today" ? sameDay(b.starts_at) && !isPast(b) : flt === "upcoming" ? !isPast(b) : flt === "action" ? needsAction(b) : isPast(b))
+    .sort((a, b) => srt === "late" ? b.starts_at.localeCompare(a.starts_at) : srt === "amount" ? amt(b) - amt(a) : a.starts_at.localeCompare(b.starts_at));
+  const live = rows.filter((b) => b.provider_id !== uid && isLive(b));
+  const actionCount = rows.filter(needsAction).length;
 
   const card = (b: B) => {
     const mine = b.provider_id === uid; // I am the caregiver on this booking
@@ -187,6 +209,7 @@ export default function Bookings() {
             <Text style={{ fontSize: 17, fontWeight: "700", color: C.text }}>{mine ? b.customer?.full_name ?? "Customer" : b.provider?.display_name ?? "Caregiver"}</Text>
             <Text style={{ color: C.muted }}>{b.service ? SERVICES[b.service] : "Care"} · {b.hours} hr{Number(b.hours) === 1 ? "" : "s"}{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}{total ? ` · ${total}` : ""}</Text>
             <Text style={{ color: C.text, marginTop: 2 }}>{when(b.starts_at)}</Text>
+            {mine && zips[b.id] ? <Text style={{ color: C.green, fontWeight: "700", marginTop: 2 }}>Job site ZIP: {zips[b.id]}</Text> : null}
           </View>
           <Chip text={LABEL[status]} bg={status === "requested" ? C.amberBg : status === "confirmed" ? C.greenSoft : "#F1ECE6"} color={status === "requested" ? C.amberText : status === "confirmed" ? C.greenDark : C.muted} />
         </View>
@@ -199,7 +222,8 @@ export default function Bookings() {
             <Btn title="Decline" kind="line" onPress={() => sure("Decline this request?", "The customer will be told.", () => decline(b.id))} disabled={busy} />
           </>) : null}
           {mine && status !== "expired" && !(status === "requested" && started) ? <Btn title="Make a private offer" kind="line" onPress={() => setOfferFor(b)} /> : null}
-          {mine && status === "confirmed" ? <Btn title="Cancel booking" kind="danger" onPress={() => sure("Cancel this booking?", "The customer will be refunded in full, and the cancellation will show on your public profile.", () => act(b.id, "cancel"))} disabled={busy} /> : null}
+          {mine && status === "confirmed" && cancelOpen ? <Btn title="Cancel booking" kind="danger" onPress={() => sure("Cancel this booking?", "The customer will be refunded in full, and the cancellation will show on your public profile.", () => act(b.id, "cancel"))} disabled={busy} /> : null}
+          {mine && status === "confirmed" && !cancelOpen && !started ? <Text style={{ color: C.muted, width: "100%" }}>Cancellation closed: less than {b.cancel_hours ?? 5} hours to go. Message the customer if something came up.</Text> : null}
 
           {!mine && status === "requested" ? <Btn title="Cancel request" kind="line" onPress={() => sure("Cancel this request?", "You have not been charged.", () => decline(b.id))} disabled={busy} /> : null}
           {!mine && expired ? <Text style={{ color: C.muted, width: "100%" }}>The start time passed before the caregiver answered. This request has closed and you were not charged.</Text> : null}
@@ -210,7 +234,7 @@ export default function Bookings() {
           </>) : null}
           {!mine && status === "completed" && !b.tip_cents && b.payment_status !== "refunded" ? <Btn title="Add a tip" kind="line" onPress={() => open("tip", b)} /> : null}
           {!mine && status === "completed" && b.tip_cents ? <Text style={{ color: C.green, fontWeight: "600" }}>Tip sent: {money(b.tip_cents)}</Text> : null}
-          {!mine && status === "completed" && !reviewed.has(b.id) ? <Btn title="Leave a review" onPress={() => open("review", b)} /> : null}
+          {!mine && status === "completed" && !reviewed.has(b.id) ? (Date.now() < start + b.hours * 3600_000 + REVIEW_DAYS * 86400_000 ? <Btn title="Leave a review" onPress={() => open("review", b)} /> : <Text style={{ color: C.muted }}>Review window closed (7 days)</Text>) : null}
           {!mine && status === "completed" && reviewed.has(b.id) ? <Text style={{ color: C.green, fontWeight: "600" }}>Review sent. Thank you.</Text> : null}
           {!mine && (status === "completed" || status === "cancelled" || status === "expired" || expired) ? <Btn title="Book again" kind="line" onPress={() => router.push({ pathname: "/book/[id]", params: { id: b.provider_id, ...(b.listing_id ? { listing: b.listing_id } : {}) } })} /> : null}
           {!mine && b.payout_hold ? <Chip text="Problem reported: payment paused while we review" bg={C.amberBg} color={C.amberText} /> : null}
@@ -250,8 +274,36 @@ export default function Bookings() {
         </>) : null}
         {uid ? <SentOffers uid={uid} /> : null}
         {!loading && rows.length === 0 && offers.length === 0 ? <Empty text="No bookings yet. Find a caregiver and send your first request." /> : null}
-        {upcoming.length ? (<><H t="Upcoming" />{upcoming.map(card)}</>) : rows.length ? (<><H t="Upcoming" /><Text style={{ color: C.muted }}>Nothing coming up.</Text></>) : null}
-        {past.length ? (<><H t="Past" />{past.map(card)}</>) : null}
+        {live.map((b) => (
+          <View key={`live-${b.id}`} style={{ marginTop: 12, borderRadius: 20, backgroundColor: "#107C65", padding: 16 }}>
+            <Text style={{ color: "#CFF3E3", fontWeight: "800", letterSpacing: 1, fontSize: 12 }}>● IN PROGRESS NOW</Text>
+            <Text style={{ color: "#fff", fontSize: 20, fontWeight: "800", marginTop: 4 }}>{b.provider?.display_name ?? "Your caregiver"}</Text>
+            <Text style={{ color: "#E3F6EC", marginTop: 2 }}>{b.service ? SERVICES[b.service] : "Care"} · ends about {new Date(Date.parse(b.starts_at) + b.hours * 3600_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+              {b.payment_status === "paid" ? <Pressable onPress={() => open("hours", b)} style={{ flex: 1, borderRadius: 999, backgroundColor: "#fff", paddingVertical: 12, alignItems: "center" }}><Text style={{ color: "#107C65", fontWeight: "800" }}>+ Add hours</Text></Pressable> : null}
+              <Pressable onPress={() => open("complete", b)} style={{ flex: 1, borderRadius: 999, borderWidth: 1.5, borderColor: "#fff", paddingVertical: 12, alignItems: "center" }}><Text style={{ color: "#fff", fontWeight: "800" }}>Mark complete</Text></Pressable>
+            </View>
+          </View>
+        ))}
+        {rows.length ? (
+          <View style={{ marginTop: 14 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {FLTS.map(([k, label]) => (
+                <Pressable key={k} onPress={() => setFlt(k)} style={{ borderRadius: 999, borderWidth: 1, borderColor: flt === k ? C.green : C.border, backgroundColor: flt === k ? C.green : "#fff", paddingHorizontal: 16, paddingVertical: 9, marginRight: 8 }}>
+                  <Text style={{ color: flt === k ? "#fff" : C.text, fontWeight: "700" }}>{label}{k === "action" && actionCount > 0 ? ` (${actionCount})` : ""}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10 }}>
+              <Text style={{ color: C.muted, marginRight: 8 }}>Sort:</Text>
+              {SRTS.map(([k, label]) => (
+                <Pressable key={k} onPress={() => setSrt(k)} style={{ marginRight: 14 }}><Text style={{ color: srt === k ? C.green : C.muted, fontWeight: srt === k ? "800" : "600", textDecorationLine: srt === k ? "underline" : "none" }}>{label}</Text></Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {rows.length && view.length === 0 ? <Text style={{ color: C.muted, marginTop: 16 }}>Nothing here for this filter.</Text> : null}
+        {view.map(card)}
       </ScrollView>
 
       {offerFor ? <PrivateOfferSheet uid={uid} customerId={offerFor.customer_id} customerName={offerFor.customer?.full_name ?? "customer"} onClose={() => setOfferFor(null)} /> : null}

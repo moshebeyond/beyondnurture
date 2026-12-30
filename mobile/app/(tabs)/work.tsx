@@ -137,9 +137,12 @@ export default function Work() {
   }
   async function startCheck() {
     setErr(""); setBusy("bg");
-    const r = await callApi("/api/checkr/start", { state: bgState, consent: bgConsent });
+    const r = await callApi<{ url?: string; session_id?: string }>("/api/checkr/pay", { state: bgState, consent: bgConsent, app: true });
+    if (!r.ok || !r.data.url) { setBusy(""); return setErr(r.data.error ?? "Could not start the payment."); }
+    await WebBrowser.openBrowserAsync(r.data.url);
+    const c = await callApi<{ started?: boolean }>("/api/checkr/complete", { session_id: r.data.session_id });
     setBusy("");
-    if (!r.ok) return setErr(r.data.error ?? "Could not start the check.");
+    if (!c.ok) return setErr(c.data.error ?? "We could not confirm your payment yet. Please try again in a minute.");
     setP((x) => (x ? { ...x, background_status: "invitation_sent" } : x));
   }
 
@@ -295,7 +298,8 @@ export default function Work() {
               <Switch value={bgConsent} onValueChange={setBgConsent} trackColor={{ true: C.green }} />
               <Text style={{ flex: 1, color: C.text }}>I agree that Nurtche may order a background check through Checkr. Checkr will email me a private link to enter my details and give my consent. Nurtche never sees my Social Security number.</Text>
             </View>
-            <Button title="Start my background check" onPress={startCheck} busy={busy === "bg"} disabled={!bgState || !bgConsent} />
+            <Text style={{ color: C.muted, marginBottom: 8 }}>$19.99 one time, then $3.99 a month starting next month. You need a cleared check to accept bookings.</Text>
+            <Button title="Pay $19.99 and start my check" onPress={startCheck} busy={busy === "bg"} disabled={!bgState || !bgConsent} />
           </>) : null}
           {bs === "invitation_sent" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>Invitation sent. Check your email from Checkr and finish the form.</Text> : null}
           {bs === "pending" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>In progress. Checkr is working on your report.</Text> : null}
