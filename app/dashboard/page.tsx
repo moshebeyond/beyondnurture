@@ -612,7 +612,7 @@ export default function Dashboard() {
                         ))}
                       </div>
                       <p className="border-t border-[#DCE6DE] px-5 py-3 text-sm text-[#5B6B5F]">Total earned so far: <b className="text-[#26332B]">{usd(total)}</b></p>
-                      {(() => { const tips = mine.filter((b) => (b.tip_cents ?? 0) > 0); const sum = tips.reduce((t, b) => t + (b.tip_cents ?? 0), 0) / 100; return <p className="border-t border-[#DCE6DE] px-5 py-3 text-sm text-[#5B6B5F]">Tips received: <b className="text-[#26332B]">{usd(sum)}</b> from {tips.length} job{tips.length === 1 ? "" : "s"}. All of every tip is yours.</p>; })()}
+                      {(() => { const tips = mine.filter((b) => (b.tip_cents ?? 0) > 0); const sum = tips.reduce((t, b) => t + (b.tip_cents ?? 0), 0) / 100; return <p className="border-t border-[#DCE6DE] px-5 py-3 text-sm text-[#5B6B5F]">Tips received: <b className="text-[#26332B]">{usd(sum)}</b> from {tips.length} job{tips.length === 1 ? "" : "s"}. Tips are paid to you minus card processing (about 2.9% + 30¢).</p>; })()}
                     </div>
                   );
                 })()}

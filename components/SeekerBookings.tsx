@@ -274,7 +274,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setCompleting(null); setTipFor(null); }}>
           <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-display text-3xl">{completing ? "Complete the job" : "Add a tip"}</h3>
-            <p className="mt-1 text-[#5B6B5F]">{completing ? `Please rate ${completing.provider?.display_name ?? "your caregiver"} to finish. Your caregiver is paid once you complete.` : `Say thanks to ${tipFor?.provider?.display_name ?? "your caregiver"}. All of the tip goes to them.`}</p>
+            <p className="mt-1 text-[#5B6B5F]">{completing ? `Please rate ${completing.provider?.display_name ?? "your caregiver"} to finish. Your caregiver is paid once you complete.` : `Say thanks to ${tipFor?.provider?.display_name ?? "your caregiver"}. They receive it minus card processing.`}</p>
             {completing && (
               <>
                 <div className="mt-4 flex gap-1" role="radiogroup" aria-label="Rating">
@@ -293,7 +293,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
               <button type="button" disabled={busy} onClick={completing ? finishJob : sendTip} className={`${main} disabled:opacity-60`}>{busy ? "Working…" : completing ? "Complete job" : "Send tip"}</button>
               <button type="button" onClick={() => { setCompleting(null); setTipFor(null); }} className={line}>Cancel</button>
             </div>
-            <p className="mt-3 text-xs text-[#5B6B5F]">Tips are charged to the card you booked with and are not refundable by Nurtche.</p>
+            <p className="mt-3 text-xs text-[#5B6B5F]">Tips are charged to the card you booked with, are at least $3, and are not refundable by Nurtche.</p>
           </div>
         </div>
       )}

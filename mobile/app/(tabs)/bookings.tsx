@@ -324,7 +324,7 @@ export default function Bookings() {
         <Sheet
           onClose={close}
           title={kind === "complete" ? "Complete the job" : kind === "tip" ? "Add a tip" : kind === "review" ? "Leave a review" : kind === "problem" ? "Report a problem" : kind === "report" ? `Report ${name}` : "Add hours"}
-          sub={kind === "complete" ? `Please rate ${name} to finish. Your caregiver is paid once you complete.` : kind === "tip" ? `Say thanks to ${name}. All of the tip goes to them.` : kind === "problem" ? "Payment is paused while our team looks into it." : kind === "report" ? "Only our team sees this. They are not told who reported them." : kind === "hours" ? "The caregiver confirms the extra hours and you are charged when they accept." : undefined}
+          sub={kind === "complete" ? `Please rate ${name} to finish. Your caregiver is paid once you complete.` : kind === "tip" ? `Say thanks to ${name}. They receive it minus card processing.` : kind === "problem" ? "Payment is paused while our team looks into it." : kind === "report" ? "Only our team sees this. They are not told who reported them." : kind === "hours" ? "The caregiver confirms the extra hours and you are charged when they accept." : undefined}
         >
           {kind === "complete" || kind === "review" ? (
             <View style={{ flexDirection: "row", marginVertical: 10 }}>
@@ -347,7 +347,7 @@ export default function Bookings() {
           ) : null}
           {kind === "complete" ? (<><Text style={{ fontWeight: "700", color: C.text, marginTop: 4 }}>Add a tip (optional)</Text><Amounts values={["0", "5", "10", "20"]} tip={tip} setTip={setTip} /></>) : null}
           {kind === "tip" ? <Amounts values={["5", "10", "20", "50"]} tip={tip} setTip={setTip} /> : null}
-          {kind === "complete" || kind === "tip" ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>Tips are charged to the card you booked with and are not refundable by Nurtche.</Text> : null}
+          {kind === "complete" || kind === "tip" ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>Tips are charged to the card you booked with, are at least $3, and are not refundable by Nurtche.</Text> : null}
           <View style={{ marginTop: 10 }}><Err text={sheetErr} /></View>
           <Button title={kind === "complete" ? "Complete job" : kind === "tip" ? "Send tip" : kind === "review" ? "Send review" : kind === "hours" ? "Send request" : "Send report"} onPress={submitSheet} busy={working} />
           <View style={{ marginTop: 8, marginBottom: 6 }}><Button title="Cancel" kind="line" onPress={close} /></View>
