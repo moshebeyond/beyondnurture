@@ -46,6 +46,7 @@ type Provider = {
   min_notice_hours?: number;
   languages?: string[];
   background_status?: string;
+  bg_fee_waived?: boolean;
   agency_id?: string | null;
 };
 type Booking = {
@@ -119,8 +120,14 @@ export default function Dashboard() {
   const [bgNote, setBgNote] = useState("");
   async function payForCheck() {
     setBgMsg(""); setBgBusy(true);
-    const r = await callApi<{ url?: string }>("/api/checkr/pay", { state: bgState, consent: bgConsent });
+    const r = await callApi<{ url?: string; waived?: boolean }>("/api/checkr/pay", { state: bgState, consent: bgConsent });
     if (r.ok && r.data.url) { window.location.href = r.data.url; return; }
+    if (r.ok && r.data.waived) {
+      setBgBusy(false); setBgModal(null);
+      setBgNote("Your fee is waived. Checkr is emailing you a private link to start your background check.");
+      setProvider((pv) => (pv ? { ...pv, background_status: "invitation_sent" } : pv));
+      return;
+    }
     setBgBusy(false);
     setBgMsg(r.data.error ?? "Could not open the payment page.");
   }
@@ -281,7 +288,7 @@ export default function Dashboard() {
         supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle(),
         supabase
           .from("provider_profiles")
-          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, min_notice_hours, languages, background_status, agency_id")
+          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, min_notice_hours, languages, background_status, bg_fee_waived, agency_id")
           .eq("id", user.id)
           .maybeSingle(),
       ]);
@@ -753,7 +760,7 @@ export default function Dashboard() {
                             setBgMsg(""); setBgBusy(true);
                             setBgBusy(false);
                             await payForCheck();
-                          }} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : "Pay $19.99 and start my check"}</button><p className="mt-1 text-xs text-[#5B6B5F]">Then $3.99 a month, starting one month later. You can accept bookings once your check clears.</p></div>
+                          }} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : provider?.bg_fee_waived ? "Start my free check" : "Pay $19.99 and start my check"}</button><p className="mt-1 text-xs text-[#5B6B5F]">{provider?.bg_fee_waived ? "Your fee is waived. You can accept bookings once your check clears." : "Then $3.99 a month, starting one month later. You can accept bookings once your check clears."}</p></div>
                           {bgMsg && <p role="alert" className="text-sm font-semibold text-red-700">{bgMsg}</p>}
                         </div>
                       )}
@@ -794,7 +801,7 @@ export default function Dashboard() {
                   <h2 id="bgm-title" className="font-display text-2xl">{bgModal === "bg_required" ? "Background check needed" : bgModal === "bg_lapsed" ? "Monthly payment needed" : bgModal === "bg_failed" ? "Check not approved" : "Check in progress"}</h2>
                   {bgModal === "bg_required" && (
                     <div className="mt-3 grid gap-3">
-                      <p className="text-[#26332B]">To accept this booking you need a cleared background check. It costs <b>$19.99</b>, then <b>$3.99 a month</b> starting one month later. Your request stays here while you do it.</p>
+                      <p className="text-[#26332B]">To accept this booking you need a cleared background check. {provider?.bg_fee_waived ? <>Your fee is <b>waived</b>.</> : <>It costs <b>$19.99</b>, then <b>$3.99 a month</b> starting one month later.</>} Your request stays here while you do it.</p>
                       <label className="grid gap-1 text-sm font-semibold">State where you will work
                         <select className="w-40 rounded-lg border border-[#C9D6CC] bg-white px-3 py-2 font-normal" value={bgState} onChange={(e) => setBgState(e.target.value)}>
                           <option value="">Choose…</option>
@@ -811,7 +818,7 @@ export default function Dashboard() {
                   {bgMsg && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{bgMsg}</p>}
                   <div className="mt-5 flex flex-wrap justify-end gap-2">
                     <button onClick={() => { setBgModal(null); setBgMsg(""); }} className="rounded-full border border-[#C9D6CC] px-5 py-2.5 font-semibold">{bgModal === "bg_required" || bgModal === "bg_lapsed" ? "Not now" : "Close"}</button>
-                    {bgModal === "bg_required" && <button disabled={bgBusy || !bgState || !bgConsent} onClick={payForCheck} className="rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : "Pay $19.99 and start"}</button>}
+                    {bgModal === "bg_required" && <button disabled={bgBusy || !bgState || !bgConsent} onClick={payForCheck} className="rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : provider?.bg_fee_waived ? "Start my check" : "Pay $19.99 and start"}</button>}
                     {bgModal === "bg_lapsed" && <button disabled={bgBusy} onClick={fixBilling} className="rounded-full bg-[#107C65] px-5 py-2.5 font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : "Update payment"}</button>}
                   </div>
                 </div>

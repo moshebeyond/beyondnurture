@@ -18,7 +18,7 @@ import LanguageChips from "../../components/LanguageChips";
 import RewardsCard from "../../components/RewardsCard";
 
 const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
-type Prov = { lat: number | null; display_name: string; status: string; photo_url: string | null; cancel_hours: number; auto_accept: boolean | null; background_status: string | null; background_cleared: boolean | null };
+type Prov = { lat: number | null; display_name: string; status: string; photo_url: string | null; cancel_hours: number; auto_accept: boolean | null; background_status: string | null; background_cleared: boolean | null; bg_fee_waived?: boolean };
 type Pay = { payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean };
 type Payout = { id: string; amount: number; status: string; created: number };
 const CG = { bg: "#EEF3EE", dark: "#0B4F40", border: "#BFD3C7" };
@@ -64,7 +64,7 @@ export default function Work() {
       const me = s.session?.user.id;
       if (!me) return;
       setUid(me);
-      const { data } = await supabase.from("provider_profiles").select("lat, display_name, status, photo_url, cancel_hours, auto_accept, background_status, background_cleared, languages, min_notice_hours").eq("id", me).maybeSingle();
+      const { data } = await supabase.from("provider_profiles").select("lat, display_name, status, photo_url, cancel_hours, auto_accept, background_status, background_cleared, bg_fee_waived, languages, min_notice_hours").eq("id", me).maybeSingle();
       const pr = data as (Prov & { languages?: string[] | null; min_notice_hours?: number | null }) | null;
       setP(pr);
       if (pr) { setName(pr.display_name); setCancelHours(String(pr.cancel_hours ?? 5)); setLangs(pr.languages ?? []); setNotice(String(pr.min_notice_hours ?? 1)); }
@@ -140,7 +140,8 @@ export default function Work() {
   }
   async function startCheck() {
     setErr(""); setBusy("bg");
-    const r = await callApi<{ url?: string; session_id?: string }>("/api/checkr/pay", { state: bgState, consent: bgConsent, app: true });
+    const r = await callApi<{ url?: string; session_id?: string; waived?: boolean }>("/api/checkr/pay", { state: bgState, consent: bgConsent, app: true });
+    if (r.ok && r.data.waived) { setBusy(""); setMsg("Your fee is waived. Checkr is emailing you a private link to start your check."); setP((x) => (x ? { ...x, background_status: "invitation_sent" } : x)); return; }
     if (!r.ok || !r.data.url) { setBusy(""); return setErr(r.data.error ?? "Could not start the payment."); }
     await WebBrowser.openBrowserAsync(r.data.url);
     const c = await callApi<{ started?: boolean }>("/api/checkr/complete", { session_id: r.data.session_id });
@@ -312,8 +313,8 @@ export default function Work() {
               <Switch value={bgConsent} onValueChange={setBgConsent} trackColor={{ true: C.green }} />
               <Text style={{ flex: 1, color: C.text }}>I agree that Nurtche may order a background check through Checkr. Checkr will email me a private link to enter my details and give my consent. Nurtche never sees my Social Security number.</Text>
             </View>
-            <Text style={{ color: C.muted, marginBottom: 8 }}>$19.99 one time, then $3.99 a month starting next month. You need a cleared check to accept bookings.</Text>
-            <Button title="Pay $19.99 and start my check" onPress={startCheck} busy={busy === "bg"} disabled={!bgState || !bgConsent} />
+            <Text style={{ color: C.muted, marginBottom: 8 }}>{p.bg_fee_waived ? "Your fee is waived. You need a cleared check to accept bookings." : "$19.99 one time, then $3.99 a month starting next month. You need a cleared check to accept bookings."}</Text>
+            <Button title={p.bg_fee_waived ? "Start my free check" : "Pay $19.99 and start my check"} onPress={startCheck} busy={busy === "bg"} disabled={!bgState || !bgConsent} />
           </>) : null}
           {bs === "invitation_sent" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>Invitation sent. Check your email from Checkr and finish the form.</Text> : null}
           {bs === "pending" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>In progress. Checkr is working on your report.</Text> : null}

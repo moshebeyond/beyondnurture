@@ -1,4 +1,5 @@
 import { admin, getUser, siteOrigin, stripe } from "@/lib/server";
+import { beginCheck } from "@/lib/checkrStart";
 
 const STATES = /^[A-Z]{2}$/;
 export const BG_FEE_CENTS = 1999;
@@ -11,11 +12,19 @@ export async function POST(req: Request) {
   if (!body.consent) return Response.json({ error: "Please confirm that you agree." }, { status: 400 });
   const state = String(body.state ?? "").toUpperCase();
   if (!STATES.test(state)) return Response.json({ error: "Please choose your state." }, { status: 400 });
-  const { data: p } = await admin.from("provider_profiles").select("agency_id, background_status, bg_paid_at, bg_customer_id").eq("id", user.id).maybeSingle();
+  const { data: p } = await admin.from("provider_profiles").select("agency_id, background_status, bg_paid_at, bg_customer_id, bg_fee_waived").eq("id", user.id).maybeSingle();
   if (!p) return Response.json({ error: "Caregiver profile not found." }, { status: 404 });
   if (p.agency_id) return Response.json({ error: "Agencies confirm their own background checks." }, { status: 409 });
   if (p.background_status === "clear") return Response.json({ error: "Your background check is already clear." }, { status: 409 });
   if (p.bg_paid_at) return Response.json({ error: "You've already paid. Check your email from Checkr, or contact us if it didn't arrive." }, { status: 409 });
+
+  // The owner can waive the fee for a caregiver in the admin portal: no payment and no monthly, the check starts right away.
+  if (p.bg_fee_waived) {
+    const r = await beginCheck(user.id, user.email!, state);
+    if (!r.ok) return Response.json({ error: r.error }, { status: r.status });
+    await admin.from("provider_profiles").update({ bg_paid_at: new Date().toISOString(), bg_state: state }).eq("id", user.id);
+    return Response.json({ ok: true, waived: true });
+  }
 
   let customer = p.bg_customer_id as string | null;
   if (!customer) {

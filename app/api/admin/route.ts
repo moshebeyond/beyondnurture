@@ -180,6 +180,14 @@ export async function POST(req: Request) {
         if (typeof body.display_name === "string" && body.display_name.trim()) patch.display_name = body.display_name.trim();
         if (typeof body.city === "string") patch.city = body.city.trim() || null;
         if (typeof body.cancel_hours === "number") patch.cancel_hours = body.cancel_hours;
+        if (typeof body.bg_fee_waived === "boolean") {
+          patch.bg_fee_waived = body.bg_fee_waived;
+          if (body.bg_fee_waived) {
+            // If they already have the $3.99 monthly, stop it so they are not charged again.
+            const { data: cur } = await admin.from("provider_profiles").select("bg_sub_id").eq("id", id).maybeSingle();
+            if (cur?.bg_sub_id) { try { await stripe.subscriptions.cancel(cur.bg_sub_id as string); patch.bg_sub_id = null; } catch { /* leave it if Stripe refuses */ } }
+          }
+        }
         if (!Object.keys(patch).length) return fail("Nothing to change.");
         if (patch.status === "approved" && !isSample(id)) {
           const { data: ph } = await admin.from("provider_profiles").select("photo_url").eq("id", id).maybeSingle();

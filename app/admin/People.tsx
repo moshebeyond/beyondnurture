@@ -68,7 +68,7 @@ export function Caregivers({ hide, toast }: Props) {
 }
 
 type CgDetail = {
-  profile: { id: string; display_name: string; city: string | null; status: string; id_verified: boolean; background_status: string; cancel_hours: number; created_at: string; zip: string | null; photo_url: string | null };
+  profile: { id: string; display_name: string; city: string | null; status: string; id_verified: boolean; background_status: string; cancel_hours: number; created_at: string; zip: string | null; photo_url: string | null; bg_fee_waived?: boolean; bg_sub_id?: string | null; bg_paid_at?: string | null };
   listings: { id: string; service: string; hourly_rate: number; bio: string | null; min_hours: number; travel_radius_miles: number }[];
   availability: { weekday: number; start_time: string; end_time: string; listing_id: string | null }[];
   bookings: { id: string; starts_at: string; hours: number; status: string; payment_status: string; amount_cents: number | null; service: string }[];
@@ -115,6 +115,10 @@ function CaregiverDrawer({ id, onClose, toast }: { id: string; onClose: () => vo
               <select className="rounded-lg border border-[#BFD3C7] bg-white px-2 py-1.5 font-normal" value={d.profile.background_status} onChange={(e) => act("set_caregiver", { background_status: e.target.value })}>
                 {["not_started", "invitation_sent", "pending", "clear", "review", "not_eligible"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
               </select>
+            </label>
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1 h-4 w-4 accent-[#107C65]" checked={!!d.profile.bg_fee_waived} onChange={(e) => act("set_caregiver", { bg_fee_waived: e.target.checked }, e.target.checked ? (d.profile.bg_sub_id ? "Fee waived. Their $3.99 monthly was cancelled. If they already paid the $19.99, refund it in Stripe." : "Fee waived. They can start their check for free.") : "Fee waiver removed.")} />
+              <span><b>Waive the background-check fee</b><br /><span className="text-[#5B6B5F]">No $19.99 and no $3.99 monthly. They tap the same button, and the check starts without payment. Checkr still bills Nurtche for the check.</span></span>
             </label>
           </Card>
 
