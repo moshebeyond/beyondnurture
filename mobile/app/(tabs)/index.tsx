@@ -9,6 +9,7 @@ import { SelectField, WhenField, Label } from "../../components/Pickers";
 import { CATEGORY_ASK, SERVICE_CATEGORIES, presetsFor, OptCategory } from "../../lib/options";
 import { hasCount, countLabel, countNoun, ratePerHour, usdRate } from "../../lib/headcount";
 import { Ionicons } from "@expo/vector-icons";
+import LanguageChips from "../../components/LanguageChips";
 import { reliability, cancelRate } from "../../lib/reliability";
 
 const CARDS: { key: Service; art: number; name: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
@@ -17,7 +18,7 @@ const CARDS: { key: Service; art: number; name: string; icon: React.ComponentPro
   { key: "pet", art: require("../../assets/art-pet.webp"), name: "Pet Sitting", icon: "paw-outline" },
   { key: "house", art: require("../../assets/art-house.webp"), name: "Housekeeping", icon: "home-outline" },
 ];
-type Row = { id: string; listing_id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; provider: { id: string; display_name: string; city: string | null; photo_url: string | null; background_cleared: boolean | null; status: string; lat: number | null; lng: number | null; travel_radius_miles: number | null; cancel_hours: number | null } };
+type Row = { id: string; listing_id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; provider: { id: string; display_name: string; city: string | null; photo_url: string | null; background_cleared: boolean | null; status: string; lat: number | null; lng: number | null; travel_radius_miles: number | null; cancel_hours: number | null; languages?: string[] | null; agency_id?: string | null } };
 const miles = (aLat: number, aLng: number, bLat: number, bLng: number) => {
   const R = 3958.8, rad = (d: number) => (d * Math.PI) / 180;
   const x = Math.sin(rad(bLat - aLat) / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLng - aLng) / 2) ** 2;
@@ -44,6 +45,7 @@ export default function FindCare() {
   const [until, setUntil] = useState("");
   const [hrs, setHrs] = useState("");
   const [cnt, setCnt] = useState("1");
+  const [langF, setLangF] = useState<string[]>([]);
   const [optsBy, setOptsBy] = useState<Record<string, { category: string; label: string }[]>>({});
   const [picks, setPicks] = useState<Record<string, string[]>>({});
   useEffect(() => { setPicks({}); }, [service]);
@@ -56,12 +58,12 @@ export default function FindCare() {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from("provider_listings")
-      .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, provider:provider_profiles!provider_id(id, display_name, city, photo_url, background_cleared, status, lat, lng, travel_radius_miles, cancel_hours)")
+      .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, provider:provider_profiles!provider_id(id, display_name, city, photo_url, background_cleared, status, lat, lng, travel_radius_miles, cancel_hours, languages, agency_id)")
       .order("hourly_rate");
     if (err) { setError("We couldn't load caregivers. Pull down to try again."); setLoading(false); return; }
     setError("");
     const list = ((data ?? []) as unknown as (Omit<Row, "listing_id"> & { provider: Row["provider"] | null })[])
-      .filter((r) => r.provider && r.provider.status === "approved" && (!!r.provider.photo_url || r.provider.id.startsWith("00000000-0000-4000-8000-")))
+      .filter((r) => r.provider && r.provider.status === "approved" && (!!r.provider.photo_url || !!r.provider.agency_id || r.provider.id.startsWith("00000000-0000-4000-8000-")))
       .map((r) => ({ ...r, min_hours: Number(r.min_hours), extra_rate: Number(r.extra_rate ?? 0), included_count: Number(r.included_count ?? 1), listing_id: r.id, provider: r.provider! })) as Row[];
     setRows(list);
     if (list.length) {
@@ -121,6 +123,7 @@ export default function FindCare() {
         if (r.service !== service || p.lat == null || p.lng == null) return false;
         if (miles(here.lat, here.lng, p.lat, p.lng) > Number(r.travel_radius_miles ?? p.travel_radius_miles ?? 10)) return false;
         if (hrs && Number(r.min_hours) > Number(hrs)) return false;
+        if (langF.length && !langF.some((l) => (p.languages ?? []).includes(l))) return false;
         for (const [cat, labels] of Object.entries(picks)) {
           if (labels.length && !(optsBy[r.listing_id] ?? []).some((o) => o.category === cat && labels.includes(o.label))) return false;
         }
@@ -142,7 +145,7 @@ export default function FindCare() {
         const f = (r: Row) => (cancelRate(stats[r.provider.id]?.accepted_count, stats[r.provider.id]?.caregiver_cancels) >= 0.2 ? 1 : 0);
         return f(a) - f(b);
       });
-  }, [rows, stats, windows, service, here, hrs, n, date, time, until, picks, optsBy]);
+  }, [rows, stats, windows, service, here, hrs, n, date, time, until, picks, optsBy, langF]);
 
   async function startChat(providerId: string) {
     setChatBusy(providerId); setError("");
@@ -159,7 +162,7 @@ export default function FindCare() {
     setChatBusy("");
     router.push({ pathname: "/thread/[id]", params: { id: cid! } });
   }
-  const clearFilters = () => { setZip(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt("1"); setPicks({}); };
+  const clearFilters = () => { setZip(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt("1"); setPicks({}); setLangF([]); };
   const open = (r: Row, extra?: Record<string, string>) => router.push({ pathname: "/provider/[id]", params: { id: r.provider.id, listing: r.listing_id, ...(n > 1 ? { count: String(n) } : {}), ...extra } });
 
   return (
@@ -210,6 +213,8 @@ export default function FindCare() {
             <WhenField date={date} time={time} until={until} onChange={(d, t, u) => { setDate(d); setTime(t); setUntil(u); }} />
             <SelectField label="Hours needed" value={hrs} options={HOURS} onChange={setHrs} />
             {service && hasCount(service) ? <SelectField label={countLabel(service)} value={cnt} options={COUNTS} onChange={setCnt} /> : null}
+            <Label>Language</Label>
+            <LanguageChips value={langF} onChange={setLangF} />
             <Pressable onPress={clearFilters} style={{ borderRadius: 999, borderWidth: 1, borderColor: C.border, paddingVertical: 12, alignItems: "center" }}><Text style={{ fontWeight: "700", color: C.text }}>Clear filters</Text></Pressable>
           </View>
 

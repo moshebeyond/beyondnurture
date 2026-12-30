@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { C, SERIF } from "../../lib/theme";
 import { Button, Divider, Err, Field, Group, Row } from "../../components/ui";
 import { callApi } from "../../lib/api";
+import LanguageChips from "../../components/LanguageChips";
 import { APP_BUILD } from "../../lib/version";
 
 const web = (p: string) => Linking.openURL(`https://nurtche.com${p}`);
@@ -19,6 +20,7 @@ export default function Account() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [giver, setGiver] = useState(false);
   const [edit, setEdit] = useState(false);
+  const [langs, setLangs] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [upd, setUpd] = useState("");
@@ -30,11 +32,11 @@ export default function Account() {
       if (!u) return;
       setUid(u.id); setEmail(u.email ?? "");
       const [{ data: p }, { data: a }, { data: g }] = await Promise.all([
-        supabase.from("profiles").select("full_name").eq("id", u.id).maybeSingle(),
+        supabase.from("profiles").select("full_name, languages").eq("id", u.id).maybeSingle(),
         supabase.from("user_private").select("phone").eq("id", u.id).maybeSingle(),
         supabase.from("provider_profiles").select("photo_url").eq("id", u.id).maybeSingle(),
       ]);
-      setName(p?.full_name ?? ""); setPhone(a?.phone ?? ""); setPhoto(g?.photo_url ?? null); setGiver(!!g);
+      setName(p?.full_name ?? ""); setLangs((p as { languages?: string[] | null } | null)?.languages ?? []); setPhone(a?.phone ?? ""); setPhoto(g?.photo_url ?? null); setGiver(!!g);
     })();
   }, []));
 
@@ -42,7 +44,7 @@ export default function Account() {
     setError(""); setBusy(true);
     const ph = phone.trim();
     const { error: e2 } = await supabase.from("user_private").upsert({ id: uid, phone: ph }, { onConflict: "id" });
-    const { error: e1 } = await supabase.from("profiles").update({ full_name: name.trim(), phone: ph }).eq("id", uid);
+    const { error: e1 } = await supabase.from("profiles").update({ full_name: name.trim(), phone: ph, languages: langs }).eq("id", uid);
     setBusy(false);
     if (e1 || e2) return setError("We couldn't save. Please try again.");
     setEdit(false);
@@ -141,6 +143,8 @@ export default function Account() {
           <Text style={{ fontFamily: SERIF, fontSize: 24, color: C.text, marginBottom: 14 }}>Your profile</Text>
           <Field label="Full name" value={name} onChangeText={setName} />
           <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+          <Text style={{ fontWeight: "700", color: C.text, marginBottom: 6 }}>Languages I speak</Text>
+          <LanguageChips value={langs} onChange={setLangs} />
           <Err text={error} />
           <Button title="Save" onPress={save} busy={busy} />
           <View style={{ height: 8 }} />

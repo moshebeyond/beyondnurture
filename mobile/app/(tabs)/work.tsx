@@ -14,6 +14,7 @@ import ListingEditor, { Listing } from "../../components/ListingEditor";
 import HoursEditor from "../../components/HoursEditor";
 import TimeOffEditor from "../../components/TimeOffEditor";
 import MediaEditor from "../../components/MediaEditor";
+import LanguageChips from "../../components/LanguageChips";
 import RewardsCard from "../../components/RewardsCard";
 
 const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
@@ -41,6 +42,8 @@ export default function Work() {
   const [keep, setKeep] = useState({ pending: 0, done: 0 });
   const [name, setName] = useState("");
   const [cancelHours, setCancelHours] = useState("5");
+  const [langs, setLangs] = useState<string[]>([]);
+  const [notice, setNotice] = useState("1");
   const [zip, setZip] = useState("");
   const [newSvc, setNewSvc] = useState<Service | "">("");
   const [newRate, setNewRate] = useState("");
@@ -61,10 +64,10 @@ export default function Work() {
       const me = s.session?.user.id;
       if (!me) return;
       setUid(me);
-      const { data } = await supabase.from("provider_profiles").select("lat, display_name, status, photo_url, cancel_hours, auto_accept, background_status, background_cleared").eq("id", me).maybeSingle();
-      const pr = data as Prov | null;
+      const { data } = await supabase.from("provider_profiles").select("lat, display_name, status, photo_url, cancel_hours, auto_accept, background_status, background_cleared, languages, min_notice_hours").eq("id", me).maybeSingle();
+      const pr = data as (Prov & { languages?: string[] | null; min_notice_hours?: number | null }) | null;
       setP(pr);
-      if (pr) { setName(pr.display_name); setCancelHours(String(pr.cancel_hours ?? 5)); }
+      if (pr) { setName(pr.display_name); setCancelHours(String(pr.cancel_hours ?? 5)); setLangs(pr.languages ?? []); setNotice(String(pr.min_notice_hours ?? 1)); }
       await loadListings(me);
       const { data: up } = await supabase.from("user_private").select("zip").eq("id", me).maybeSingle();
       setZip(String(up?.zip ?? "").slice(0, 5));
@@ -94,7 +97,7 @@ export default function Work() {
     if (!name.trim()) return setErr("Please enter the name customers will see.");
     if (!(ch >= 0 && ch <= 168)) return setErr("Cancellation window must be between 0 and 168 hours.");
     setBusy("prof");
-    const { error } = await supabase.from("provider_profiles").update({ display_name: name.trim(), cancel_hours: ch }).eq("id", uid);
+    const { error } = await supabase.from("provider_profiles").update({ display_name: name.trim(), cancel_hours: ch, languages: langs, min_notice_hours: Number(notice) || 1 }).eq("id", uid);
     setBusy("");
     if (error) return setErr("Could not save. Please try again.");
     setMsg("Profile saved.");
@@ -278,6 +281,17 @@ export default function Work() {
         <Card>
           <Field label="Name customers see" value={name} onChangeText={setName} />
           <Field label="Free cancellation window (hours before a job)" value={cancelHours} onChangeText={setCancelHours} keyboardType="number-pad" />
+          <Text style={{ fontWeight: "700", color: C.text, marginBottom: 6 }}>Booking notice: how far ahead families must book</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", marginBottom: 6 }}>
+            {[1, 2, 4, 6, 12, 24, 48, 72].map((h) => (
+              <Pressable key={h} onPress={() => setNotice(String(h))} style={{ borderRadius: 999, borderWidth: 1, borderColor: notice === String(h) ? C.green : C.border, backgroundColor: notice === String(h) ? C.green : "#fff", paddingHorizontal: 14, paddingVertical: 9, marginRight: 8, marginBottom: 8 }}>
+                <Text style={{ color: notice === String(h) ? "#fff" : C.text, fontWeight: "600" }}>{h >= 24 ? `${h / 24} day${h > 24 ? "s" : ""}` : `${h} hr`}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={{ color: C.muted, marginBottom: 10 }}>Each service can use its own notice in its settings below.</Text>
+          <Text style={{ fontWeight: "700", color: C.text, marginBottom: 6 }}>Languages I speak</Text>
+          <LanguageChips value={langs} onChange={setLangs} />
           <Button title="Save profile" onPress={saveProfile} busy={busy === "prof"} />
           <View style={{ height: 14 }} />
           <Field label="Your ZIP code (customers are matched by distance)" value={zip} onChangeText={(v) => setZip(v.replace(/\D/g, "").slice(0, 5))} keyboardType="number-pad" maxLength={5} />

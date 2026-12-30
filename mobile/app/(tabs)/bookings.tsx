@@ -91,6 +91,8 @@ export default function Bookings() {
   const [flt, setFlt] = useState<Flt>("all");
   const [srt, setSrt] = useState<Srt>("soon");
   const [zips, setZips] = useState<Record<string, string>>({});
+  const [roster, setRoster] = useState<{ id: string; name: string; active: boolean }[] | null>(null);
+  const [pickFor, setPickFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data: s } = await supabase.auth.getSession();
@@ -104,6 +106,8 @@ export default function Bookings() {
       .order("starts_at", { ascending: false });
     const list = (data ?? []) as unknown as B[];
     setRows(list);
+    const asProv = list.some((b) => b.provider_id === me);
+    if (asProv) { const ag = await callApi<{ agency?: { id: string } | null; caregivers?: { id: string; name: string; active: boolean }[] }>("/api/agency/me"); setRoster(ag.ok && ag.data.agency ? (ag.data.caregivers ?? []).filter((c) => c.active) : null); }
     const mineReq = list.filter((b) => b.provider_id === me && b.status !== "cancelled").map((b) => b.id).slice(0, 100);
     if (mineReq.length) { const z = await callApi<{ zips?: Record<string, string> }>("/api/bookings/zips", { ids: mineReq }); if (z.ok) setZips(z.data.zips ?? {}); }
     const { data: of } = await supabase.from("private_offers").select("id, starts_at, hours, hourly_rate, notes, provider:provider_profiles!provider_id(display_name)").eq("customer_id", me).eq("status", "offered").gt("starts_at", new Date().toISOString()).order("starts_at");
@@ -119,9 +123,11 @@ export default function Bookings() {
   const open = (kind: NonNullable<typeof sheet>["kind"], b: B) => { setSheet({ kind, b }); setStars(0); setComment(""); setTip(kind === "tip" ? "5" : "0"); setReason(""); setExtra(1); setSheetErr(""); };
   const close = () => setSheet(null);
 
-  async function act(id: string, action: "accept" | "cancel" | "complete") {
+  async function act(id: string, action: "accept" | "cancel" | "complete", caregiverId?: string) {
+    if (action === "accept" && roster && !caregiverId) { setPickFor(id); return; }
+    setPickFor(null);
     setBusyId(id); setError("");
-    const r = await callApi<{ code?: string }>(`/api/bookings/${id}/${action}`);
+    const r = await callApi<{ code?: string }>(`/api/bookings/${id}/${action}`, caregiverId ? { caregiver_id: caregiverId } : undefined);
     setBusyId("");
     if (!r.ok && String(r.data.code ?? "").startsWith("bg_")) {
       Alert.alert("Background check needed", r.data.error ?? "You need a cleared background check to accept bookings.", [{ text: "Not now", style: "cancel" }, { text: "Go to my check", onPress: () => router.push("/(tabs)/work") }]);
@@ -306,6 +312,13 @@ export default function Bookings() {
         {view.map(card)}
       </ScrollView>
 
+      {pickFor ? (
+        <Sheet title="Who is going?" sub="Choose the caregiver from your team who will take this job." onClose={() => setPickFor(null)}>
+          {(roster ?? []).length === 0 ? <Text style={{ color: C.muted, marginVertical: 10 }}>Add a caregiver to your team on the website first (Agency page).</Text> : null}
+          {(roster ?? []).map((c) => <Pick key={c.id} text={c.name} on={false} onPress={() => act(pickFor, "accept", c.id)} />)}
+          <View style={{ marginTop: 10 }}><Button title="Cancel" kind="line" onPress={() => setPickFor(null)} /></View>
+        </Sheet>
+      ) : null}
       {offerFor ? <PrivateOfferSheet uid={uid} customerId={offerFor.customer_id} customerName={offerFor.customer?.full_name ?? "customer"} onClose={() => setOfferFor(null)} /> : null}
       {sheet ? (
         <Sheet
