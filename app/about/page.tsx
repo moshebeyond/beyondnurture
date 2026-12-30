@@ -1,6 +1,6 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "About – Nurtche" };
+export const metadata = { title: "About", description: "Nurtche is a New York City marketplace connecting families with trusted, background-checked neighbours for senior assistance, babysitting, pet sitting and housekeeping." };
 
 export default function About() {
   return (

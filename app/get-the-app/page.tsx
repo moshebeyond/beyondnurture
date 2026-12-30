@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import SiteNav from "../SiteNav";
 import { APP_RELEASE } from "@/lib/appRelease";
 
-export const metadata: Metadata = { title: "Get the Nurtche app", description: "Download the Nurtche app for Android, or use Nurtche in your phone's browser." };
+export const metadata: Metadata = { title: "Get the app", description: "Download the Nurtche app for Android, or use Nurtche in your phone's browser." };
 
 const steps: [string, string][] = [
   ["Tap Download", "The file is saved to your phone, usually in Downloads. Your phone may say this type of file can harm your device. That is the standard message for any app that does not come from the Play Store."],

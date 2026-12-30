@@ -1,6 +1,6 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "FAQ – Nurtche" };
+export const metadata = { title: "FAQ", description: "Answers about booking, payments, background checks and cancellations on Nurtche." };
 
 const QA: [string, string][] = [
   ["How fast can I book?", "You can send a booking request in under two minutes: pick a service, city, date and time, choose a caregiver and send the request. Many caregivers reply within minutes, and their average reply time is shown on their card."],

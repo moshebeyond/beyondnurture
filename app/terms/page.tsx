@@ -1,6 +1,6 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "Terms of Service – Nurtche" };
+export const metadata = { title: "Terms of Service" };
 
 export default function Terms() {
   return (

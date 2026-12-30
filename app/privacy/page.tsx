@@ -1,6 +1,6 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "Privacy Policy – Nurtche" };
+export const metadata = { title: "Privacy Policy" };
 
 export default function Privacy() {
   return (

@@ -1,4 +1,4 @@
-export const metadata = { title: "Payment received | Nurtche" };
+export const metadata = { title: "Payment received", robots: { index: false } };
 
 export default function BgDone() {
   return (

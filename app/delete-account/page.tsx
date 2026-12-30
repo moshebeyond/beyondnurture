@@ -1,6 +1,6 @@
 import PageShell from "../PageShell";
 
-export const metadata = { title: "Delete your account – Nurtche" };
+export const metadata = { title: "Delete your account", robots: { index: false } };
 
 export default function DeleteAccount() {
   return (
