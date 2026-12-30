@@ -40,6 +40,7 @@ type Provider = {
   id_verified?: boolean;
   lat?: number | null;
   auto_accept?: boolean;
+  min_notice_hours?: number;
   background_status?: string;
   agency_id?: string | null;
 };
@@ -96,7 +97,7 @@ export default function Dashboard() {
   const [pay, setPay] = useState<{ card: { brand: string; last4: string } | null; payoutsEnabled: boolean; detailsSubmitted: boolean; hasConnect: boolean } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
   const [payChecking, setPayChecking] = useState(true);
-  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours: number; auto_accept?: boolean | null }[]>([]);
+  const [listings, setListings] = useState<{ id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours: number | null; auto_accept?: boolean | null }[]>([]);
   const [lsvc, setLsvc] = useState<Service | "">("");
   const [lrate, setLrate] = useState("");
   const [lbio, setLbio] = useState("");
@@ -158,7 +159,7 @@ export default function Dashboard() {
   const hasOpts = !!lsvc && (SERVICE_CATEGORIES[lsvc] ?? []).length > 0;
   const [lmiles, setLmiles] = useState("10");
   const [lmin, setLmin] = useState("1");
-  const [lnotice, setLnotice] = useState("1");
+  const [lnotice, setLnotice] = useState("");
   const load = useCallback(async (userId: string) => {
     const bookingsQ = supabase
       .from("bookings")
@@ -194,7 +195,7 @@ export default function Dashboard() {
 
   const loadListings = useCallback(async (id: string) => {
     const { data } = await supabase.from("provider_listings").select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, min_notice_hours, auto_accept").eq("provider_id", id).order("created_at");
-    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours: number; auto_accept?: boolean | null }[]);
+    setListings((data ?? []) as { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours: number | null; auto_accept?: boolean | null }[]);
   }, []);
 
   async function addListing() {
@@ -208,19 +209,19 @@ export default function Dashboard() {
     setLbusy(false);
     if (e) return setLmsg(e.message.includes("already") ? "You already offer that service." : "Could not add the listing. Please try again.");
     const m = Number(lmiles);
-    if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m, min_hours: Number(lmin) || 1, min_notice_hours: Number(lnotice) }).eq("provider_id", uid).eq("service", lsvc);
+    if (m >= 1 && m <= 100) await supabase.from("provider_listings").update({ travel_radius_miles: m, min_hours: Number(lmin) || 1, min_notice_hours: lnotice === "" ? null : Number(lnotice) }).eq("provider_id", uid).eq("service", lsvc);
     if (hasOpts) {
       const { data: nl } = await supabase.from("provider_listings").select("id").eq("provider_id", uid).eq("service", lsvc).maybeSingle();
       const rows = Object.entries(lopts).flatMap(([category, list]) => list.map((o) => ({ listing_id: nl?.id, category, label: o.label, extra_hourly: Math.max(0, Math.min(200, Number(o.extra) || 0)) })));
       if (nl?.id && rows.length) await supabase.from("listing_options").insert(rows);
     }
     setLopts({});
-    setLsvc(""); setLrate(""); setLbio(""); setLmiles(String(provider?.travel_radius_miles ?? 10)); setLmin("1"); setLnotice("1"); setWiz(null);
+    setLsvc(""); setLrate(""); setLbio(""); setLmiles(String(provider?.travel_radius_miles ?? 10)); setLmin("1"); setLnotice(""); setWiz(null);
     setLmsg("Your listing is created.");
     await loadListings(uid);
   }
 
-  async function saveListing(id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number, included: number, notice: number) {
+  async function saveListing(id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number, included: number, notice: number | null) {
     setLmsg("");
     if (!(miles >= 1 && miles <= 100)) return setLmsg("Travel distance must be between 1 and 100 miles.");
     if (!(rate >= 5 && rate <= 500)) return setLmsg("Enter an hourly rate between $5 and $500.");
@@ -271,7 +272,7 @@ export default function Dashboard() {
         supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle(),
         supabase
           .from("provider_profiles")
-          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, background_status, agency_id")
+          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, min_notice_hours, background_status, agency_id")
           .eq("id", user.id)
           .maybeSingle(),
       ]);
@@ -486,6 +487,7 @@ export default function Dashboard() {
                         <p className="mt-2 text-sm text-[#5B6B5F]">Customers can&apos;t book you for less than this for this service.</p>
                         <h3 className="font-display mt-6 text-2xl">How far ahead must customers book?</h3>
                         <div className="mt-3 flex flex-wrap gap-2">
+                          <button onClick={() => setLnotice("")} className={`rounded-full border-2 px-4 py-2 font-bold ${lnotice === "" ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}>My general setting</button>
                           {NOTICE_OPTIONS.map((h) => (
                             <button key={h} onClick={() => setLnotice(String(h))} className={`rounded-full border-2 px-4 py-2 font-bold ${lnotice === String(h) ? "border-[#107C65] bg-[#E3F1EA]" : "border-[#D9DFCB]"}`}>{noticeText(h)}</button>
                           ))}
@@ -658,6 +660,16 @@ export default function Dashboard() {
                         await supabase.from("provider_profiles").update({ travel_radius_miles: v }).eq("id", uid);
                         setLmsg("Default travel distance saved.");
                       }} /> miles</span>
+                  </div>
+                  <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr]">
+                    <div><p className="font-semibold">Booking notice</p><p className="mt-0.5 text-sm text-[#5B6B5F]">How far ahead customers must book. You can set a different notice on each listing.</p></div>
+                    <select aria-label="Booking notice" className="w-52 rounded-xl border border-[#D9DFCB] bg-white px-3 py-2" value={String(provider?.min_notice_hours ?? 1)} onChange={async (e) => {
+                      const v = Number(e.target.value);
+                      setProvider((p) => (p ? { ...p, min_notice_hours: v } : p));
+                      await supabase.from("provider_profiles").update({ min_notice_hours: v }).eq("id", uid);
+                    }}>
+                      {NOTICE_OPTIONS.map((h) => <option key={h} value={h}>{noticeText(h)}{h === 0 ? "" : " before"}</option>)}
+                    </select>
                   </div>
                   <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr]">
                     <div><p className="font-semibold">Auto-accept bookings</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Confirm requests instantly, with no tapping Accept. You can override this for each service in My listings.</p></div>
@@ -924,8 +936,8 @@ function noticeText(h: number) { return h === 0 ? "No notice needed" : h < 24 ? 
 
 function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, providerId }: {
   defaultMiles: number;
-  l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours: number; auto_accept?: boolean | null };
-  onSave: (id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number, included: number, notice: number) => void;
+  l: { id: string; service: Service; hourly_rate: number; bio: string | null; travel_radius_miles: number | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours: number | null; auto_accept?: boolean | null };
+  onSave: (id: string, rate: number, bio: string, miles: number, minh: number, maxc: number | null, extra: number, included: number, notice: number | null) => void;
   onRemove: (id: string) => void;
   canRemove: boolean;
   status?: string;
@@ -939,7 +951,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
   const [maxc, setMaxc] = useState(l.max_count ? String(l.max_count) : "");
   const [extra, setExtra] = useState(String(Number(l.extra_rate ?? 0)));
   const [incl, setIncl] = useState(String(l.included_count ?? 1));
-  const [notice, setNotice] = useState(String(Number(l.min_notice_hours ?? 1)));
+  const [notice, setNotice] = useState(l.min_notice_hours == null ? "" : String(Number(l.min_notice_hours)));
   const [auto, setAuto] = useState(l.auto_accept === true ? "on" : l.auto_accept === false ? "off" : "default");
   const [own, setOwn] = useState(false);
   const [week, setWeek] = useState<Day[]>(emptyWeek());
@@ -965,7 +977,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
     await supabase.from("provider_availability").delete().eq("provider_id", providerId).eq("listing_id", l.id);
     const rows = own ? weekRows(week, providerId, l.id) : [];
     if (rows.length) await supabase.from("provider_availability").insert(rows);
-    onSave(l.id, Number(rate), bio, Number(miles), Number(minh), hasCount(l.service) && maxc.trim() ? Math.floor(Number(maxc)) : null, hasCount(l.service) ? Number(extra) || 0 : 0, hasCount(l.service) ? Math.floor(Number(incl)) || 1 : 1, Number(notice));
+    onSave(l.id, Number(rate), bio, Number(miles), Number(minh), hasCount(l.service) && maxc.trim() ? Math.floor(Number(maxc)) : null, hasCount(l.service) ? Number(extra) || 0 : 0, hasCount(l.service) ? Math.floor(Number(incl)) || 1 : 1, notice === "" ? null : Number(notice));
     setOpen(false);
   }
   const inp = "rounded-xl border border-[#D9DFCB] bg-white px-3 py-2";
@@ -985,7 +997,7 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
           <div className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
             <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Up to {mi} miles</span>
             <span className="rounded-full bg-[#F3EFE4] px-3 py-1">{Number(l.min_hours)} hr minimum</span>
-            <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Book {noticeText(Number(l.min_notice_hours ?? 1))} ahead</span>
+            {l.min_notice_hours != null && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Book {noticeText(Number(l.min_notice_hours))} ahead</span>}
             {l.auto_accept === true && <span className="rounded-full bg-[#DDF1E6] px-3 py-1 text-[#0B5F4D]">Auto-accept on</span>}
             {l.auto_accept === false && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">Auto-accept off</span>}
             {hasCount(l.service) && <span className="rounded-full bg-[#F3EFE4] px-3 py-1">{l.included_count ?? 1} {countNoun(l.service, l.included_count ?? 1)} included</span>}
@@ -1021,7 +1033,8 @@ function ListingRow({ l, onSave, onRemove, canRemove, defaultMiles, status, prov
             </label>
             <label className="mt-3 grid gap-1 font-semibold">How far ahead must customers book?
               <select className={`${inp} w-52 font-normal`} value={notice} onChange={(e) => setNotice(e.target.value)}>
-                {NOTICE_OPTIONS.map((h) => <option key={h} value={h}>{noticeText(h)} before</option>)}
+                <option value="">Same as my general setting</option>
+                {NOTICE_OPTIONS.map((h) => <option key={h} value={h}>{noticeText(h)}{h === 0 ? "" : " before"}</option>)}
               </select>
               <span className="text-sm font-normal text-[#5B6B5F]">Customers can&apos;t book a start time sooner than this.</span>
             </label>

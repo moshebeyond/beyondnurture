@@ -26,6 +26,7 @@ type Provider = {
   travel_radius_miles: number;
   background_cleared?: boolean;
   agency_id?: string | null;
+  min_notice_hours?: number | null;
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
 type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours?: number };
@@ -118,7 +119,7 @@ function BookInner() {
       } catch {}
       const { data } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles, background_cleared, agency_id")
+        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles, background_cleared, agency_id, min_notice_hours")
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
@@ -339,7 +340,7 @@ function BookInner() {
             <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
             <h2 className="text-2xl font-extrabold">{provider.agency_id ? "Request care" : `Book ${provider.display_name.split(" ")[0]}`}</h2>
             <form onSubmit={submit} className="mt-6 grid gap-4">
-              <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} noticeHours={Number(chosen?.min_notice_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
+              <Scheduler listingId={listingId ?? null} minHours={Number(chosen?.min_hours ?? 1)} noticeHours={Number(chosen?.min_notice_hours ?? provider.min_notice_hours ?? 1)} key={(listingId ?? "none") + (saved ? "s" : "")} initial={saved} providerId={provider.id} avail={avail} onChange={(iso, hh) => { setStartIso(iso); setH(hh); }} />
               {useCount && chosen && (
                 <label className="grid gap-1 font-semibold">{countLabel(chosen.service)}
                   <select className={field} value={n} onChange={(e) => setCount(Number(e.target.value))}>
