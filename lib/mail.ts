@@ -84,3 +84,26 @@ export async function notifyAdmins(subject: string, text: string) {
     // A failed notification must never block saving the message.
   }
 }
+
+type SentRow = { id: string; from?: string; to?: string[] | string; subject?: string; created_at?: string; last_event?: string };
+type SentFull = SentRow & { html?: string | null; text?: string | null };
+
+// Sent mail that didn't go through the admin screen (outreach etc.) still lives at Resend. Returns rows ready for the mailbox table.
+export async function fetchSentNotIn(known: Set<string>, max = 25) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return [];
+  const h = { Authorization: `Bearer ${key}` };
+  const l = await fetch("https://api.resend.com/emails?limit=100", { headers: h });
+  if (!l.ok) return [];
+  const list = ((await l.json()) as { data?: SentRow[] }).data ?? [];
+  const todo = list.filter((x) => x.id && !known.has(x.id)).slice(0, max);
+  const rows = await Promise.all(todo.map(async (x) => {
+    const r = await fetch(`https://api.resend.com/emails/${encodeURIComponent(x.id)}`, { headers: h });
+    if (!r.ok) return null;
+    const f = (await r.json()) as SentFull;
+    const text = (f.text ?? "").trim() || (f.html ? htmlToText(f.html) : "(no content)");
+    const to = Array.isArray(f.to) ? f.to.join(", ") : f.to ?? "";
+    return { direction: "out", external_id: f.id, from_addr: f.from ?? "hello@nurtche.com", to_addr: to, subject: f.subject ?? "", body_text: text.slice(0, 50000), is_read: true, created_at: f.created_at ?? new Date().toISOString() };
+  }));
+  return rows.filter((x): x is NonNullable<typeof x> => !!x);
+}

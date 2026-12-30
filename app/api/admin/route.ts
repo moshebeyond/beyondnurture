@@ -1,4 +1,4 @@
-import { sendMail } from "@/lib/mail";
+import { sendMail, fetchSentNotIn } from "@/lib/mail";
 import { checkrConfigured, listNodesAndPackages, startCheck, defaultPackage } from "@/lib/checkr";
 import { randomBytes } from "crypto";
 import { admin, getUser, getBooking, releaseBooking, stripe, settings } from "@/lib/server";
@@ -426,6 +426,11 @@ export async function POST(req: Request) {
         return ok();
       }
       case "mailbox": {
+        try {
+          const { data: ex } = await admin.from("mailbox").select("external_id").eq("direction", "out").not("external_id", "is", null).limit(5000);
+          const fresh = await fetchSentNotIn(new Set((ex ?? []).map((x) => x.external_id as string)));
+          if (fresh.length) await admin.from("mailbox").upsert(fresh, { onConflict: "external_id", ignoreDuplicates: true });
+        } catch { /* sent-mail sync is best effort */ }
         const { data } = await admin.from("mailbox").select("*").order("created_at", { ascending: false }).limit(1000);
         return ok({ mail: data ?? [], sendReady: !!process.env.RESEND_API_KEY, receiveReady: !!process.env.RESEND_WEBHOOK_SECRET });
       }
