@@ -12,7 +12,9 @@ export function applyView<T extends B>(rows: T[], f: BFilter, s: BSort, needsAct
   const sameDay = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
   const out = rows.filter((b) => f === "all" ? true : f === "today" ? sameDay(b.starts_at) && !isPast(b) : f === "upcoming" ? !isPast(b) : f === "action" ? needsAction(b) : isPast(b));
   const amt = (b: T) => b.amount_cents ?? Math.round(Number(b.hourly_rate ?? 0) * b.hours * 100);
-  return [...out].sort((a, b) => s === "soon" ? a.starts_at.localeCompare(b.starts_at) : s === "late" ? b.starts_at.localeCompare(a.starts_at) : s === "amount" ? amt(b) - amt(a) : 0);
+  // "Soonest first" puts what is coming up first (soonest on top), then past items with the most recent first.
+  const soon = (a: T, b: T) => (isPast(a) !== isPast(b) ? (isPast(a) ? 1 : -1) : isPast(a) ? b.starts_at.localeCompare(a.starts_at) : a.starts_at.localeCompare(b.starts_at));
+  return [...out].sort((a, b) => s === "soon" ? soon(a, b) : s === "late" ? b.starts_at.localeCompare(a.starts_at) : s === "amount" ? amt(b) - amt(a) : 0);
 }
 
 const CHIPS: [BFilter, string][] = [["all", "All"], ["today", "Today"], ["upcoming", "Upcoming"], ["action", "Needs action"], ["past", "Past"]];

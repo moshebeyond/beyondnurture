@@ -13,6 +13,7 @@ import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
 import NotificationBell from "@/components/NotificationBell";
 import MyReviews from "@/components/MyReviews";
+import CaregiverCalendar from "@/components/CaregiverCalendar";
 import SeekerReviewsModal from "@/components/SeekerReviewsModal";
 import LanguagePicker from "@/components/LanguagePicker";
 import ConfirmDialog, { type Ask } from "@/components/ConfirmDialog";
@@ -154,6 +155,7 @@ export default function Dashboard() {
   const [seekerFor, setSeekerFor] = useState<{ id: string; name: string } | null>(null);
   const [bf, setBf] = useState<BFilter>("all");
   const [bsort, setBsort] = useState<BSort>("soon");
+  const [calView, setCalView] = useState(false);
   const [ask, setAsk] = useState<Ask>(null);
   const [zips, setZips] = useState<Record<string, string>>({});
   const [team, setTeam] = useState<{ id: string; name: string }[]>([]);
@@ -836,8 +838,15 @@ export default function Dashboard() {
                 <p className="mt-1 text-white/90">{sec.asProv ? b.customer?.full_name ?? "Customer" : b.provider?.display_name ?? "Caregiver"}{zips[b.id] ? ` · ZIP ${zips[b.id]}` : ""}</p>
               </div>
             ))}
-            {mine.length > 0 && <div className="mt-4"><BookingToolbar f={bf} s={bsort} setF={setBf} setS={setBsort} actionCount={mine.filter(needs).length} /></div>}
-            {list.length === 0 ? (
+            {sec.asProv && mine.length > 0 && (
+              <div className="mt-4 inline-flex rounded-full border border-[#C9D6CC] bg-white p-1 text-sm font-semibold" role="group" aria-label="View">
+                <button type="button" aria-pressed={!calView} onClick={() => setCalView(false)} className={`rounded-full px-4 py-1.5 ${!calView ? "bg-[#107C65] text-white" : "text-[#26332B]"}`}>List</button>
+                <button type="button" aria-pressed={calView} onClick={() => setCalView(true)} className={`rounded-full px-4 py-1.5 ${calView ? "bg-[#107C65] text-white" : "text-[#26332B]"}`}>Calendar</button>
+              </div>
+            )}
+            {sec.asProv && calView && <div className="mt-4"><CaregiverCalendar items={mine.map((b) => ({ id: b.id, starts_at: b.starts_at, hours: b.hours, status: b.status, who: (b.customer?.full_name ?? "Customer").split(" ")[0], sub: b.caregiver_name ?? null }))} /></div>}
+            {!(sec.asProv && calView) && mine.length > 0 && <div className="mt-4"><BookingToolbar f={bf} s={bsort} setF={setBf} setS={setBsort} actionCount={mine.filter(needs).length} /></div>}
+            {sec.asProv && calView ? null : list.length === 0 ? (
               <p className="mt-3 rounded-2xl border border-dashed border-[#D9DFCB] p-6 text-[#5B6B5F]">
                 {mine.length ? "Nothing matches this filter." : sec.empty}
               </p>
