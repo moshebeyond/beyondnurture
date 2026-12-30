@@ -27,6 +27,7 @@ type Provider = {
   background_cleared?: boolean;
   agency_id?: string | null;
   min_notice_hours?: number | null;
+  languages?: string[];
 };
 type Review = { rating: number; comment: string | null; created_at: string; reviewer: string };
 type Listing = { id: string; service: Service; hourly_rate: number; bio: string | null; min_hours: number; max_count: number | null; extra_rate: number; included_count: number; min_notice_hours?: number };
@@ -119,7 +120,7 @@ function BookInner() {
       } catch {}
       const { data } = await supabase
         .from("provider_profiles")
-        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles, background_cleared, agency_id, min_notice_hours")
+        .select("id, display_name, city, cancel_hours, photo_url, travel_radius_miles, background_cleared, agency_id, min_notice_hours, languages")
         .eq("id", id)
         .eq("status", "approved")
         .maybeSingle();
@@ -325,6 +326,7 @@ function BookInner() {
                 )}
               </div>
               <div className="rounded-3xl border border-[#D9DFCB] bg-white p-6">
+                {(provider.languages ?? []).length > 0 && <p className="mb-2 font-semibold text-[#107C65]">Speaks {(provider.languages ?? []).join(", ")}</p>}
                 <h2 className="text-xl font-extrabold">{provider.agency_id ? "About this service" : `About ${provider.display_name.split(" ")[0]}`}</h2>
                 {videoUrl && <video src={videoUrl} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback preload="metadata" playsInline onContextMenu={(e) => e.preventDefault()} className="mt-3 max-h-80 w-full rounded-2xl bg-black" />}
                 <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed">{chosen?.bio || "No description yet."}</p>

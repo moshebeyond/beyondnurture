@@ -1,0 +1,1 @@
+export const LANGUAGES = ["English", "Yiddish", "Hebrew", "Spanish", "Russian", "French", "Haitian Creole", "Arabic", "Chinese", "Polish", "Portuguese", "Hindi", "Urdu", "Bengali", "Korean", "Italian", "Ukrainian"] as const;

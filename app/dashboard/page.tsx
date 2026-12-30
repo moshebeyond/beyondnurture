@@ -12,6 +12,7 @@ import MediaManager from "@/components/MediaManager";
 import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
 import NotificationBell from "@/components/NotificationBell";
+import LanguagePicker from "@/components/LanguagePicker";
 import ConfirmDialog, { type Ask } from "@/components/ConfirmDialog";
 import BookingToolbar, { applyView, isLive, type BFilter, type BSort } from "@/components/BookingToolbar";
 import { cgCache } from "@/lib/cgCache";
@@ -41,6 +42,7 @@ type Provider = {
   lat?: number | null;
   auto_accept?: boolean;
   min_notice_hours?: number;
+  languages?: string[];
   background_status?: string;
   agency_id?: string | null;
 };
@@ -272,7 +274,7 @@ export default function Dashboard() {
         supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle(),
         supabase
           .from("provider_profiles")
-          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, min_notice_hours, background_status, agency_id")
+          .select("display_name, service, hourly_rate, status, bio, photo_url, travel_radius_miles, id_verified, lat, auto_accept, min_notice_hours, languages, background_status, agency_id")
           .eq("id", user.id)
           .maybeSingle(),
       ]);
@@ -660,6 +662,13 @@ export default function Dashboard() {
                         await supabase.from("provider_profiles").update({ travel_radius_miles: v }).eq("id", uid);
                         setLmsg("Default travel distance saved.");
                       }} /> miles</span>
+                  </div>
+                  <div className="grid items-start gap-3 py-5 sm:grid-cols-[260px_1fr]">
+                    <div><p className="font-semibold">Languages I speak</p><p className="mt-0.5 text-sm text-[#5B6B5F]">Families can search by language.</p></div>
+                    <LanguagePicker value={provider?.languages ?? []} onChange={async (v) => {
+                      setProvider((p) => (p ? { ...p, languages: v } : p));
+                      await supabase.from("provider_profiles").update({ languages: v }).eq("id", uid);
+                    }} />
                   </div>
                   <div className="grid items-center gap-3 py-5 sm:grid-cols-[260px_1fr]">
                     <div><p className="font-semibold">Booking notice</p><p className="mt-0.5 text-sm text-[#5B6B5F]">How far ahead customers must book. You can set a different notice on each listing.</p></div>

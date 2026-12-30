@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSettings } from "./ctx";
+import LanguagePicker from "@/components/LanguagePicker";
 
 const input = "h-12 w-full rounded-[10px] border border-[#C9D6CC] bg-white px-3.5 text-base text-[#26332B]";
 const card = "rounded-2xl border border-[#E3E8D8] bg-white p-6 sm:p-9";
@@ -13,8 +14,23 @@ export default function Account() {
   return (
     <div className="grid gap-6">
       <Details />
+      <Languages />
       <Addresses />
       <Blocked />
+    </div>
+  );
+}
+
+function Languages() {
+  const { uid } = useSettings();
+  const [langs, setLangs] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { void (async () => { const { data } = await supabase.from("profiles").select("languages").eq("id", uid).maybeSingle(); setLangs((data?.languages as string[] | null) ?? []); setReady(true); })(); }, [uid]);
+  return (
+    <div className={card}>
+      <h2 className="text-2xl font-bold">Languages</h2>
+      <p className="mt-1.5 text-[#5B6B5F]">Choose the languages you speak. Your first choice is used as the default when you search for care.</p>
+      {ready && <div className="mt-5"><LanguagePicker value={langs} onChange={async (v) => { setLangs(v); await supabase.from("profiles").update({ languages: v }).eq("id", uid); }} /></div>}
     </div>
   );
 }

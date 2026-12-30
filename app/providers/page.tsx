@@ -12,11 +12,13 @@ import { loginHref } from "@/lib/redirect";
 import { reliability, cancelRate } from "@/lib/reliability";
 import ReviewsModal from "@/components/ReviewsModal";
 import { ReportButton } from "@/components/ReportButton";
+import { LANGUAGES } from "@/lib/languages";
 
 type Provider = {
   id: string;
   background_cleared?: boolean;
   agency_id?: string | null;
+  languages?: string[];
   listing_id: string;
   display_name: string;
   city: string | null;
@@ -65,6 +67,7 @@ export default function Providers() {
   const [time, setTime] = useState("");
   const [until, setUntil] = useState("");
   const [hrs, setHrs] = useState("");
+  const [lang, setLang] = useState("");
   const [cnt, setCnt] = useState(1);
   const [optsBy, setOptsBy] = useState<Record<string, { category: string; label: string }[]>>({});
   const [picks, setPicks] = useState<Record<string, string[]>>({});
@@ -100,6 +103,9 @@ export default function Providers() {
         const pick = list.find((a) => a.is_default) ?? list[0];
         const z = String(pick?.zip ?? up?.zip ?? "").trim().slice(0, 5);
         if (/^\d{5}$/.test(z)) setWhere((cur) => cur || z);
+        const { data: me } = await supabase.from("profiles").select("languages").eq("id", uid).maybeSingle();
+        const first = ((me?.languages as string[] | null) ?? [])[0] ?? "";
+        if (first) setLang((cur) => cur || first);
       })();
     }
   }, []);
@@ -108,7 +114,7 @@ export default function Providers() {
     (async () => {
       const { data, error: err } = await supabase
         .from("provider_listings")
-        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status, background_cleared, agency_id)")
+        .select("id, service, hourly_rate, bio, travel_radius_miles, min_hours, max_count, extra_rate, included_count, provider:provider_profiles!provider_id(id, display_name, city, photo_url, travel_radius_miles, cancel_hours, lat, lng, status, background_cleared, agency_id, languages)")
         .order("hourly_rate");
       if (err) {
         setError("We couldn't load caregivers. Please try again.");
@@ -210,6 +216,7 @@ export default function Providers() {
     if (miles(here.lat, here.lng, p.lat, p.lng) > p.travel_radius_miles) return false;
     if (service !== "all" && p.service !== service) return false;
     if (hrs && Number(p.min_hours) > Number(hrs)) return false;
+    if (lang && !(p.languages ?? []).includes(lang)) return false;
     for (const [cat, labels] of Object.entries(picks)) {
       if (labels.length && !(optsBy[p.listing_id] ?? []).some((o) => o.category === cat && labels.includes(o.label))) return false;
     }
@@ -301,8 +308,14 @@ export default function Providers() {
               </select>
             </label>
           )}
+          <label className="grid gap-1 text-sm font-semibold">Language
+            <select className={input} value={lang} onChange={(e) => setLang(e.target.value)}>
+              <option value="">Any</option>
+              {LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </label>
           <button
-            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt(1); setPicks({}); }}
+            onClick={() => { setWhere(""); setDate(""); setTime(""); setUntil(""); setHrs(""); setCnt(1); setPicks({}); setLang(""); }}
             className="self-end rounded-full border border-[#D9DFCB] px-4 py-2 font-semibold"
           >
             Clear filters
@@ -380,6 +393,7 @@ export default function Providers() {
                   </div>
                 </div>
                 {bits.length > 0 && <p className="mt-3 text-sm font-semibold text-[#107C65]">{bits.join(" · ")}</p>}
+                {(p.languages ?? []).length > 0 && <p className="mt-1 text-sm text-[#5B6B5F]">Speaks {(p.languages ?? []).join(", ")}</p>}
                 {p.agency_id ? <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Verified by agency</p> : p.background_cleared && <p className="mt-1 mr-2 inline-block rounded-full bg-[#E6EEF7] px-3 py-0.5 text-[13px] font-semibold text-[#1F4F82]">✓ Background checked</p>}
                 {rel && <p className={`mt-1 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${rel.tone === "good" ? "bg-[#DDF1E6] text-[#0B5F4D]" : "bg-[#FCEBCB] text-[#8A5A00]"}`}>{rel.tone === "good" ? "✓ " : ""}{rel.text}</p>}
                 {hasCount(p.service) && p.max_count != null && <p className="mt-1 text-sm text-[#5B6B5F]">Takes up to {p.max_count} {countNoun(p.service, p.max_count)} at a time</p>}
