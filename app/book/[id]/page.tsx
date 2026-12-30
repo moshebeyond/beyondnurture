@@ -416,7 +416,7 @@ function BookInner() {
                 <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Pet or home details, anything they should know" />
               </label>
               {total && startIso && <p className="text-lg font-extrabold">Total hours: {h === 1 ? "1 hour" : h < 1 ? `${h * 60} min` : `${Math.round(h * 100) / 100} hours`}</p>}
-              {total && <p className="-mt-2 font-semibold">Estimated total: ${total}{recurring ? ` per visit (${recCount} visits)` : ""}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
+              {total && <p className="-mt-2 font-semibold">{recurring ? `Estimated total: $${(Number(total) * recCount).toFixed(2)} for ${recCount} visits ($${total} per visit)` : `Estimated total: $${total}`}{n > 1 ? ` (${usdRate(eff)}/hr for ${n} ${countNoun(chosen!.service, n)})` : ""}</p>}
                             {error && <p role="alert" className="text-red-700">{error}</p>}
               {guest ? (
                 <>
@@ -480,7 +480,7 @@ function BookInner() {
               <p>{addrs.find((x) => x.id === addrId)?.label ?? ""}</p>
               {optSel.length > 0 && <p>{opts.filter((o) => optSel.includes(o.id)).map((o) => o.label).join(", ")}</p>}
               {recurring && <p>Repeats {recDays === 7 ? "weekly" : "every 2 weeks"}: {recCount} visits</p>}
-              {total && <p className="mt-1 text-lg font-extrabold">Estimated total: ${total}{recurring ? ` per visit` : ""}</p>}
+              {total && <p className="mt-1 text-lg font-extrabold">{recurring ? `Estimated total: $${(Number(total) * recCount).toFixed(2)} for ${recCount} visits ($${total} per visit)` : `Estimated total: $${total}`}</p>}
             </div>
             <p className="mt-4 rounded-xl bg-[#E3F1EA] px-3 py-2 text-[15px] font-semibold text-[#0B5F4D]">You are charged only when the caregiver accepts your request.</p>
             <div className="mt-4">

@@ -183,7 +183,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
           {b.status === "confirmed" && b.payment_status === "paid" && start + b.hours * 3600_000 > Date.now() && <button onClick={() => { setExtraFor(b); setExtraH(1); }} className={line}>Add hours</button>}
           {b.status === "completed" && !b.tip_cents && b.payment_status !== "refunded" && <button onClick={() => { setTipFor(b); setTip("5"); }} className={line}>Add a tip</button>}
           {b.status === "completed" && !!b.tip_cents && <span className="text-sm font-semibold text-[#107C65]">Tip sent: ${(b.tip_cents / 100).toFixed(2)}</span>}
-          {(b.status === "completed" || b.status === "cancelled" || b.status === "expired") && <Link href={`/book/${b.provider_id}${b.listing_id ? `?listing=${b.listing_id}` : ""}`} className={line}>Book again</Link>}
+          {(b.status === "completed" || b.status === "cancelled" || b.status === "expired") && <Link href={`/book/${b.provider_id}${b.listing_id ? `?listing=${b.listing_id}${(b.head_count ?? 1) > 1 ? `&count=${b.head_count}` : ""}` : ""}`} className={line}>Book again</Link>}
           {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && (Date.now() < start + b.hours * 3600_000 + 7 * 86400_000 ? <button onClick={() => setReviewing(b.id)} className={main}>Leave a review</button> : <span className="text-sm text-[#5B6B5F]">Review window closed (7 days)</span>)}
           {b.payout_hold
             ? <span className="rounded-full bg-[#FCEBCB] px-3 py-1 text-sm font-semibold text-[#8A5A00]">Problem reported: payment paused while we review</span>
