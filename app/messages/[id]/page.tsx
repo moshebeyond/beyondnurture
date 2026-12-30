@@ -12,6 +12,7 @@ import { callApi } from "@/lib/api";
 import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import type { Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
+import TranslateLine from "@/components/TranslateLine";
 import { useUnread, markRead } from "@/lib/useUnread";
 
 type Msg = { id: string; sender_id: string; body: string; created_at: string };
@@ -128,6 +129,7 @@ function Thread() {
                 return (
                   <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2 ${mine ? "self-end bg-[#107C65] text-white" : "self-start bg-[#FBF8F2]"}`}>
                     <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                    {!mine && <TranslateLine text={m.body} />}
                     <p className={`mt-1 text-[11px] ${mine ? "text-white/80" : "text-[#5B6B5F]"}`}>
                       {new Date(m.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
                     </p>

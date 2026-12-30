@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
 import { ReportButton } from "@/components/ReportButton";
+import TranslateLine from "@/components/TranslateLine";
 import { useUnread, markRead } from "@/lib/useUnread";
 
 // A seeker's chats, shown inside Settings.
@@ -149,6 +150,7 @@ export function MessageThread({ id }: { id: string }) {
               return (
                 <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2 ${mine ? "self-end bg-[#107C65] text-white" : "self-start bg-white"}`}>
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                  {!mine && <TranslateLine text={m.body} />}
                   <p className={`mt-1 text-[11px] ${mine ? "text-white/80" : "text-[#5B6B5F]"}`}>{new Date(m.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</p>
                 </div>
               );
