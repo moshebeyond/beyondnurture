@@ -25,6 +25,8 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [code, setCode] = useState("");
+  const [note, setNote] = useState("");
   const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,6 +79,27 @@ export default function SignUp() {
     else setDone(true);
   }
 
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setNote("");
+    const token = code.replace(/\D/g, "");
+    if (token.length < 6) return setError("Please enter the 6-digit code from your email.");
+    setBusy(true);
+    const { error: err } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "signup" });
+    setBusy(false);
+    if (err) return setError("That code didn't work. Check it, or tap “Send a new code”.");
+    router.push(afterAuthPath(next));
+  }
+
+  async function resend() {
+    setError("");
+    setNote("");
+    const { error: err } = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase() });
+    if (err) return setError(err.message);
+    setNote("A new code is on its way.");
+  }
+
   return (
     <main className="flex-1 bg-[#FBF8F2] text-[#26332B]">
       <SiteNav />
@@ -87,12 +110,28 @@ export default function SignUp() {
         </div>
         <h1 className="text-4xl font-extrabold">Create your account</h1>
         {done ? (
-          <div className="mt-6 rounded-2xl bg-white p-6">
-            <p className="font-semibold">Check your email.</p>
-            <p className="mt-1 text-[#5B6B5F]">
-              We sent a confirmation link to {email}. Click it, then <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="underline">log in</Link>.
-            </p>
-          </div>
+          <form onSubmit={verify} className="mt-6 grid gap-4 rounded-2xl bg-white p-6">
+            <div>
+              <p className="font-semibold">Check your email.</p>
+              <p className="mt-1 text-[#5B6B5F]">We sent a 6-digit code to {email}. Enter it here to finish.</p>
+            </div>
+            <input
+              className={`${field} text-center text-3xl font-bold tracking-[0.4em]`}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              aria-label="6-digit code"
+              autoFocus
+            />
+            {error && <p role="alert" className="text-red-700">{error}</p>}
+            {note && <p className="text-[#107C65]">{note}</p>}
+            <button disabled={busy} className="rounded-full bg-[#107C65] py-3 text-lg font-semibold text-white disabled:opacity-60">
+              {busy ? "Checking..." : "Confirm and continue"}
+            </button>
+            <button type="button" onClick={resend} className="text-center font-semibold text-[#107C65] underline">Send a new code</button>
+          </form>
         ) : (
           <>
           <SocialLogin next={next} />

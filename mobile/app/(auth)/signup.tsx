@@ -11,6 +11,8 @@ export default function Signup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [note, setNote] = useState("");
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
 
   async function go() {
@@ -29,7 +31,34 @@ export default function Signup() {
     if (data.user && data.user.identities && data.user.identities.length === 0) return setError("An account with this email already exists. Please log in.");
     if (!data.session) setSent(true);
   }
-  if (sent) return <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 120 }}><Text style={{ fontSize: 24, fontWeight: "800", color: C.text }}>Check your email</Text><Text style={{ color: C.muted, marginTop: 10 }}>We sent a link to confirm your email. Open it, then come back and log in.</Text><Link href="/(auth)/login" asChild><Pressable style={{ marginTop: 20 }}><Text style={{ color: C.green, fontWeight: "700" }}>Back to log in</Text></Pressable></Link></ScrollView>;
+  async function verify() {
+    setError("");
+    setNote("");
+    const token = code.replace(/\D/g, "");
+    if (token.length < 6) return setError("Please enter the 6-digit code from your email.");
+    setBusy(true);
+    const { error: err } = await supabase.auth.verifyOtp({ email: f.email.trim().toLowerCase(), token, type: "signup" });
+    setBusy(false);
+    if (err) setError("That code didn't work. Check it, or tap Send a new code.");
+  }
+  async function resend() {
+    setError("");
+    setNote("");
+    const { error: err } = await supabase.auth.resend({ type: "signup", email: f.email.trim().toLowerCase() });
+    if (err) return setError(err.message);
+    setNote("A new code is on its way.");
+  }
+  if (sent) return (
+    <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 120 }} keyboardShouldPersistTaps="handled">
+      <Text style={{ fontSize: 24, fontWeight: "800", color: C.text }}>Check your email</Text>
+      <Text style={{ color: C.muted, marginTop: 10, marginBottom: 16 }}>We sent a 6-digit code to {f.email.trim()}. Enter it here to finish.</Text>
+      <Field label="6-digit code" value={code} onChangeText={(v: string) => setCode(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
+      <Err text={error} />
+      {note ? <Text style={{ color: C.green, marginBottom: 10 }}>{note}</Text> : null}
+      <GreenButton title="Confirm and continue" onPress={verify} busy={busy} />
+      <Pressable onPress={resend} style={{ marginTop: 16 }}><Text style={{ color: C.green, textAlign: "center", fontWeight: "700" }}>Send a new code</Text></Pressable>
+    </ScrollView>
+  );
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56, maxWidth: 560, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
