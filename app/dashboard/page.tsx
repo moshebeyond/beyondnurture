@@ -131,6 +131,13 @@ export default function Dashboard() {
     setBgBusy(false);
     setBgMsg(r.data.error ?? "Could not open the payment page.");
   }
+  async function openCheck() {
+    setBgMsg(""); setBgBusy(true);
+    const r = await callApi<{ url?: string }>("/api/checkr/link");
+    setBgBusy(false);
+    if (r.ok && r.data.url) { window.open(r.data.url, "_blank", "noopener"); return; }
+    setBgMsg(r.data.error ?? "Could not open your check.");
+  }
   async function fixBilling() {
     setBgMsg(""); setBgBusy(true);
     const r = await callApi<{ url?: string }>("/api/checkr/billing");
@@ -765,7 +772,7 @@ export default function Dashboard() {
                           {bgMsg && <p role="alert" className="text-sm font-semibold text-red-700">{bgMsg}</p>}
                         </div>
                       )}
-                      {provider?.background_status === "invitation_sent" && <p className="font-semibold text-[#8A5A00]">Invitation sent. Check your email from Checkr and finish the form to start your check.</p>}
+                      {provider?.background_status === "invitation_sent" && <div className="grid gap-2"><p className="font-semibold text-[#8A5A00]">One step left. Finish Checkr's short form to start your check. We also emailed you the link.</p><div><button type="button" disabled={bgBusy} onClick={openCheck} className="rounded-lg bg-[#107C65] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{bgBusy ? "Opening…" : "Continue my background check"}</button></div>{bgMsg && <p role="alert" className="text-sm font-semibold text-red-700">{bgMsg}</p>}</div>}
                       {provider?.background_status === "pending" && <p className="font-semibold text-[#8A5A00]">In progress. Checkr is working on your report. We will update this when it is done.</p>}
                       {provider?.background_status === "review" && <p className="font-semibold text-[#8A5A00]">Under review. Our team will contact you if we need anything.</p>}
                       {provider?.background_status === "not_eligible" && <p className="font-semibold text-[#8A5A00]">We could not add the Background checked badge to your profile. Please check your email from Checkr for details.</p>}

@@ -1,7 +1,7 @@
 import OptionPicker, { OptDraft } from "../../components/OptionPicker";
 import { useCallback, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
@@ -137,6 +137,13 @@ export default function Work() {
     if (nl?.id && orows.length) await supabase.from("listing_options").insert(orows);
     setNewOpts({});
     setNewSvc(""); setNewRate(""); setMsg("Service added. Set its details below."); loadListings(uid);
+  }
+  async function openCheck() {
+    setErr(""); setBusy("bglink");
+    const r = await callApi<{ url?: string }>("/api/checkr/link");
+    setBusy("");
+    if (r.ok && r.data.url) { Linking.openURL(r.data.url); return; }
+    setErr(r.data.error ?? "Could not open your check.");
   }
   async function startCheck() {
     setErr(""); setBusy("bg");
@@ -316,7 +323,7 @@ export default function Work() {
             <Text style={{ color: C.muted, marginBottom: 8 }}>{p.bg_fee_waived ? "Your fee is waived. You need a cleared check to accept bookings." : "$19.99 one time, then $3.99 a month starting next month. You need a cleared check to accept bookings."}</Text>
             <Button title={p.bg_fee_waived ? "Start my free check" : "Pay $19.99 and start my check"} onPress={startCheck} busy={busy === "bg"} disabled={!bgState || !bgConsent} />
           </>) : null}
-          {bs === "invitation_sent" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>Invitation sent. Check your email from Checkr and finish the form.</Text> : null}
+          {bs === "invitation_sent" ? <View><Text style={{ color: C.amberText, fontWeight: "600", marginBottom: 8 }}>One step left. Finish Checkr's short form to start your check. We also emailed you the link.</Text><Button title="Continue my background check" onPress={openCheck} busy={busy === "bglink"} /></View> : null}
           {bs === "pending" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>In progress. Checkr is working on your report.</Text> : null}
           {bs === "review" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>Under review. Our team will contact you if we need anything.</Text> : null}
           {bs === "not_eligible" ? <Text style={{ color: C.amberText, fontWeight: "600" }}>We could not add the Background checked badge. Check your email from Checkr for details.</Text> : null}
