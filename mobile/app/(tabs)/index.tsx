@@ -10,7 +10,7 @@ import { CATEGORY_ASK, SERVICE_CATEGORIES, presetsFor, OptCategory } from "../..
 import { hasCount, countLabel, countNoun, ratePerHour, usdRate } from "../../lib/headcount";
 import { Ionicons } from "@expo/vector-icons";
 import LanguageChips from "../../components/LanguageChips";
-import { reliability, cancelRate } from "../../lib/reliability";
+import { cancelRate, statTags } from "../../lib/reliability";
 
 const CARDS: { key: Service; art: number; name: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
   { key: "senior", art: require("../../assets/art-elderly.webp"), name: "Senior Assistance", icon: "heart-outline" },
@@ -258,10 +258,9 @@ export default function FindCare() {
           <View style={{ marginTop: 18, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
             {shown.map((r) => {
               const st = stats[r.provider.id];
-              const rel = reliability(st?.accepted_count, st?.caregiver_cancels);
+              const tags = statTags(st?.accepted_count, st?.caregiver_cancels, st?.response_rate);
               const bits: string[] = [];
               if (st?.avg_response_minutes != null) bits.push(`Replies in about ${replyTime(st.avg_response_minutes)}`);
-              if (st?.response_rate != null) bits.push(`Answers ${st.response_rate}% of requests`);
               const multi = hasCount(r.service) && n > 1;
               return (
                 <Pressable key={r.listing_id} onPress={() => open(r)} style={{ width: wide || winW >= 900 ? "49%" : "100%", borderRadius: 20, borderWidth: 1, borderColor: C.border, backgroundColor: "#fff", padding: 16, marginBottom: 14 }}>
@@ -277,6 +276,7 @@ export default function FindCare() {
                         {st?.avg_rating != null && Number(st.review_count) > 0 ? (
                           <Text style={{ fontSize: 14, fontWeight: "600", color: C.text, textDecorationLine: "underline" }}><Text style={{ color: "#E0A21F" }}>★</Text> {Number(st.avg_rating)} ({st.review_count})</Text>
                         ) : <Text style={{ fontSize: 14, fontWeight: "600", color: C.muted }}>New</Text>}
+                        {tags.map((t) => <Text key={t.text} style={{ fontSize: 14, fontWeight: "600", color: t.bad ? "#B4421A" : C.muted }}>{t.text}</Text>)}
                       </View>
                       <Text style={{ fontSize: 15, fontWeight: "700", color: C.text, marginTop: 2 }}>{SERVICES[r.service]}{r.provider.city ? ` · ${r.provider.city}` : ""}</Text>
                     </View>
@@ -284,7 +284,6 @@ export default function FindCare() {
                   {bits.length ? <Text style={{ marginTop: 10, color: C.green, fontWeight: "700", fontSize: 14 }}>{bits.join(" · ")}</Text> : null}
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                     {r.provider.background_cleared ? <Chip text="✓ Background checked" bg="#E6EEF7" color="#1F4F82" /> : null}
-                    {rel ? <Chip text={`${rel.tone === "good" ? "✓ " : ""}${rel.text}`} bg={rel.tone === "good" ? "#DDF1E6" : C.amberBg} color={rel.tone === "good" ? "#0B5F4D" : C.amberText} /> : null}
                   </View>
                   {hasCount(r.service) && r.max_count != null ? <Text style={{ color: C.muted, marginTop: 6 }}>Takes up to {r.max_count} {countNoun(r.service, r.max_count)} at a time</Text> : null}
                   <Text style={{ color: C.muted, marginTop: 4 }}>Travels up to {r.travel_radius_miles ?? r.provider.travel_radius_miles ?? 10} mi · Free cancel {r.provider.cancel_hours ?? 5} hr{Number(r.min_hours) > 1 ? ` · ${Number(r.min_hours)} hr minimum` : ""}</Text>

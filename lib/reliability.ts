@@ -13,3 +13,12 @@ export function cancelRate(accepted?: number | null, cancels?: number | null) {
   const a = Number(accepted ?? 0), c = Number(cancels ?? 0);
   return a > 0 ? c / a : 0;
 }
+
+// Tiny stats line shown next to the star rating: "2/4 cancelled · 0% answered".
+export function statTags(accepted?: number | null, cancels?: number | null, responseRate?: number | null) {
+  const a = Number(accepted ?? 0), c = Number(cancels ?? 0);
+  const out: { text: string; bad: boolean }[] = [];
+  if (a > 0) out.push({ text: `${c}/${a} cancelled`, bad: c > 0 });
+  if (responseRate != null) out.push({ text: `${responseRate}% answered`, bad: Number(responseRate) < 50 });
+  return out;
+}
