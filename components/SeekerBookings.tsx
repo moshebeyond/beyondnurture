@@ -56,6 +56,8 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const [stars, setStars] = useState(0);
   const [tip, setTip] = useState("0");
   const [busy, setBusy] = useState(false);
+  const [aboutMe, setAboutMe] = useState<{ rating: number; comment: string | null; created_at: string }[]>([]);
+  useEffect(() => { supabase.from("seeker_reviews").select("rating, comment, created_at").eq("customer_id", uid).order("created_at", { ascending: false }).limit(20).then(({ data }) => setAboutMe((data ?? []) as { rating: number; comment: string | null; created_at: string }[])); }, [uid]);
   const [f, setF] = useState<BFilter>("all");
   const [sort, setSort] = useState<BSort>("soon");
   const [ask, setAsk] = useState<Ask>(null);
@@ -131,7 +133,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   async function sendReview(b: Booking) {
     setError("");
     const { error: err } = await supabase.from("reviews").insert({ booking_id: b.id, provider_id: b.provider_id, customer_id: b.customer_id, rating: Number(rating), comment: comment.trim() || null });
-    if (err) setError("Your review didn't save. Please try again.");
+    if (err) setError(err.message.startsWith("review:") ? err.message.slice(7).trim() : "Your review didn't save. Please try again.");
     setReviewing(null); setComment(""); setRating("5");
     load();
   }
@@ -182,7 +184,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
           {b.status === "completed" && !b.tip_cents && b.payment_status !== "refunded" && <button onClick={() => { setTipFor(b); setTip("5"); }} className={line}>Add a tip</button>}
           {b.status === "completed" && !!b.tip_cents && <span className="text-sm font-semibold text-[#107C65]">Tip sent: ${(b.tip_cents / 100).toFixed(2)}</span>}
           {(b.status === "completed" || b.status === "cancelled" || b.status === "expired") && <Link href={`/book/${b.provider_id}${b.listing_id ? `?listing=${b.listing_id}` : ""}`} className={line}>Book again</Link>}
-          {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && <button onClick={() => setReviewing(b.id)} className={main}>Leave a review</button>}
+          {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && (Date.now() < start + b.hours * 3600_000 + 7 * 86400_000 ? <button onClick={() => setReviewing(b.id)} className={main}>Leave a review</button> : <span className="text-sm text-[#5B6B5F]">Review window closed (7 days)</span>)}
           {b.payout_hold
             ? <span className="rounded-full bg-[#FCEBCB] px-3 py-1 text-sm font-semibold text-[#8A5A00]">Problem reported: payment paused while we review</span>
             : (b.status === "completed" || (b.status === "confirmed" && started)) && b.payment_status === "paid" && <ProblemButton bookingId={b.id} name={b.provider?.display_name ?? "the caregiver"} onDone={load} />}
@@ -251,6 +253,12 @@ export default function SeekerBookings({ uid }: { uid: string }) {
         </>
       )}
 
+      <div id="reviews" className="scroll-mt-24">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Reviews from caregivers</h3>
+        {aboutMe.length === 0 ? <p className="mt-2 text-[15px] text-[#5B6B5F]">None yet. A review becomes public 7 days after the job ends.</p> : (
+          <div className="mt-2 grid gap-2">{aboutMe.map((r, i) => <div key={i} className="rounded-xl border border-[#E3E8D8] p-3"><p className="font-semibold"><span className="text-[#E0A21A]">{"★".repeat(r.rating)}</span><span className="text-[#D9DFCB]">{"★".repeat(5 - r.rating)}</span> <span className="ml-1 text-sm font-normal text-[#5B6B5F]">{new Date(r.created_at).toLocaleDateString([], { dateStyle: "medium" })}</span></p>{r.comment && <p className="mt-1">{r.comment}</p>}</div>)}</div>
+        )}
+      </div>
       <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
       {extraFor && !live.some((x) => x.id === extraFor.id) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setExtraFor(null)}>

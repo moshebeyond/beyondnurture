@@ -40,7 +40,18 @@ export async function GET() {
       }
     }
   }
+  // Reviews go live once their 7-day window has closed. Tell the person who was reviewed, and refresh the star average.
+  let published = 0;
+  for (const [table, who, link] of [["reviews", "provider_id", "/dashboard?view=caregiver#reviews"], ["seeker_reviews", "customer_id", "/settings/bookings#reviews"]] as const) {
+    const { data: live } = await admin.from(table).select("id, provider_id, customer_id, rating").eq("live_notified", false).not("publish_at", "is", null).lte("publish_at", new Date().toISOString()).limit(200);
+    for (const r of live ?? []) {
+      await admin.rpc("notify_user", { p_user: r[who], p_kind: "review", p_title: `New review: ${r.rating} star${r.rating === 1 ? "" : "s"}`, p_body: table === "reviews" ? "A customer's review of you is now public. Open it to read it." : "A caregiver's review of you is now live. Open it to read it.", p_link: link, p_email: true });
+      if (table === "reviews") await admin.rpc("refresh_provider_stats", { pid: r.provider_id });
+      await admin.from(table).update({ live_notified: true }).eq("id", r.id);
+      published++;
+    }
+  }
   await dropOneTimeCards();
   await flushNotificationEmails();
-  return Response.json({ autoCompleted: auto, released });
+  return Response.json({ autoCompleted: auto, released, reviewsPublished: published });
 }

@@ -12,6 +12,8 @@ import MediaManager from "@/components/MediaManager";
 import { hasLink, NO_LINKS_MSG } from "@/lib/links";
 import ListingOptionsEditor from "@/components/ListingOptionsEditor";
 import NotificationBell from "@/components/NotificationBell";
+import MyReviews from "@/components/MyReviews";
+import SeekerReviewsModal from "@/components/SeekerReviewsModal";
 import LanguagePicker from "@/components/LanguagePicker";
 import ConfirmDialog, { type Ask } from "@/components/ConfirmDialog";
 import BookingToolbar, { applyView, isLive, type BFilter, type BSort } from "@/components/BookingToolbar";
@@ -65,6 +67,7 @@ type Booking = {
   head_count?: number | null;
   payout_hold?: boolean | null;
   caregiver_name?: string | null;
+  tip_cents?: number | null;
   options?: { label: string }[] | null;
   series_index?: number | null;
   series_total?: number | null;
@@ -146,6 +149,7 @@ export default function Dashboard() {
     if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
     setReady(true);
   }, []);
+  const [seekerFor, setSeekerFor] = useState<{ id: string; name: string } | null>(null);
   const [bf, setBf] = useState<BFilter>("all");
   const [bsort, setBsort] = useState<BSort>("soon");
   const [ask, setAsk] = useState<Ask>(null);
@@ -166,7 +170,7 @@ export default function Dashboard() {
     const bookingsQ = supabase
       .from("bookings")
       .select(
-        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, caregiver_name, options, series_index, series_total, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
+        "id, customer_id, provider_id, starts_at, hours, notes, cancel_hours, status, amount_cents, fee_cents, payment_status, release_after, hourly_rate, head_count, extra_rate, included_count, service, payout_hold, caregiver_name, tip_cents, options, series_index, series_total, customer:profiles!customer_id(full_name), provider:provider_profiles!provider_id(display_name, hourly_rate)"
       )
       .order("starts_at", { ascending: false });
     const srQ = supabase.from("seeker_reviews").select("booking_id, provider_id, customer_id, rating");
@@ -348,7 +352,7 @@ export default function Dashboard() {
     const { error: err } = b.provider_id === uid
       ? await supabase.from("seeker_reviews").insert(body)
       : await supabase.from("reviews").insert(body);
-    if (err) setError("Your review didn't save. Please try again.");
+    if (err) setError(err.message.startsWith("review:") ? err.message.slice(7).trim() : "Your review didn't save. Please try again.");
     setReviewing(null);
     setComment("");
     setRating("5");
@@ -607,9 +611,12 @@ export default function Dashboard() {
                         ))}
                       </div>
                       <p className="border-t border-[#DCE6DE] px-5 py-3 text-sm text-[#5B6B5F]">Total earned so far: <b className="text-[#26332B]">{usd(total)}</b></p>
+                      {(() => { const tips = mine.filter((b) => (b.tip_cents ?? 0) > 0); const sum = tips.reduce((t, b) => t + (b.tip_cents ?? 0), 0) / 100; return <p className="border-t border-[#DCE6DE] px-5 py-3 text-sm text-[#5B6B5F]">Tips received: <b className="text-[#26332B]">{usd(sum)}</b> from {tips.length} job{tips.length === 1 ? "" : "s"}. All of every tip is yours.</p>; })()}
                     </div>
                   );
                 })()}
+                <MyReviews providerId={uid} />
+                {seekerFor && <SeekerReviewsModal customerId={seekerFor.id} name={seekerFor.name} onClose={() => setSeekerFor(null)} />}
                 {!provider!.photo_url && !provider!.agency_id && <Link href="/dashboard/profile" className="mt-5 block rounded-2xl border-2 border-[#E0662F] bg-[#FFF4EC] px-5 py-4 font-semibold text-[#8A3A12]">A profile photo is required. Customers can&apos;t see or book you until you add one. Add your photo →</Link>}
                 {pend > 0 && <button onClick={() => go("requests")} className="mt-5 w-full rounded-2xl bg-[#E0662F] px-5 py-4 text-left text-lg font-bold text-white">You have {pend} new request{pend === 1 ? "" : "s"}. Review now →</button>}
                 <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
@@ -844,9 +851,11 @@ export default function Dashboard() {
                       </p>
                       {asProv && zips[b.id] && <p className="mt-1 text-sm font-semibold">Job site ZIP: {zips[b.id]}</p>}
                       {asProv && (
-                        <p className="mt-1 text-sm font-semibold text-[#107C65]">
-                          {ss ? `Customer rating: ★ ${ss.avg} (${ss.count})` : "New customer: no reviews yet"}
-                        </p>
+                        ss ? (
+                          <button type="button" onClick={() => setSeekerFor({ id: b.customer_id, name: b.customer?.full_name ?? "this customer" })} className="mt-1 text-left text-sm font-semibold text-[#107C65] underline decoration-dotted underline-offset-2">{`Customer rating: ★ ${ss.avg} (${ss.count}). See reviews`}</button>
+                        ) : (
+                          <p className="mt-1 text-sm font-semibold text-[#107C65]">New customer: no reviews yet</p>
+                        )
                       )}
                       {b.options && b.options.length > 0 && <p className="mt-1 font-semibold">{b.options.map((o) => o.label).join(", ")}</p>}
                       {b.series_total && b.series_total > 1 && <p className="mt-1 text-sm font-semibold text-[#107C65]">Recurring: visit {b.series_index} of {b.series_total}</p>}
@@ -891,9 +900,11 @@ export default function Dashboard() {
                           </>
                         )}
                         {b.status === "completed" && !reviewed.has(b.id) && reviewing !== b.id && (
-                          <button onClick={() => setReviewing(b.id)} className={btnMain}>
-                            {asProv ? "Review this customer" : "Leave a review"}
-                          </button>
+                          Date.now() < new Date(b.starts_at).getTime() + b.hours * 3600_000 + 7 * 86400_000 ? (
+                            <button onClick={() => setReviewing(b.id)} className={btnMain}>
+                              {asProv ? "Review this customer" : "Leave a review"}
+                            </button>
+                          ) : <span className="text-sm text-[#5B6B5F]">Review window closed (7 days)</span>
                         )}
                         {b.status === "completed" && reviewed.has(b.id) && (
                           <span className="text-sm font-semibold text-[#107C65]">Review sent. Thank you.</span>
