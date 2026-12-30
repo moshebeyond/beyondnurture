@@ -8,7 +8,7 @@ const key = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ }); // YYY
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
 
 // Month calendar of a caregiver's (or agency's) jobs. Confirmed jobs are green, requests waiting for an answer are amber.
-export default function CaregiverCalendar({ items }: { items: Item[] }) {
+export default function CaregiverCalendar({ items, seeker = false }: { items: Item[]; seeker?: boolean }) {
   const today = new Date();
   const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [sel, setSel] = useState<string>(key(today));
@@ -36,7 +36,7 @@ export default function CaregiverCalendar({ items }: { items: Item[] }) {
         <button type="button" aria-label="Previous month" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))} className="rounded-full border border-[#C9D6CC] px-3 py-1 text-lg font-semibold">‹</button>
         <div className="text-center">
           <h3 className="text-lg font-bold text-[#26332B]">{cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h3>
-          <p className="text-xs text-[#5B6B5F]">{monthCount} job{monthCount === 1 ? "" : "s"} this month</p>
+          <p className="text-xs text-[#5B6B5F]">{monthCount} {seeker ? "booking" : "job"}{monthCount === 1 ? "" : "s"} this month</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => { setCursor(new Date(today.getFullYear(), today.getMonth(), 1)); setSel(todayKey); }} className="rounded-full border border-[#C9D6CC] px-3 py-1 text-sm font-semibold">Today</button>
@@ -66,7 +66,7 @@ export default function CaregiverCalendar({ items }: { items: Item[] }) {
       </div>
       <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#5B6B5F]">
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#107C65]" /> Confirmed</span>
-        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#E0A21A]" /> Waiting for your answer</span>
+        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#E0A21A]" /> {seeker ? "Waiting for caregiver" : "Waiting for your answer"}</span>
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#9AA79D]" /> Done</span>
       </div>
       <div className="mt-4 border-t border-[#EEF0E6] pt-3">
@@ -76,7 +76,7 @@ export default function CaregiverCalendar({ items }: { items: Item[] }) {
           return (
             <div key={b.id} className={`mt-2 rounded-xl px-3 py-2 ${tone(b.status)}`}>
               <p className="font-semibold">{time(b.starts_at)} to {time(end)} · {b.who}</p>
-              <p className="text-sm">{b.status === "requested" ? "Waiting for your answer" : b.status === "confirmed" ? "Confirmed" : "Completed"}{b.sub ? ` · ${b.sub}` : ""}</p>
+              <p className="text-sm">{b.status === "requested" ? (seeker ? "Waiting for caregiver" : "Waiting for your answer") : b.status === "confirmed" ? "Confirmed" : "Completed"}{b.sub ? ` · ${b.sub}` : ""}</p>
             </div>
           );
         })}

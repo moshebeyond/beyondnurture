@@ -7,6 +7,7 @@ import { BlockButton } from "@/components/BlockButton";
 import { ReportButton } from "@/components/ReportButton";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { callApi } from "@/lib/api";
 
@@ -42,6 +43,7 @@ const main = "rounded-full bg-[#107C65] px-4 py-2 text-sm font-semibold text-whi
 import ConfirmDialog, { type Ask } from "@/components/ConfirmDialog";
 import BookingToolbar, { applyView, isLive, type BFilter, type BSort } from "@/components/BookingToolbar";
 import HoursSelect from "@/components/HoursSelect";
+import CaregiverCalendar from "@/components/CaregiverCalendar";
 
 const line = "rounded-full border border-[#C9D6CC] px-4 py-2 text-sm font-semibold";
 
@@ -60,6 +62,19 @@ export default function SeekerBookings({ uid }: { uid: string }) {
   const [busy, setBusy] = useState(false);
   const [aboutMe, setAboutMe] = useState<{ rating: number; comment: string | null; created_at: string }[]>([]);
   useEffect(() => { supabase.from("seeker_reviews").select("rating, comment, created_at").eq("customer_id", uid).order("created_at", { ascending: false }).limit(20).then(({ data }) => setAboutMe((data ?? []) as { rating: number; comment: string | null; created_at: string }[])); }, [uid]);
+  const router = useRouter();
+  async function startChat(providerId: string) {
+    setError("");
+    const { data: ex } = await supabase.from("conversations").select("id").eq("customer_id", uid).eq("provider_id", providerId).maybeSingle();
+    let id = ex?.id as string | undefined;
+    if (!id) {
+      const { data: c, error: err } = await supabase.from("conversations").insert({ customer_id: uid, provider_id: providerId }).select("id").single();
+      if (err || !c) return setError(err?.message?.startsWith("blocked") ? "You can't message this caregiver." : "Couldn't open the chat. Try again.");
+      id = c.id;
+    }
+    router.push(`/settings/messages/${id}`);
+  }
+  const [view, setView] = useState<"list" | "cal">("list");
   const [f, setF] = useState<BFilter>("all");
   const [sort, setSort] = useState<BSort>("soon");
   const [ask, setAsk] = useState<Ask>(null);
@@ -175,7 +190,7 @@ export default function SeekerBookings({ uid }: { uid: string }) {
     return (
       <article key={b.id} className={`rounded-2xl border border-[#E3E8D8] border-l-[6px] bg-white p-5 ${b.status === "confirmed" ? "border-l-[#107C65]" : b.status === "requested" ? "border-l-[#E0A21A]" : "border-l-[#D9DFCB]"}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-bold">{b.provider?.display_name ?? "Caregiver"}</h3>
+          <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold">{b.provider?.display_name ?? "Caregiver"}<button type="button" onClick={() => startChat(b.provider_id)} className="rounded-full border border-[#107C65] px-3 py-0.5 text-sm font-semibold text-[#107C65]">Message</button></h3>
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${b.status === "requested" && start <= Date.now() ? TONE.expired : TONE[b.status]}`}>{b.status === "requested" && start <= Date.now() ? LABEL.expired : LABEL[b.status]}</span>
         </div>
         <p className="mt-1 text-[15px] text-[#5B6B5F]">{new Date(b.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {b.hours} hr{hc > 1 && b.service ? ` · ${hc} ${countNoun(b.service, hc)}` : ""}{total ? ` · $${total}` : ""}</p>
@@ -263,15 +278,21 @@ export default function SeekerBookings({ uid }: { uid: string }) {
               {b.payment_status === "paid" && <div className="mt-3 flex flex-wrap items-center gap-2"><HoursSelect value={extraFor?.id === b.id ? extraH : 1} onChange={(v) => { setExtraFor(b); setExtraH(v); }} min={1} max={8} className="rounded-lg bg-white px-3 py-2 text-[#26332B]" label="Extra hours" /><button onClick={() => addHours(b.id, extraFor?.id === b.id ? extraH : 1)} className="rounded-full bg-white px-5 py-2 font-semibold text-[#107C65]">Add time</button></div>}
             </div>
           ))}
-          <BookingToolbar f={f} s={sort} setF={setF} setS={setSort} actionCount={rows.filter(needsAction).length} />
-          {shown ? (
+          <div className="flex gap-2" role="tablist" aria-label="View">
+            {([["list", "List"], ["cal", "Calendar"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === id ? "bg-[#107C65] text-white" : "border border-[#C9D6CC] bg-white"}`}>{label}</button>
+            ))}
+          </div>
+          {view === "cal" && <CaregiverCalendar seeker items={rows.map((b) => ({ id: b.id, starts_at: b.starts_at, hours: b.hours, status: b.status, who: b.provider?.display_name ?? "Caregiver", sub: b.service ? b.service.replace(/_/g, " ") : null }))} />}
+          {view === "list" && <BookingToolbar f={f} s={sort} setF={setF} setS={setSort} actionCount={rows.filter(needsAction).length} />}
+          {view === "list" && (shown ? (
             <div className="grid gap-3">{shown.length ? shown.map(card) : <p className="text-[15px] text-[#5B6B5F]">Nothing matches this filter.</p>}</div>
           ) : (
             <>
               <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Upcoming</h3>{upcoming.length ? upcoming.map(card) : <p className="text-[15px] text-[#5B6B5F]">Nothing coming up.</p>}</div>
               {past.length > 0 && <div className="grid gap-3"><h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B5F]">Past</h3>{past.map(card)}</div>}
             </>
-          )}
+          ))}
         </>
       )}
 
