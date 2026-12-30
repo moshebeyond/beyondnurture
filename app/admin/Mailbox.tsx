@@ -73,7 +73,7 @@ export function Mailbox({ toast, refreshBadges }: Props) {
   const { data, error, loading, reload } = useAdminData<MailData>("mailbox");
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "unread" | "waiting">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "read" | "waiting" | "sent">("all");
   const [compose, setCompose] = useState(false);
   const [showQuoted, setShowQuoted] = useState<Record<string, boolean>>({});
   const endRef = useRef<HTMLDivElement>(null);
@@ -101,12 +101,16 @@ export function Mailbox({ toast, refreshBadges }: Props) {
 
   const shown = threads.filter((t) => {
     if (filter === "unread" && t.unread === 0) return false;
+    if (filter === "read" && (t.unread > 0 || !t.msgs.some((m) => m.direction === "in"))) return false;
+    if (filter === "sent" && !t.msgs.some((m) => m.direction === "out")) return false;
     if (filter === "waiting" && t.last.direction !== "in") return false;
     const s = q.trim().toLowerCase();
     return !s || `${t.name} ${t.addr} ${t.subject} ${t.msgs.map((m) => m.body_text ?? "").join(" ")}`.toLowerCase().includes(s);
   });
   const unreadTotal = threads.reduce((n, t) => n + t.unread, 0);
   const waiting = threads.filter((t) => t.last.direction === "in").length;
+  const readCount = threads.filter((t) => t.unread === 0 && t.msgs.some((m) => m.direction === "in")).length;
+  const sentCount = threads.filter((t) => t.msgs.some((m) => m.direction === "out")).length;
   const cur = threads.find((t) => t.key === sel) ?? null;
 
   const open = async (t: Thread) => {
@@ -149,7 +153,7 @@ export function Mailbox({ toast, refreshBadges }: Props) {
             <div className="grid gap-2 border-b border-[#E3EAE4] p-3">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations..." className={field} />
               <div className="flex flex-wrap gap-1.5">
-                {([["all", `All ${threads.length}`], ["unread", `Unread ${unreadTotal}`], ["waiting", `Needs reply ${waiting}`]] as const).map(([id, label]) => (
+                {([["all", `All ${threads.length}`], ["unread", `Unread ${unreadTotal}`], ["read", `Read ${readCount}`], ["waiting", `Needs reply ${waiting}`], ["sent", `Sent ${sentCount}`]] as const).map(([id, label]) => (
                   <button key={id} onClick={() => setFilter(id)} className={`rounded-full px-3 py-1 text-sm font-semibold ${filter === id ? "bg-[#0B4F40] text-white" : "border border-[#BFD3C7] bg-white"}`}>{label}</button>
                 ))}
               </div>
@@ -158,24 +162,26 @@ export function Mailbox({ toast, refreshBadges }: Props) {
               {shown.map((t) => {
                 const snippet = splitQuoted(t.last.body_text ?? "").fresh.replace(/\s+/g, " ") || (t.last.body_text ?? "").replace(/\s+/g, " ");
                 return (
-                  <button key={t.key} onClick={() => open(t)} className={`flex w-full gap-3 border-b border-[#EEF3EE] px-4 py-3 text-left hover:bg-[#F3F7F3] ${sel === t.key ? "bg-[#E3F1EA]" : ""}`}>
+                  <button key={t.key} onClick={() => open(t)} className={`flex w-full gap-3 border-b border-[#EEF3EE] border-l-4 px-4 py-3 text-left hover:bg-[#F3F7F3] ${sel === t.key ? "bg-[#E3F1EA]" : t.unread ? "bg-[#FFF8F0]" : ""} ${t.unread ? "border-l-[#E0662F]" : "border-l-transparent"}`}>
                     <Avatar name={t.name} />
                     <span className="grid min-w-0 flex-1 gap-0.5">
                       <span className="flex items-center justify-between gap-2">
-                        <span className={`truncate ${t.unread ? "font-bold" : "font-semibold"}`}>{t.name}</span>
-                        <span className="shrink-0 text-xs text-[#5B6B5F]">{shortTime(t.last.created_at)}</span>
+                        <span className={`truncate ${t.unread ? "font-bold" : "font-semibold text-[#4C5A50]"}`}>{t.name}</span>
+                        <span className="flex shrink-0 items-center gap-1.5 text-xs text-[#5B6B5F]">
+                          {t.unread > 0 ? <span className="rounded-full bg-[#E0662F] px-2 py-0.5 font-bold text-white">{t.unread} new</span> : t.msgs.some((m) => m.direction === "in") ? <span>Read</span> : <span className="rounded-full bg-[#E3F1EA] px-2 py-0.5 font-semibold text-[#0B4F40]">Sent</span>}
+                          {shortTime(t.last.created_at)}
+                        </span>
                       </span>
                       <span className={`truncate text-sm ${t.unread ? "font-semibold" : ""}`}>{t.subject}</span>
                       <span className="flex items-center gap-2">
                         <span className="line-clamp-1 flex-1 text-sm text-[#5B6B5F]">{t.last.direction === "out" ? "You: " : ""}{snippet}</span>
-                        {t.unread > 0 && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E0662F]" aria-label="Unread" />}
-                        {t.msgs.length > 1 && <span className="shrink-0 rounded-full bg-[#E8ECE6] px-1.5 text-xs font-semibold text-[#4C5A50]">{t.msgs.length}</span>}
+                                                {t.msgs.length > 1 && <span className="shrink-0 rounded-full bg-[#E8ECE6] px-1.5 text-xs font-semibold text-[#4C5A50]">{t.msgs.length}</span>}
                       </span>
                     </span>
                   </button>
                 );
               })}
-              {shown.length === 0 && <p className="p-6 text-center text-[#5B6B5F]">{threads.length === 0 ? "No emails yet." : "No conversations match."}</p>}
+              {shown.length === 0 && <p className="p-6 text-center text-[#5B6B5F]">{threads.length === 0 ? "No emails yet." : filter === "sent" ? "No sent emails match." : filter === "unread" ? "Nothing unread. You're all caught up." : "No conversations match."}</p>}
             </div>
           </div>
 
