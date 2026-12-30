@@ -648,7 +648,6 @@ export default function Dashboard() {
                 <MyReviews providerId={uid} />
                 {seekerFor && <SeekerReviewsModal customerId={seekerFor.id} name={seekerFor.name} onClose={() => setSeekerFor(null)} />}
                 {!provider!.photo_url && !provider!.agency_id && <Link href="/dashboard/profile" className="mt-5 block rounded-2xl border-2 border-[#E0662F] bg-[#FFF4EC] px-5 py-4 font-semibold text-[#8A3A12]">A profile photo is required. Customers can&apos;t see or book you until you add one. Add your photo →</Link>}
-                {pend > 0 && <button onClick={() => go("requests")} className="mt-5 w-full rounded-2xl bg-[#E0662F] px-5 py-4 text-left text-lg font-bold text-white">You have {pend} new request{pend === 1 ? "" : "s"}. Review now →</button>}
                 <div className="mt-6 rounded-2xl border border-[#BFD3C7] bg-white p-5">
                   <h2 className="font-display text-2xl">Getting set up</h2>
                   <ul className="mt-3 grid gap-2">

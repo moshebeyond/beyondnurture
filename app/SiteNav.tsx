@@ -19,6 +19,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menu, closeMenu);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [newReq, setNewReq] = useState(0);
   const [nextQ, setNextQ] = useState("");
   const [here, setHere] = useState({ path: "", view: "" });
   useEffect(() => {
@@ -36,6 +37,10 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
           const { data: p } = await supabase.from("profiles").select("full_name").eq("id", u.id).maybeSingle();
           const { data: g } = await supabase.from("provider_profiles").select("photo_url").eq("id", u.id).maybeSingle();
           setMe({ name: p?.full_name ?? "Me", photo: g?.photo_url ?? null, giver: !!g });
+          if (g) {
+            const { count } = await supabase.from("bookings").select("id", { count: "exact", head: true }).eq("provider_id", u.id).eq("status", "requested").gt("starts_at", new Date().toISOString());
+            setNewReq(count ?? 0);
+          }
         })();
       }
     });
@@ -141,6 +146,11 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
       <div className={`flex gap-2 overflow-x-auto whitespace-nowrap border-t ${dark ? "border-white/15" : "border-[#EAF4EE]"} px-4 py-2 text-[14px] font-medium lg:hidden ${text}`}>
         {links}
       </div>
+      {newReq > 0 && !(here.path === "/dashboard" && new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("tab") === "requests") && (
+        <Link href="/dashboard?view=caregiver&tab=requests" className="block bg-[#E0662F] px-4 py-3 text-center text-base font-bold text-white sm:text-lg" role="status">
+          You have {newReq} new request{newReq === 1 ? "" : "s"}. Review now →
+        </Link>
+      )}
     </div>
   );
 }
