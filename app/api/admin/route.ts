@@ -425,6 +425,31 @@ export async function POST(req: Request) {
         await log("report_" + status, str(body.id));
         return ok();
       }
+      case "traffic": {
+        const days = Math.min(90, Math.max(1, num(body.days, 7)));
+        const since = new Date(Date.now() - days * 86400000).toISOString();
+        const rows: { path: string; referrer: string | null; visitor: string; device: string | null; user_id: string | null; created_at: string }[] = [];
+        for (let from = 0; from < 50000; from += 1000) {
+          const { data } = await admin.from("page_views").select("path, referrer, visitor, device, user_id, created_at").gte("created_at", since).order("created_at").range(from, from + 999);
+          rows.push(...(data ?? []));
+          if ((data ?? []).length < 1000) break;
+        }
+        const tally = (f: (r: (typeof rows)[number]) => string | null, uniq = false) => {
+          const m = new Map<string, Set<string> | number>();
+          rows.forEach((r) => { const k = f(r); if (!k) return; if (uniq) { const s = (m.get(k) as Set<string>) ?? new Set<string>(); s.add(r.visitor); m.set(k, s); } else m.set(k, ((m.get(k) as number) ?? 0) + 1); });
+          return [...m.entries()].map(([k, v]) => ({ key: k, count: typeof v === "number" ? v : v.size })).sort((a, b) => b.count - a.count).slice(0, 10);
+        };
+        const byDay = new Map<string, { views: number; v: Set<string> }>();
+        rows.forEach((r) => { const d = r.created_at.slice(0, 10); const e = byDay.get(d) ?? { views: 0, v: new Set<string>() }; e.views++; e.v.add(r.visitor); byDay.set(d, e); });
+        const daily = [] as { day: string; views: number; visitors: number }[];
+        for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); const e = byDay.get(d); daily.push({ day: d, views: e?.views ?? 0, visitors: e?.v.size ?? 0 }); }
+        const { count: signups } = await admin.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since);
+        return ok({
+          views: rows.length, visitors: new Set(rows.map((r) => r.visitor)).size, signedIn: new Set(rows.filter((r) => r.user_id).map((r) => r.visitor)).size,
+          mobile: rows.filter((r) => r.device === "mobile").length, signups: signups ?? 0, daily,
+          pages: tally((r) => r.path), referrers: tally((r) => r.referrer, true),
+        });
+      }
       case "mailbox": {
         try {
           const { data: ex } = await admin.from("mailbox").select("external_id").eq("direction", "out").not("external_id", "is", null).limit(5000);

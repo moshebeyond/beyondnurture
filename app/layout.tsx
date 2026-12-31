@@ -4,6 +4,7 @@ import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
 import SiteFooter from "./SiteFooter";
 import LastPage from "./LastPage";
+import Track from "./Track";
 
 const displayFont = DM_Serif_Display({
   subsets: ["latin"],
@@ -68,6 +69,7 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
         <Suspense fallback={null}><LastPage /></Suspense>
+        <Track />
         <Suspense fallback={null}><SiteFooter /></Suspense>
       </body>
     </html>

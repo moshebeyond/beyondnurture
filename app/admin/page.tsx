@@ -10,10 +10,12 @@ import { Caregivers, Customers } from "./People";
 import { Agencies } from "./Agencies";
 import { Approvals, Bookings, Conversations, InboxTab, Reports, Reviews, Stickers } from "./Ops";
 import { Mailbox } from "./Mailbox";
+import { Traffic } from "./Traffic";
 import { Affiliates, AdminsTab, AuditTab, Overview, SettingsTab, ToolsTab } from "./System";
 
 const TABS: { id: string; label: string; group: string; d: string }[] = [
   { id: "overview", label: "Overview", group: "Dashboard", d: "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z" },
+  { id: "traffic", label: "Traffic", group: "Dashboard", d: "M3 17l6-6 4 4 8-8M15 7h6v6" },
   { id: "caregivers", label: "Caregivers", group: "People", d: "M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0" },
   { id: "agencies", label: "Agencies", group: "People", d: "M3 21V8l9-5 9 5v13M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01" },
   { id: "approvals", label: "Approvals", group: "People", d: "M5 12l5 5L20 7" },
@@ -111,6 +113,7 @@ export default function Admin() {
         </aside>
         <section className="min-w-0 p-5 sm:p-8">
           {tab === "overview" && <Overview {...props} />}
+          {tab === "traffic" && <Traffic />}
           {tab === "caregivers" && <Caregivers {...props} />}
           {tab === "agencies" && <Agencies toast={toast} />}
           {tab === "customers" && <Customers {...props} />}
