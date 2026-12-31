@@ -58,6 +58,15 @@ export function MessageList() {
     <div className="rounded-2xl border border-[#E3E8D8] bg-white p-6 sm:p-9">
       <h1 className="text-2xl font-bold">Messages</h1>
       <p className="mt-1.5 text-[#5B6B5F]">Your chats with caregivers.</p>
+      {!loading && !error && (() => {
+        const mine = new Set(rows.map((r) => r.id));
+        const other = un.messages.filter((n) => !mine.has((n.link ?? "").split("/").pop() ?? "")).length;
+        return other > 0 ? (
+          <Link href="/messages?as=caregiver" className="mt-4 block rounded-2xl border border-[#E0662F] bg-[#FFF8F0] p-4 font-semibold text-[#8A3B12]">
+            You have {other} unread {other === 1 ? "message" : "messages"} from customers. Open your caregiver messages
+          </Link>
+        ) : null;
+      })()}
       {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
       {error && <p role="alert" className="mt-6 text-red-700">{error}</p>}
       {!loading && !error && rows.length === 0 && (
