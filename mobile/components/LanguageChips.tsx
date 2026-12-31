@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { C } from "../lib/theme";
 
-export const LANGUAGES = ["English", "Yiddish", "Hebrew", "Spanish", "Russian", "French", "Haitian Creole", "Arabic", "Chinese", "Polish", "Portuguese", "Hindi", "Urdu", "Bengali", "Korean", "Italian", "Ukrainian"];
+export const LANGUAGES = ["English", "Spanish", "Chinese", "Russian", "French", "Haitian Creole", "Arabic", "Polish", "Portuguese", "Hindi", "Urdu", "Bengali", "Korean", "Italian", "Ukrainian", "Hebrew", "Yiddish"];
 
 // Tap to choose the languages you speak (or want).
 export default function LanguageChips({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
