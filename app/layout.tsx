@@ -69,7 +69,7 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
         <Suspense fallback={null}><LastPage /></Suspense>
-        <Track />
+        <Suspense fallback={null}><Track /></Suspense>
         <Suspense fallback={null}><SiteFooter /></Suspense>
       </body>
     </html>
