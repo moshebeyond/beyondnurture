@@ -288,11 +288,12 @@ export default function SeekerBookings({ uid }: { uid: string }) {
               {b.payment_status === "paid" && <div className="mt-3 flex flex-wrap items-center gap-2"><HoursSelect value={extraFor?.id === b.id ? extraH : 1} onChange={(v) => { setExtraFor(b); setExtraH(v); }} min={1} max={8} className="rounded-lg bg-white px-3 py-2 text-[#26332B]" label="Extra hours" /><button onClick={() => addHours(b.id, extraFor?.id === b.id ? extraH : 1)} className="rounded-full bg-white px-5 py-2 font-semibold text-[#107C65]">Add time</button></div>}
             </div>
           ))}
-          <div className="flex gap-2" role="tablist" aria-label="View">
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="View">
             {([["list", "List"], ["cal", "Calendar"]] as const).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === id ? "bg-[#107C65] text-white" : "border border-[#C9D6CC] bg-white"}`}>{label}</button>
             ))}
           </div>
+          <Link href="/request" className="text-sm font-bold text-[#107C65] underline">Post a request</Link>
           {view === "cal" && <CaregiverCalendar seeker items={rows.map((b) => ({ id: b.id, starts_at: b.starts_at, hours: b.hours, status: b.status, who: b.provider?.display_name ?? "Caregiver", sub: b.service ? b.service.replace(/_/g, " ") : null }))} />}
           {view === "list" && <BookingToolbar f={f} s={sort} setF={setF} setS={setSort} actionCount={rows.filter(needsAction).length} />}
           {view === "list" && (shown ? (

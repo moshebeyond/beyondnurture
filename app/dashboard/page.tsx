@@ -28,6 +28,7 @@ import Link from "next/link";
 import SiteNav from "../SiteNav";
 import { useUnread, markRead, seenSet, saveSeen } from "@/lib/useUnread";
 import CountBadge from "@/components/CountBadge";
+import OpenRequestsTab from "@/components/OpenRequestsTab";
 import { callApi } from "@/lib/api";
 import { supabase, SERVICES, LAUNCH_SERVICES, type Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
@@ -164,7 +165,7 @@ export default function Dashboard() {
     const qs = new URLSearchParams(window.location.search);
     if (qs.get("view") === "caregiver") setView("caregiver");
     const tq = qs.get("tab");
-    if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
+    if (tq === "requests" || tq === "listings" || tq === "settings" || tq === "open") setTab(tq);
     setReady(true);
   }, []);
   const [seekerFor, setSeekerFor] = useState<{ id: string; name: string } | null>(null);
@@ -175,7 +176,7 @@ export default function Dashboard() {
   const [zips, setZips] = useState<Record<string, string>>({});
   const [team, setTeam] = useState<{ id: string; name: string }[]>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState<"overview" | "requests" | "listings" | "settings">("overview");
+  const [tab, setTab] = useState<"overview" | "requests" | "open" | "listings" | "settings">("overview");
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menu, closeMenu);
@@ -291,7 +292,7 @@ export default function Dashboard() {
       }
       setView("caregiver");
       const tq = qs.get("tab");
-      if (tq === "requests" || tq === "listings" || tq === "settings") setTab(tq);
+      if (tq === "requests" || tq === "listings" || tq === "settings" || tq === "open") setTab(tq);
       else if (qs.get("idv") || qs.get("connect")) setTab("settings");
       const [{ data: p }, { data: pp }] = await Promise.all([
         supabase.from("profiles").select("full_name, city").eq("id", user.id).maybeSingle(),
@@ -322,7 +323,7 @@ export default function Dashboard() {
       // Stripe checks are slow: run them in the background instead of holding the page back.
       const sid = new URLSearchParams(window.location.search).get("session_id");
       callApi<NonNullable<typeof pay>>("/api/stripe/sync", sid ? { session_id: sid } : {}).then((r) => { if (r.ok) setPay({ ...(r.data as NonNullable<typeof pay>), payoutsEnabled: (r.data as NonNullable<typeof pay>).payoutsEnabled || (!!(pp as { agency_id?: string | null } | null)?.agency_id && (pp as { agency_id?: string | null }).agency_id !== user.id) }); }).finally(() => setPayChecking(false));
-      if (window.location.search) window.history.replaceState(null, "", `/dashboard?view=caregiver${tq === "requests" || tq === "listings" || tq === "settings" ? `&tab=${tq}` : qs.get("idv") || qs.get("connect") ? "&tab=settings" : ""}`);
+      if (window.location.search) window.history.replaceState(null, "", `/dashboard?view=caregiver${tq === "requests" || tq === "listings" || tq === "settings" || tq === "open" ? `&tab=${tq}` : qs.get("idv") || qs.get("connect") ? "&tab=settings" : ""}`);
       setLoading(false);
     })();
   }, [router, load, loadListings]);
@@ -405,7 +406,7 @@ export default function Dashboard() {
     return () => clearTimeout(t);
   }, [tab, mine, un.requests]);
   function go(t: typeof tab) { setTab(t); setWiz(null); setLmsg(""); window.history.replaceState(null, "", `/dashboard?view=caregiver&tab=${t}`); }
-  const nav: [typeof tab, string, string][] = [["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"], ["requests", "Requests", "M4 5h16v12H8l-4 4V5z"], ["listings", "My listings", "M4 6h16M4 12h16M4 18h10"], ["settings", "Settings", "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3"]];
+  const nav: [typeof tab, string, string][] = [["overview", "Overview", "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"], ["requests", "Requests", "M4 5h16v12H8l-4 4V5z"], ["open", "Open requests", "M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8l5.5-.8L12 3z"], ["listings", "My listings", "M4 6h16M4 12h16M4 18h10"], ["settings", "Settings", "M12 8a4 4 0 100 8 4 4 0 000-8zm0-5v3m0 12v3M3 12h3m12 0h3"]];
 
   if (!ready) return <main className="flex-1 bg-[#EEF3EE]" />;
   return (
@@ -454,7 +455,7 @@ export default function Dashboard() {
                 <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
                   {nav.map(([k, label, d]) => (
                     <button key={k} onClick={() => go(k)} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left font-semibold transition ${tab === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}{k === "requests" ? <CountBadge n={pend} /> : null}
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}{k === "requests" ? <CountBadge n={pend} /> : k === "open" ? <CountBadge n={un.items.filter((n) => n.kind === "open_request").length} /> : null}
                     </button>
                   ))}
                   <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
@@ -475,7 +476,7 @@ export default function Dashboard() {
                   <nav className="flex gap-2 overflow-x-auto md:grid md:gap-1">
                     {nav.map(([k, label, d]) => (
                       <button key={k} onClick={() => go(k)} className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-left font-semibold transition ${tab === k ? "bg-[#0B4F40] text-white" : "text-[#26332B] hover:bg-white"}`}>
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}{k === "requests" ? <CountBadge n={pend} /> : null}
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>{label}{k === "requests" ? <CountBadge n={pend} /> : k === "open" ? <CountBadge n={un.items.filter((n) => n.kind === "open_request").length} /> : null}
                       </button>
                     ))}
                     <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
@@ -490,6 +491,8 @@ export default function Dashboard() {
               Your account
               {profile.city ? ` · ${profile.city}` : ""}
             </p>
+
+            {giver && tab === "open" && <OpenRequestsTab />}
 
             {giver && tab === "listings" && provider && (
               <div>

@@ -264,6 +264,7 @@ export default function Providers() {
       <SiteNav />
       <section className="mx-auto max-w-5xl px-6 py-10">
         <h1 className="text-4xl font-extrabold">Find care</h1>
+        <p className="mt-2 text-[#5B6B5F]">Need someone fast, or not sure who to pick? <Link href="/request" className="font-bold text-[#107C65] underline">Post a request</Link> and let matching caregivers come to you.</p>
 
         <div
           className="svc-grid mt-6"
