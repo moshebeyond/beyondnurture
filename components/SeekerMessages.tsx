@@ -9,6 +9,7 @@ import { callApi } from "@/lib/api";
 import { loginHref } from "@/lib/redirect";
 import { ReportButton } from "@/components/ReportButton";
 import TranslateLine from "@/components/TranslateLine";
+import TranslateSetting from "@/components/TranslateSetting";
 import { useUnread, markRead } from "@/lib/useUnread";
 
 // A seeker's chats, shown inside Settings.
@@ -138,6 +139,7 @@ export function MessageThread({ id }: { id: string }) {
         <h1 className="text-2xl font-bold">{other || "Conversation"}</h1>
         {providerId && <Link href={`/book/${providerId}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>}
       </div>
+      <TranslateSetting />
       {providerId && <div className="mt-1 flex flex-wrap items-center gap-4"><ReportButton reportedId={providerId} name={other || "this caregiver"} conversationId={id} /><BlockButton blockedId={providerId} name={other || "this caregiver"} /></div>}
       {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
       {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}

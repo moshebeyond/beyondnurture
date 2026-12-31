@@ -13,6 +13,7 @@ import { PrivateOfferButton } from "@/components/PrivateOfferButton";
 import type { Service } from "@/lib/supabase";
 import { loginHref } from "@/lib/redirect";
 import TranslateLine from "@/components/TranslateLine";
+import TranslateSetting from "@/components/TranslateSetting";
 import { useUnread, markRead } from "@/lib/useUnread";
 
 type Msg = { id: string; sender_id: string; body: string; created_at: string };
@@ -116,6 +117,7 @@ function Thread() {
             <Link href={`/book/${providerId}`} className="rounded-full bg-[#107C65] px-5 py-2 font-semibold text-white">Book</Link>
           )}
         </div>
+        <TranslateSetting />
         {cg && myListings.length > 0 && otherId && <div className="mt-3"><PrivateOfferButton customerId={otherId} customerName={other || "this customer"} listings={myListings} /></div>}
         {otherId && <div className="mt-1 flex flex-wrap items-center gap-4"><ReportButton reportedId={otherId} name={other || "this person"} conversationId={id} /><BlockButton blockedId={otherId} name={other || "this person"} /></div>}
         {loading && <p className="mt-6 text-[#5B6B5F]">Loading...</p>}
