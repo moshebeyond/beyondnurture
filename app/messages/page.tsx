@@ -14,7 +14,7 @@ type Row = { id: string; other: string; last: string | null; at: string | null }
 export default function Messages() {
   const router = useRouter();
   const un = useUnread();
-  const unreadIds = new Set(un.messages.map((n) => (n.link ?? "").split("/").pop() ?? ""));
+  const unreadIds = new Set(un.caregiverMessages.map((n) => (n.link ?? "").split("/").pop() ?? ""));
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

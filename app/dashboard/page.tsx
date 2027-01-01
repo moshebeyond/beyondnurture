@@ -459,7 +459,7 @@ export default function Dashboard() {
                     </button>
                   ))}
                   <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages<CountBadge n={un.messages.length} />
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages<CountBadge n={un.caregiverMessages.length} />
                   </Link>
                 </nav>
               </aside>
@@ -480,7 +480,7 @@ export default function Dashboard() {
                       </button>
                     ))}
                     <Link href="/messages?as=caregiver" className="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 font-semibold hover:bg-white">
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages<CountBadge n={un.messages.length} />
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4V5z" /></svg>Messages<CountBadge n={un.caregiverMessages.length} />
                     </Link>
                   </nav>
                 </aside>

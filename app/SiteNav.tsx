@@ -82,7 +82,7 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
     <>
       {lk("/providers", "Find care")}
       {lk("/settings/bookings", "My bookings", un.bookings.length)}
-      {lk("/settings/messages", "Messages", un.messages.length)}
+      {lk("/settings/messages", "Messages", un.seekerMessages.length)}
       {lk("/get-the-app", "Get the app")}
     </>
   ) : (
@@ -149,11 +149,18 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
       <div className={`flex gap-2 overflow-x-auto whitespace-nowrap border-t ${dark ? "border-white/15" : "border-[#EAF4EE]"} px-4 py-2 text-[14px] font-medium lg:hidden ${text}`}>
         {links}
       </div>
-      {newReq > 0 && !(here.path === "/dashboard" && new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get("tab") === "requests") && (
-        <Link href="/dashboard?view=caregiver&tab=requests" className="block bg-[#E0662F] px-4 py-3 text-center text-base font-bold text-white sm:text-lg" role="status">
-          You have {newReq} new request{newReq === 1 ? "" : "s"}. Review now →
-        </Link>
-      )}
+      {(() => {
+        // Caregiver alerts show as a bar on the customer side (Find care and the like); inside caregiver pages they have their own badges.
+        const onCaregiverSide = (here.path === "/dashboard" && here.view === "caregiver") || here.path.startsWith("/messages");
+        const nm = un.caregiverMessages.length;
+        if (!loggedIn || onCaregiverSide || (newReq === 0 && nm === 0)) return null;
+        const parts = [newReq > 0 ? `${newReq} new booking request${newReq === 1 ? "" : "s"}` : "", nm > 0 ? `${nm} unread message${nm === 1 ? "" : "s"} from customers` : ""].filter(Boolean);
+        return (
+          <Link href={newReq > 0 ? "/dashboard?view=caregiver&tab=requests" : "/messages?as=caregiver"} className="block bg-[#E0662F] px-4 py-3 text-center text-base font-bold text-white sm:text-lg" role="status">
+            You have {parts.join(" and ")}. Review now →
+          </Link>
+        );
+      })()}
     </div>
   );
 }
