@@ -156,9 +156,12 @@ export default function SiteNav({ variant }: { variant?: "band" | "caregiver" })
         if (!loggedIn || onCaregiverSide || (newReq === 0 && nm === 0)) return null;
         const parts = [newReq > 0 ? `${newReq} new booking request${newReq === 1 ? "" : "s"}` : "", nm > 0 ? `${nm} unread message${nm === 1 ? "" : "s"} from customers` : ""].filter(Boolean);
         return (
-          <Link href={newReq > 0 ? "/dashboard?view=caregiver&tab=requests" : "/messages?as=caregiver"} className="block bg-[#E0662F] px-4 py-3 text-center text-base font-bold text-white sm:text-lg" role="status">
-            You have {parts.join(" and ")}. Review now →
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-3 bg-[#C62828] px-4 py-3 text-white" role="alert">
+            <span className="text-base font-extrabold sm:text-lg">⚠ You have {parts.join(" and ")}. Customers are waiting.</span>
+            <Link href={newReq > 0 ? "/dashboard?view=caregiver&tab=requests" : "/messages?as=caregiver"} className="rounded-full bg-white px-5 py-2 text-base font-extrabold text-[#C62828] shadow hover:bg-[#FFF1F1]">
+              {newReq > 0 ? "Respond now →" : "Read now →"}
+            </Link>
+          </div>
         );
       })()}
     </div>
